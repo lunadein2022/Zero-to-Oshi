@@ -28,8 +28,10 @@ const fillBottom = () => {
   document.documentElement.style.setProperty('--gap-b', `${gap}px`);
 };
 fillBottom();
-window.addEventListener('resize', fillBottom);
-window.addEventListener('orientationchange', fillBottom);
+// 일시적인 resize(키보드·오버레이 등)로 값이 흔들려 화면 아래가 잘리지 않도록 가로폭이 바뀔 때만 다시 계산
+let lastW = innerWidth;
+window.addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; window.setTimeout(fillBottom, 300); } });
+window.addEventListener('orientationchange', () => window.setTimeout(fillBottom, 400));
 
 keepStorage();
 createRoot(document.getElementById('root')!).render(

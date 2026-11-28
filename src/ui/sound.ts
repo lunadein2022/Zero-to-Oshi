@@ -69,6 +69,36 @@ function noise(dur: number, vol = 0.15, at = 0, hp = 2000) {
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 export const sfx = {
+  /** 뽑기 기계 돌아가는 소리: 딸깍딸깍 상승 + 마지막 휘잉 */
+  gachaSpin: (big: boolean) => {
+    const n = big ? 22 : 13;
+    for (let i = 0; i < n; i++) {
+      tone(NOTE(55 + i * (big ? 1 : 1.4)), 0.07, { type: 'square', vol: 0.06, at: i * 0.075 });
+      noise(0.05, 0.07, i * 0.075, 3500 + i * 150);
+    }
+    tone(300, 0.5, { type: 'sawtooth', vol: 0.07, at: n * 0.075, slide: 5 });
+    noise(0.5, 0.12, n * 0.075, 1500);
+  },
+  /** 뽀용! 카드가 튀어나오는 소리 (k가 클수록 음이 높아짐) */
+  boing: (k = 0) => {
+    const f = 240 + (k % 10) * 28;
+    tone(f, 0.22, { type: 'sine', vol: 0.22, slide: 2.4, attack: 0.004 });
+    tone(f * 2, 0.14, { type: 'triangle', vol: 0.09, at: 0.04, slide: 1.5 });
+  },
+  /** 촤라라~ 반짝이는 가루 쏟아지는 소리 */
+  shower: (amt = 1) => {
+    for (let i = 0; i < 16 * amt; i++) tone(1800 + Math.random() * 3600, 0.09, { type: 'sine', vol: 0.05, at: i * 0.04 });
+    noise(0.7, 0.07 * amt, 0, 5500);
+  },
+  /** SSR 대박 팡파레 */
+  ssr: () => {
+    tone(110, 0.7, { type: 'sawtooth', vol: 0.14, slide: 0.5 });
+    noise(0.6, 0.2, 0, 1200);
+    [72, 76, 79, 84, 88, 91, 96, 100].forEach((n, i) => tone(NOTE(n), 0.28, { type: 'triangle', vol: 0.14, at: 0.1 + i * 0.08 }));
+    [72, 76, 79, 84].forEach((n) => tone(NOTE(n), 1.2, { type: 'sine', vol: 0.1, at: 0.8 }));
+    sfx.shower(2);
+    window.setTimeout(() => sfx.shower(2), 500);
+  },
   tap: () => tone(880, 0.06, { type: 'triangle', vol: 0.12 }),
   chat: () => tone(1320, 0.05, { type: 'sine', vol: 0.06 }),
   hit: (combo: number) => {

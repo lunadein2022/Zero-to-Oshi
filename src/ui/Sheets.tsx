@@ -233,31 +233,70 @@ export function LevelUp({ lv, tier, onDone }: { lv: number; tier: string | null;
 // ===================================================================
 // 팬카드 뽑기 결과
 // ===================================================================
+function SpecialCut({ r, onNext }: { r: PullResult; onNext: () => void }) {
+  const f = FAN_BY_ID[r.id];
+  const d = CARD_DEF[r.id];
+  const [rdy, setRdy] = useState(false);
+  useEffect(() => {
+    if (r.r === 'SSR') sfx.ssr(); else { sfx.good(); sfx.shower(1); }
+    const t = window.setTimeout(() => setRdy(true), 1100);
+    return () => clearTimeout(t);
+  }, [r]);
+  return (
+    <div className={'sp-cut sp-' + r.r} onClick={() => rdy && onNext()}>
+      <div className="sp-rays" /><div className="sp-rays r2" />
+      <div className="sp-flash" />
+      <Confetti n={r.r === 'SSR' ? 60 : 30} />
+      <div className="sp-banner"><b>{r.r}</b><small>{r.r === 'SSR' ? 'LEGENDARY!!' : 'SUPER RARE!'}</small></div>
+      <div className="sp-card">
+        <img src={asset('fan_' + r.id)} alt="" draggable={false} />
+        <div className="sp-shine" />
+        {Array.from({ length: 8 }, (_, i) => <span key={i} className="sp-star" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 53) % 100}%`, animationDelay: `${i * 0.18}s` }}>✦</span>)}
+      </div>
+      <div className="sp-name"><small>{d?.title}</small><b>{f?.name}</b>{r.isNew && <i>NEW!</i>}</div>
+      {rdy && <div className="sp-tap">탭해서 계속</div>}
+    </div>
+  );
+}
 export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResult[]; onClose: () => void; onAgain: () => void; canAgain: boolean }) {
   const [open, setOpen] = useState(0);
   const best = res.some((r) => r.r === 'SSR') ? 'SSR' : res.some((r) => r.r === 'SR') ? 'SR' : 'R';
   const [intro, setIntro] = useState(true);
+  const [sp, setSp] = useState(-1);
+  const specials = res.some((r) => r.r === 'SSR') ? res.filter((r) => r.r === 'SSR').slice(0, 3) : res.length === 1 && res[0].r === 'SR' ? [res[0]] : [];
   useEffect(() => {
     setOpen(0);
     setIntro(true);
+    setSp(-1);
     sfx.card();
-    const t = window.setTimeout(() => setIntro(false), 900);
+    sfx.gachaSpin(best !== 'R');
+    const t = window.setTimeout(() => { setIntro(false); if (specials.length) setSp(0); }, best === 'SSR' ? 1900 : best === 'SR' ? 1500 : 1150);
     return () => clearTimeout(t);
-  }, [res]);
+  }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (intro || open >= res.length) return;
+    if (intro || sp >= 0 || open >= res.length) return;
     const t = window.setTimeout(() => {
       const r = res[open];
-      if (r.r === 'SSR') sfx.perfect(); else if (r.r === 'SR') sfx.good(); else sfx.tap();
+      sfx.boing(open);
+      if (r.r === 'SSR') { sfx.perfect(); sfx.shower(1); } else if (r.r === 'SR') sfx.good();
       setOpen(open + 1);
-    }, open === 0 ? 150 : res.length > 1 ? 160 : 300);
+    }, open === 0 ? 250 : res.length > 1 ? 190 : 350);
     return () => clearTimeout(t);
-  }, [open, intro, res]);
+  }, [open, intro, sp, res]);
   const all = open >= res.length;
+  useEffect(() => { if (all && res.length > 1 && best !== 'R') sfx.shower(1); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={'pull-reveal best-' + best + (res.length > 1 ? ' ten' : ' one')} onClick={() => { if (!all) setOpen(res.length); }}>
-      {intro && <div className={'pull-intro b-' + best}><img src={asset('prop_gacha')} alt="" /><div className="pi-flash" /></div>}
-      {!intro && (
+    <div className={'pull-reveal best-' + best + (res.length > 1 ? ' ten' : ' one')} onClick={() => { if (!all && sp < 0 && !intro) setOpen(res.length); }}>
+      {intro && (
+        <div className={'pull-intro long b-' + best}>
+          {best !== 'R' && <div className="pi-rays" />}
+          <img src={asset('prop_gacha')} alt="" />
+          <div className="pi-flash" />
+          {Array.from({ length: best === 'R' ? 6 : 14 }, (_, i) => <span key={i} className="pi-spark" style={{ ['--a' as string]: `${i * (360 / (best === 'R' ? 6 : 14))}deg`, animationDelay: `${0.5 + (i % 5) * 0.12}s` }}>✦</span>)}
+        </div>
+      )}
+      {!intro && sp >= 0 && <SpecialCut key={sp} r={specials[sp]} onNext={() => setSp(sp + 1 < specials.length ? sp + 1 : -1)} />}
+      {!intro && sp < 0 && (
         <div className="pull-grid">
           {res.map((r, i) => {
             const f = FAN_BY_ID[r.id];
@@ -281,17 +320,16 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
           })}
         </div>
       )}
-      {all && (
+      {all && sp < 0 && !intro && (
         <div className="pull-btns" onClick={(e) => e.stopPropagation()}>
           <button className="btn" onClick={onClose}>확인</button>
           <button className="btn primary" disabled={!canAgain} onClick={onAgain}>한 번 더</button>
         </div>
       )}
-      {all && best === 'SSR' && <Confetti n={40} />}
+      {all && sp < 0 && !intro && best === 'SSR' && <Confetti n={40} />}
     </div>
   );
 }
-
 // ===================================================================
 // 튜토리얼 가이드 (손가락 + 말풍선, 화면 조작은 막지 않음)
 // ===================================================================
