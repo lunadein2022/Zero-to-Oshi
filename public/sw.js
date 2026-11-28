@@ -1,6 +1,6 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v3.4';
+const VERSION = 'zto-v3.5';
 const CORE = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   // HTML: 네트워크 우선 (새 버전 반영), 실패 시 캐시
   if (req.mode === 'navigate' || req.destination === 'document') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put('./index.html', copy));
