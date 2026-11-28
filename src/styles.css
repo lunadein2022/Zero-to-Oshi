@@ -16,7 +16,7 @@
   --paper: #fffaf3;
   --line: #5b3f8f;
   --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-b: 0px; /* 하단 안전영역 사용 안 함 */
   --tab-h: 66px;
   --font: 'Jua', 'Noto Sans KR', system-ui, sans-serif;
   --body: 'Noto Sans KR', system-ui, sans-serif;
