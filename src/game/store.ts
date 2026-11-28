@@ -1,0 +1,100 @@
+import type { GameState, Meta, Snapshot } from './types';
+
+// ===== 저장된 난수 (mulberry32) =====
+export function rand(s: { rng: number }): number {
+  let t = (s.rng = (s.rng + 0x6d2b79f5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+export function randInt(s: { rng: number }, min: number, max: number): number {
+  return Math.floor(rand(s) * (max - min + 1)) + min;
+}
+export function pick<T>(s: { rng: number }, arr: T[]): T {
+  return arr[Math.floor(rand(s) * arr.length)];
+}
+export function chance(s: { rng: number }, p: number): boolean {
+  return rand(s) < p;
+}
+
+// ===== 같은 기기 저장 =====
+const K_SAVE = 'zto.save.v1';
+const K_META = 'zto.meta.v1';
+const K_SNAP = 'zto.snaps.v1';
+const K_BACKUP = 'zto.save.backup';
+
+export const SAVE_VERSION = 1;
+
+export function loadGame(): GameState | null {
+  try {
+    const raw = localStorage.getItem(K_SAVE);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as GameState;
+    if (s.version !== SAVE_VERSION) {
+      localStorage.setItem(K_BACKUP, raw); // 예전 버전은 복사본 보존
+      return null;
+    }
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGame(s: GameState | null) {
+  try {
+    if (!s) localStorage.removeItem(K_SAVE);
+    else localStorage.setItem(K_SAVE, JSON.stringify(s));
+  } catch {
+    /* 저장 공간 부족 등은 무시 */
+  }
+}
+
+export const DEFAULT_META: Meta = {
+  endingsSeen: [],
+  immune: [],
+  rewinds: 0,
+  settings: { speed: 1, autoPlay: false, reduceMotion: false, bigSubtitle: false, sound: true },
+};
+
+export function loadMeta(): Meta {
+  try {
+    const raw = localStorage.getItem(K_META);
+    if (!raw) return structuredClone(DEFAULT_META);
+    const m = JSON.parse(raw) as Meta;
+    return { ...structuredClone(DEFAULT_META), ...m, settings: { ...DEFAULT_META.settings, ...m.settings } };
+  } catch {
+    return structuredClone(DEFAULT_META);
+  }
+}
+export function saveMeta(m: Meta) {
+  try {
+    localStorage.setItem(K_META, JSON.stringify(m));
+  } catch {
+    /* noop */
+  }
+}
+
+export function loadSnaps(): Snapshot[] {
+  try {
+    return JSON.parse(localStorage.getItem(K_SNAP) || '[]') as Snapshot[];
+  } catch {
+    return [];
+  }
+}
+export function saveSnaps(list: Snapshot[]) {
+  try {
+    localStorage.setItem(K_SNAP, JSON.stringify(list));
+  } catch {
+    // 용량 초과 시 오래된 주차 분기점부터 정리
+    const trimmed = list.filter((x, i) => x.id.startsWith('ch') || i > list.length - 4);
+    try {
+      localStorage.setItem(K_SNAP, JSON.stringify(trimmed));
+    } catch {
+      /* noop */
+    }
+  }
+}
+
+export function wipeAll() {
+  [K_SAVE, K_SNAP].forEach((k) => localStorage.removeItem(k));
+}

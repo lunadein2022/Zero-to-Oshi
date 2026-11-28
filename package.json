@@ -1,0 +1,27 @@
+{
+  "name": "zero-to-oshi",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero to Oshi - 하꼬에서 최애까지. 모바일 세로형 버튜버 육성 시뮬레이션 (PWA)",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "balance": "esbuild scripts/balance.ts --bundle --platform=node --outfile=node_modules/.bal.cjs --log-level=error && node node_modules/.bal.cjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11",
+    "esbuild": "^0.21.5"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

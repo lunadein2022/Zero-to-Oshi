@@ -1,0 +1,248 @@
+// ===== 기본 열거 =====
+export type Topic = 'talk' | 'game' | 'song';
+export type Skill = 'talk' | 'game' | 'song';
+export type Outfit = 'gothic' | 'tech';
+export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart';
+export type Phase =
+  | 'day' // 낮(현생)
+  | 'studio' // 방송 준비
+  | 'live' // 라이브
+  | 'recap' // 방종 일지
+  | 'evening' // 저녁 한 시간
+  | 'night'; // 하루 마무리(취침 전)
+
+export type BadEndId = 'burnout' | 'collapse' | 'broke' | 'reallife' | 'scandal';
+
+export interface StatDelta {
+  stamina?: number;
+  mental?: number;
+  life?: number;
+  money?: number;
+  p?: number;
+  controversy?: number;
+  followers?: number;
+  exp?: Partial<Record<Skill, number>>;
+}
+
+// ===== 시청자 =====
+export interface NamedFan {
+  id: string;
+  name: string;
+  color: string;
+  shape: '●' | '◆' | '▲' | '■' | '★' | '✚' | '♥' | '✦';
+  likes: Topic | 'any';
+  chatty: number; // 구간당 발화 확률
+  desc: string;
+}
+
+export interface FanRecord {
+  id: string;
+  firstDay: number;
+  visits: number[]; // 출석 일자
+  rel: number; // 관계 0~3(장기판은 0~5)
+  promiseKept: boolean; // 직전 방송에서 개인 약속 회수
+  lastSeenDay: number;
+  via?: string; // 유입 경로
+}
+
+// ===== 사건 카드 =====
+export interface CardOption {
+  label: string;
+  hint: string; // 다음에 무엇이 일어날지 한 줄
+  effects?: StatDelta;
+  quality?: number; // 방송 품질 보정
+  flag?: string; // 영구 기록 플래그
+  tag?: string; // 밈/태그 (팬덤 별명 후보)
+  memory: string; // 일지에 남는 장면 한 줄
+  say: string; // 방장 자막
+  expr?: Expr;
+  chats?: { who: string; text: string }[]; // who: 팬 id | '*'(현재 아무 시청자) | 'crowd'
+  promise?: string; // 새 약속
+  keepPromise?: boolean; // 약속 이행
+  holdPromise?: boolean;
+  requires?: { skill?: Skill; level?: number; item?: string };
+}
+
+export interface EventCard {
+  id: string;
+  title: string;
+  speaker?: string;
+  text: string;
+  options: CardOption[];
+  defaultIndex: number;
+  big?: boolean; // 자동 방송에서도 직접 확인
+}
+
+// ===== 라이브 =====
+export interface LiveViewer {
+  id: string; // 팬 id 또는 anon-#
+  name: string;
+  color: string;
+  shape: string;
+  enter: number; // 초
+  exit: number; // 초 (75 = 끝까지)
+  returning: boolean;
+  via: string;
+  chatty: number;
+}
+
+export interface ChatLine {
+  t: number;
+  who: string; // 표시 이름
+  color: string;
+  shape: string;
+  text: string;
+  sys?: boolean;
+  fanId?: string;
+}
+
+export interface LiveState {
+  day: number;
+  topic: Topic;
+  t: number;
+  viewers: LiveViewer[];
+  crowdCurve: number[]; // 0,15,30,45,60,75 시점 익명 군중 수
+  crowdNewRatio: number;
+  chats: ChatLine[]; // 예정된 채팅 (t 순)
+  shownChats: number; // 표시된 개수
+  subtitles: { t: number; text: string; expr?: Expr }[];
+  fixedCardId: string | null;
+  auxCardId: string | null;
+  pendingCard: 'fixed' | 'aux' | null;
+  resolved: { cardId: string; option: number; memory: string; expr?: Expr; title: string }[];
+  quality: number;
+  expr: Expr;
+  raid: boolean;
+  segmentDone: number; // 완료된 구간 수 (0~5)
+  finished: boolean;
+  tips: number; // 후원 P
+  tipsWon: number; // 후원 ₩
+  clipBoost: number;
+  snsBoost: number;
+}
+
+// ===== 기록 =====
+export interface LogEntry {
+  day: number;
+  chapter: number;
+  topic: Topic | null; // null = 휴방
+  peak: number;
+  unique: number;
+  revisit: number;
+  newFollowers: number;
+  scene: string;
+  sceneTitle: string;
+  firstNick?: string;
+  expr: Expr;
+  outfit: Outfit;
+  tags: string[];
+  raid?: boolean;
+  p: number;
+  won: number;
+}
+
+export interface Clip {
+  id: string;
+  day: number;
+  title: string;
+  scene: string;
+  expr: Expr;
+  outfit: Outfit;
+  views: number;
+}
+
+export interface Promise {
+  text: string;
+  topic: Topic;
+  madeDay: number;
+  held?: boolean; // 한 번 보류
+}
+
+export interface Snapshot {
+  id: string;
+  label: string;
+  day: number;
+  chapter: number;
+  createdAt: number;
+  state: string; // 직렬화된 GameState
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  art?: string;
+  speaker?: string;
+  choices?: { label: string; hint?: string; effects?: StatDelta; flag?: string; result?: string }[];
+}
+
+// ===== 전체 상태 =====
+export interface GameState {
+  version: number;
+  seed: number;
+  rng: number;
+  name: string;
+  reason: string;
+  favorite: Skill;
+  outfit: Outfit;
+  outfitsOwned: Outfit[];
+  day: number;
+  phase: Phase;
+  chapter: number;
+  // 현생
+  stamina: number;
+  mental: number;
+  life: number;
+  money: number;
+  unpaidWeeks: number;
+  fullTime: boolean; // 전업 선언
+  // 방송
+  p: number;
+  followers: number;
+  skills: Record<Skill, { lv: number; exp: number }>;
+  items: string[];
+  controversy: number;
+  monetized: boolean;
+  staff: string[];
+  // 기억
+  flags: string[];
+  tags: string[];
+  promise: Promise | null;
+  fans: Record<string, FanRecord>;
+  anonCounter: number;
+  logs: LogEntry[];
+  clips: Clip[];
+  letters: { day: number; from: string; text: string }[];
+  fandomName: string | null;
+  bestPeak: { value: number; day: number };
+  live: LiveState | null;
+  dayAction: string | null;
+  eveningAction: string | null;
+  lastDayEvent: number;
+  breather: number; // 숨 고르기
+  pendingClipBoost: number;
+  pendingSnsBoost: number;
+  restStreak: number;
+  softLandings: string[]; // 면역으로 넘긴 기록
+  forcedRest: boolean;
+  noticeQueue: Notice[];
+  ending: null | { kind: 'bad'; id: BadEndId } | { kind: 'true' };
+  finaleDone: boolean;
+  milestones: string[];
+  lastAux: string[];
+}
+
+export interface Meta {
+  endingsSeen: string[];
+  immune: BadEndId[];
+  rewinds: number;
+  settings: Settings;
+}
+
+export interface Settings {
+  speed: 1 | 2 | 4;
+  autoPlay: boolean;
+  reduceMotion: boolean;
+  bigSubtitle: boolean;
+  sound: boolean;
+}

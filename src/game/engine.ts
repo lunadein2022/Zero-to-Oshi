@@ -1,0 +1,816 @@
+import { CARDS } from './cards';
+import {
+  ANON_NAMES, BAD_ENDINGS, CHAPTERS, FAN_BY_ID, FIRST_WEEK_FANS, ITEMS, TOPIC_LABEL, TOPIC_SKILL, WEEKLY_COST,
+} from './data';
+import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
+import { chance, pick, rand, randInt } from './store';
+import type {
+  BadEndId, CardOption, ChatLine, EventCard, Expr, GameState, LiveState, LiveViewer, LogEntry, Meta, Notice,
+  Outfit, Skill, Snapshot, StatDelta, Topic,
+} from './types';
+
+export const LIVE_LEN = 75;
+const LV_THRESH = [2, 4, 6, 9, 12, 16, 20, 25, 30, 36];
+const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+
+// =====================================================================
+// 생성
+// =====================================================================
+export function newGame(opts: { name: string; outfit: Outfit; favorite: Skill; reason: string }): GameState {
+  const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
+  const skills = { talk: { lv: 0, exp: 0 }, game: { lv: 0, exp: 0 }, song: { lv: 0, exp: 0 } };
+  skills[opts.favorite] = { lv: 1, exp: 2 };
+  return {
+    version: 1, seed, rng: seed,
+    name: opts.name, reason: opts.reason, favorite: opts.favorite,
+    outfit: opts.outfit, outfitsOwned: [opts.outfit],
+    day: 1, phase: 'studio', chapter: 1,
+    stamina: 80, mental: 70, life: 60, money: 300000, unpaidWeeks: 0, fullTime: false,
+    p: 6, followers: 0, skills, items: [], controversy: 0, monetized: false, staff: [],
+    flags: [], tags: [], promise: null, fans: {}, anonCounter: 0,
+    logs: [], clips: [], letters: [], fandomName: null, bestPeak: { value: 0, day: 0 },
+    live: null, dayAction: null, eveningAction: null, lastDayEvent: 0, breather: 0,
+    pendingClipBoost: 0, pendingSnsBoost: 0, restStreak: 0, softLandings: [], forcedRest: false,
+    noticeQueue: [
+      {
+        id: 'intro', title: `${opts.name}, 데뷔하는 밤`, art: 'bg_room0',
+        body: `낮에는 편의점 알바생, 밤에는 버추얼 스트리머.\n"${opts.reason}"\n\n시청자는 0명. 그래도 오늘, 처음으로 방송을 켠다.\n\n— 체력·멘탈·현생을 지키면서 방송을 키워 "최애"가 되자. 어느 하나라도 무너지면 배드엔딩. 그래도 걱정 마, 분기점으로 돌아갈 수 있어.`,
+      },
+    ],
+    ending: null, finaleDone: false, milestones: [], lastAux: [],
+  };
+}
+
+// =====================================================================
+// 공통 계산
+// =====================================================================
+export function streamCount(s: GameState) {
+  return s.logs.filter((l) => l.topic !== null).length;
+}
+export function regulars(s: GameState) {
+  return Object.values(s.fans).filter((f) => f.visits.length >= 3).length;
+}
+export function skillLevel(exp: number) {
+  let lv = 0;
+  for (const t of LV_THRESH) if (exp >= t) lv++;
+  return lv;
+}
+export function nextLvNeed(exp: number) {
+  return LV_THRESH.find((t) => t > exp) ?? null;
+}
+export function lifeLabel(s: GameState) {
+  return s.fullTime ? '현생(생활·관계)' : '현생(일·학업)';
+}
+export function chapterInfo(s: GameState) {
+  return CHAPTERS[Math.min(s.chapter, 5) - 1];
+}
+export function roomFor(s: GameState) {
+  if (s.chapter >= 6) return 'cathedral';
+  return chapterInfo(s).room;
+}
+
+function fmtTpl(s: GameState, text: string, extra: Record<string, string> = {}) {
+  return text
+    .replace(/\{name\}/g, s.name)
+    .replace(/\{fandom\}/g, s.fandomName ?? '여러분')
+    .replace(/\{promise\}/g, s.promise?.text ?? '약속')
+    .replace(/\{tag\}/g, extra.tag ?? s.tags[s.tags.length - 1] ?? '그 밈');
+}
+export function cardView(s: GameState, card: EventCard): EventCard {
+  const tag = s.tags[s.tags.length - 1];
+  return {
+    ...card,
+    text: fmtTpl(s, card.text, { tag }),
+    options: card.options.map((o) => ({ ...o, label: fmtTpl(s, o.label, { tag }), memory: fmtTpl(s, o.memory, { tag }), say: fmtTpl(s, o.say, { tag }) })),
+  };
+}
+
+export function applyDelta(s: GameState, d: StatDelta | undefined) {
+  if (!d) return;
+  if (d.stamina) s.stamina = clamp(s.stamina + d.stamina);
+  if (d.mental) s.mental = clamp(s.mental + d.mental);
+  if (d.life) s.life = clamp(s.life + d.life);
+  if (d.money) s.money += d.money;
+  if (d.p) s.p += d.p;
+  if (d.controversy) s.controversy = clamp(s.controversy + d.controversy);
+  if (d.followers) s.followers = Math.max(0, s.followers + d.followers);
+  if (d.exp) for (const k of Object.keys(d.exp) as Skill[]) addExp(s, k, d.exp[k] ?? 0);
+}
+
+export function addExp(s: GameState, k: Skill, n: number) {
+  const before = s.skills[k].lv;
+  s.skills[k].exp += n;
+  s.skills[k].lv = skillLevel(s.skills[k].exp);
+  return s.skills[k].lv > before;
+}
+
+export function optionLocked(s: GameState, o: CardOption): string | null {
+  if (!o.requires) return null;
+  if (o.requires.item && !s.items.includes(o.requires.item)) return `${ITEMS[o.requires.item]?.name ?? '장비'} 필요`;
+  if (o.requires.skill && s.skills[o.requires.skill].lv < (o.requires.level ?? 1)) {
+    const lab = { talk: '진행', game: '게임', song: '보컬' }[o.requires.skill];
+    return `${lab} Lv.${o.requires.level} 필요`;
+  }
+  return null;
+}
+
+// =====================================================================
+// 낮(현생)
+// =====================================================================
+export function startDay(s: GameState) {
+  s.phase = 'day';
+  s.dayAction = null;
+  s.eveningAction = null;
+  // 현생 이벤트
+  if (s.day >= 3 && !s.forcedRest && s.day - s.lastDayEvent >= 2 && chance(s, 0.45)) {
+    const pool = LIFE_EVENTS.filter((e) => s.day >= e.minDay && (!e.cond || e.cond(s)));
+    const total = pool.reduce((a, b) => a + b.weight, 0);
+    let r = rand(s) * total;
+    for (const e of pool) {
+      r -= e.weight;
+      if (r <= 0) {
+        s.noticeQueue.push(e.notice(s));
+        s.lastDayEvent = s.day;
+        break;
+      }
+    }
+  }
+  // 수익화·전업 등 진행 이벤트
+  if (!s.monetized && s.followers >= 50) {
+    s.monetized = true;
+    s.noticeQueue.push({ id: 'monetize', title: '수익화 승인!', body: '팔로워 50명 달성. 이제 방송 중 후원(₩)이 들어올 수 있다.\n작은 금액이라도, 누군가 내 방송에 돈을 쓴다는 건 이상하고 벅찬 일이다.' });
+  }
+  if (!s.fullTime && !s.flags.includes('fulltime_offer') && s.chapter >= 4) {
+    const recent = s.logs.slice(-5).reduce((a, l) => a + l.won, 0);
+    if (recent >= 200000) {
+      s.flags.push('fulltime_offer');
+      s.noticeQueue.push({
+        id: 'fulltime', title: '전업 선언?', speaker: '나',
+        body: '최근 방송 수익이 알바 월급을 넘어섰다. 편의점 유니폼을 반납하고 전업 스트리머가 될까?\n전업하면 알바는 못 하지만, 낮 시간을 채널 운영에 쓸 수 있다. 현생 게이지는 "생활·관계"로 바뀐다.',
+        choices: [
+          { label: '전업 선언한다', hint: '알바 → 채널 운영 회의', flag: 'fulltime', effects: { mental: 8 }, result: '점장님이 마지막 날 케이크를 사 주셨다. "유명해져도 놀러 와라."' },
+          { label: '아직은 알바를 유지한다', hint: '안정 우선', effects: { life: 6 }, result: '조금 더 단단해진 다음에 결정하기로 했다.' },
+        ],
+      });
+    }
+  }
+  if (s.chapter >= 2 && !s.flags.includes('letter_dawn') && s.fans.dawn && s.fans.dawn.visits.length >= 2) {
+    s.flags.push('letter_dawn');
+    s.letters.push({ day: s.day, from: '새벽연필', text: '(작은 낙서) 방송 켜 두고 그림 그리면 손이 잘 풀려요. 고마워요.' });
+    s.noticeQueue.push({ id: 'dawnletter', title: '작은 낙서가 도착했다', body: '조용히 보기만 하던 새벽연필이 일지에 작은 낙서를 남겼다.\n"방송 켜 두고 그림 그리면 손이 잘 풀려요. 고마워요."' });
+  }
+  if (s.forcedRest) {
+    s.noticeQueue.push({ id: 'forced', title: '오늘은 강제 휴식', body: '몸과 마음이 쉬라고 말한다. 오늘은 하루 종일 쉬고, 방송도 쉰다.' });
+  }
+}
+
+export function availableDayActions(s: GameState) {
+  if (s.forcedRest) return DAY_ACTIONS.filter((a) => a.id === 'sleep');
+  return DAY_ACTIONS.filter((a) => !a.available || a.available(s));
+}
+
+export function doDayAction(s: GameState, id: string) {
+  const a = DAY_ACTIONS.find((x) => x.id === id);
+  if (!a || s.dayAction) return;
+  applyDelta(s, a.effects);
+  s.dayAction = id;
+  s.phase = 'studio';
+}
+
+export function resolveNoticeChoice(s: GameState, idx: number | null) {
+  const n = s.noticeQueue.shift();
+  if (!n || idx === null || !n.choices) return null;
+  const c = n.choices[idx];
+  applyDelta(s, c.effects);
+  if (c.flag) {
+    if (!s.flags.includes(c.flag)) s.flags.push(c.flag);
+    if (c.flag === 'fulltime') s.fullTime = true;
+  }
+  return c.result ?? null;
+}
+
+// =====================================================================
+// 방송 준비 → 라이브
+// =====================================================================
+export function topicsAvailable(s: GameState): Topic[] {
+  return streamCount(s) === 0 ? ['talk'] : ['talk', 'game', 'song'];
+}
+
+export function baseQuality(s: GameState, topic: Topic) {
+  let q = 0.55 + 0.1 * s.skills[TOPIC_SKILL[topic]].lv + 0.03 * s.items.length;
+  q += (s.mental - 50) / 200 + (s.stamina - 50) / 250;
+  if (topic === s.favorite) q += 0.05;
+  if (s.breather > 0) q += 0.05;
+  if (topic === 'song' && s.items.includes('light')) q += 0.05;
+  if (topic === 'song' && s.items.includes('interface')) q += 0.08;
+  if (topic === 'game' && s.items.includes('pad')) q += 0.06;
+  if (topic === 'song' && s.flags.includes('sorethroat')) q -= 0.25;
+  return Math.max(0.25, Math.min(1.9, q));
+}
+
+function attendProb(s: GameState, fanId: string, topic: Topic) {
+  const f = s.fans[fanId];
+  const nf = FAN_BY_ID[fanId];
+  let p = 25;
+  if (nf && (nf.likes === topic || nf.likes === 'any')) p += 20;
+  if (f.promiseKept) p += 20;
+  p += 5 * Math.min(f.rel, 3);
+  const lastTwo = s.logs.filter((l) => l.topic !== null).slice(-2).map((l) => l.day);
+  if (lastTwo.length === 2 && lastTwo.every((d) => !f.visits.includes(d))) p -= 10;
+  return Math.max(10, Math.min(85, p)) / 100;
+}
+
+function pickFixedCard(s: GameState, topic: Topic): string | null {
+  const n = streamCount(s) + 1;
+  if (s.chapter === 1) {
+    return ['d1_mic', 'd2_back', 'd3_promise', s.promise ? 'd4_promise' : 'd4_free', 'd5_raid', 'd6_usual', 'd7_week'][n - 1] ?? 'd6_usual';
+  }
+  const used = new Set(s.logs.map((l) => l.sceneTitle));
+  const ch = s.chapter;
+  const chStreams = s.logs.filter((l) => l.chapter === ch && l.topic).length;
+  const once = (id: string) => !s.flags.includes('card_' + id);
+  // 진행 고정 사건
+  if (ch >= 2 && s.monetized && once('c2_donation')) return 'c2_donation';
+  if (ch >= 2 && s.fans.dawn && s.fans.dawn.visits.length >= 3 && once('c2_fanart')) return 'c2_fanart';
+  if (ch === 3 && chStreams >= 3 && !s.milestones.includes('collab')) return 'c3_collab';
+  if (ch === 3 && chStreams >= 6 && once('c3_drama')) return 'c3_drama';
+  if (ch >= 4 && s.items.includes('model2') && !s.milestones.includes('newmodel')) return 'c4_newmodel';
+  if (ch >= 4 && chStreams >= 2 && !s.milestones.includes('staff')) {
+    if (once('c4_staff') || chStreams % 4 === 0) return 'c4_staff';
+  }
+  if (ch === 5 && s.followers >= 15000 && !s.milestones.includes('rehearsal')) return 'c5_rehearsal';
+  if (ch === 5 && once('c5_oldfan') && s.fans.gyul) return 'c5_oldfan';
+  const pools: Record<number, string[]> = {
+    2: ['c2_troll', 'c2_horror', 'c2_request', 'c2_regular', 'aux_I'],
+    3: ['c3_viral', 'c3_backseat', 'c3_cover', 'c2_horror', 'c2_regular', 'c2_troll'],
+    4: ['c4_overwork', 'c4_merch', 'c3_backseat', 'c3_cover', 'c3_viral', 'c2_horror'],
+    5: ['c5_wave', 'c5_superchat', 'c4_merch', 'c3_viral', 'c4_overwork', 'c3_cover'],
+  };
+  const topicOk: Record<string, Topic[]> = { c2_horror: ['game'], c2_request: ['song'], c3_backseat: ['game'], c3_cover: ['song'] };
+  let pool = (pools[Math.min(ch, 5)] ?? pools[5]).filter((id) => !topicOk[id] || topicOk[id].includes(topic));
+  if (!s.tags.length) pool = pool.filter((id) => id !== 'c2_regular');
+  const recent = s.logs.slice(-3).map((l) => l.sceneTitle);
+  const fresh = pool.filter((id) => !recent.includes(CARDS[id].title));
+  const cand = fresh.length ? fresh : pool;
+  void used;
+  return cand.length ? pick(s, cand) : null;
+}
+
+function pickAuxCard(s: GameState, topic: Topic, presentAt60: string[], ccv60: number): string | null {
+  const n = streamCount(s) + 1;
+  if (s.chapter === 1 && (n === 1 || n === 7)) return null;
+  const c: string[] = [];
+  const has = (id: string) => presentAt60.includes(id);
+  const regs = presentAt60.filter((id) => (s.fans[id]?.visits.length ?? 0) >= 2).length;
+  if (ccv60 <= 1) c.push('aux_F');
+  else {
+    if (topic === 'talk' && s.tags.length && regs >= 2) c.push('aux_A');
+    if (topic === 'game' && has('savecat')) c.push('aux_B');
+    if (topic === 'song' && has('lowdo')) c.push('aux_C');
+    if (s.pendingClipBoost > 0 && has('corner')) c.push('aux_D');
+    if (topic !== 'song' && ccv60 >= 2) c.push('aux_E');
+    if (has('dawn') && (s.fans.dawn?.visits.length ?? 0) >= 2 && !s.flags.includes('dawn_spoke')) c.push('aux_H');
+    if (has('night')) c.push('aux_I');
+    if (!s.items.includes('mic') || chance(s, 0.3)) c.push('aux_G');
+  }
+  const ok = c.filter((id) => !s.lastAux.includes(id));
+  if (!ok.length) return null;
+  if (s.chapter >= 2 && chance(s, 0.35)) return null;
+  // 회수 가능한 관계가 있는 카드 우선
+  const pri = ok.filter((id) => ['aux_B', 'aux_C', 'aux_D', 'aux_H'].includes(id));
+  return pick(s, pri.length ? pri : ok);
+}
+
+const OPENERS: Record<Topic, string[]> = {
+  talk: ['안녕하세요~ 오늘도 수다 떨러 왔어요!', '다들 저녁은 드셨어요? 저는 삼각김밥…', '오늘 알바하다가 있었던 일 얘기해 줄게요.'],
+  game: ['오늘은 게임 갑니다! 못해도 웃어주기~', '자, 어제 막힌 데부터 다시 가 볼게요.', '오늘 처음 해 보는 게임이에요. 두근두근.'],
+  song: ['목 풀고 왔어요. 오늘은 노래 방송!', '조용히 들어주셔도 좋아요. 한 곡씩 갈게요.', '신청곡 받아요~ 너무 높은 건 봐주세요.'],
+};
+const MIDLINES: Record<Topic, string[]> = {
+  talk: ['그래서 제가 뭐라고 했냐면요…', '아 맞다, 이 얘기 해야 되는데!', '여러분은 이럴 때 어떻게 해요?'],
+  game: ['어? 어?? 잠깐만요!', '여기 길이 맞나…?', '오 방금 좀 잘했다. 인정?'],
+  song: ['(흥얼흥얼) 다음 곡 뭐 할까요?', '방금 고음 살짝 삑사리 났죠… 못 들은 걸로!', '이 노래 진짜 좋아하는 노래예요.'],
+};
+const FAN_LINES: Record<Topic, string[]> = {
+  talk: ['ㅋㅋㅋㅋ', '그거 완전 공감', '오늘 텐션 좋다', '헐 진짜요?', '저도 그런 적 있어요'],
+  game: ['오른쪽!!', 'ㅋㅋㅋ 아깝다', '이 게임 저도 해봤어요', '침착해요 침착', '오 나이스'],
+  song: ['목소리 좋다…', '👏👏👏', '이 노래 좋아해요', '다음 곡 신청해도 돼요?', '힐링된다'],
+};
+const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
+
+export function startLive(s: GameState, topic: Topic) {
+  const no = streamCount(s) + 1;
+  const ch1 = s.chapter === 1;
+  const q = baseQuality(s, topic);
+  const viewers: LiveViewer[] = [];
+  const chats: ChatLine[] = [];
+  const subs: LiveState['subtitles'] = [];
+  const raid = ch1 && no === 5;
+  const addViewer = (id: string, enter: number, via: string, forceStay = false) => {
+    if (viewers.some((v) => v.id === id)) return;
+    const nf = FAN_BY_ID[id];
+    const anon = !nf;
+    const returning = !!s.fans[id] && s.fans[id].visits.length > 0;
+    // 체류: 구간마다 주제 일치 80% / 그 외 60%
+    let exit = LIVE_LEN;
+    if (!forceStay) {
+      const likes = nf ? nf.likes === topic || nf.likes === 'any' : chance(s, 0.4);
+      let t = Math.ceil((enter + 0.01) / 15) * 15 + 15; // 최소 한 구간
+      while (t < LIVE_LEN) {
+        if (!chance(s, likes ? 0.8 : 0.6)) { exit = t; break; }
+        t += 15;
+      }
+    }
+    viewers.push({
+      id, name: anon ? pick(s, ANON_NAMES) : nf.name, color: anon ? '#B9B4CC' : nf.color, shape: anon ? '·' : nf.shape,
+      enter, exit, returning, via, chatty: anon ? 0.35 : nf.chatty,
+    });
+  };
+
+  // 1) 예정 방문
+  if (no === 1) addViewer('gyul', 12, '첫 방문', true);
+  if (ch1 && no === 2) addViewer('gyul', 15, '재방문', true);
+  // 과거 방문자 출석 추첨
+  for (const id of Object.keys(s.fans)) {
+    if (viewers.some((v) => v.id === id)) continue;
+    if (id.startsWith('anon') && chance(s, 0.5)) continue;
+    if (chance(s, attendProb(s, id, topic))) addViewer(id, pick(s, [0, 15, 30, 45]) + randInt(s, 1, 8), '재방문');
+  }
+  // 2) 일반 유입 (이름 있는 후보 → 익명)
+  if (no >= 2) {
+    let n = ch1 ? randInt(s, 0, 2) : 0;
+    if (s.pendingClipBoost > 0 && ch1) n += 2;
+    if (s.pendingSnsBoost > 0 && ch1) n += 1;
+    const unmet = FIRST_WEEK_FANS.filter((id) => !s.fans[id]);
+    if (!ch1) {
+      // 2장 이후 이름 있는 새 팬 합류
+      if (!s.fans.clipper && s.clips.length >= 1) unmet.push('clipper');
+      if (!s.fans.night && s.chapter >= 2 && chance(s, 0.3)) unmet.push('night');
+      if (!s.fans.piano && topic === 'song' && s.chapter >= 3) unmet.push('piano');
+      n = Math.min(unmet.length, chance(s, 0.4) ? 1 : 0);
+    }
+    for (let i = 0; i < n; i++) {
+      const id = unmet.length ? unmet.splice(Math.floor(rand(s) * unmet.length), 1)[0] : `anon${++s.anonCounter}`;
+      addViewer(id, pick(s, [15, 30, 45, 60]) + randInt(s, 0, 6), s.pendingClipBoost ? '클립' : '탐색');
+    }
+  }
+  // 레이드
+  if (raid) ['raid1', 'raid2', 'raid3'].forEach((id) => addViewer(id, 30, '레이드', true));
+
+  // 3) 군중(익명 집단) — 규모가 커지면 집단으로 계산
+  const skillSum = s.skills.talk.lv + s.skills.game.lv + s.skills.song.lv;
+  const returningCrowd = ch1 ? 0 : s.followers * 0.055 * q;
+  let disc = ch1 ? 0 : (1 + rand(s) * 2) * (1 + skillSum * 0.3) * Math.sqrt(1 + s.followers / 40) * q;
+  disc += s.pendingClipBoost + s.pendingSnsBoost;
+  if (s.restStreak >= 3) disc *= 0.7;
+  const peak = Math.round(returningCrowd + disc * 0.65);
+  const shape = [0.2, 0.6, 0.9, 1, 0.95, 0.75];
+  const crowdCurve = shape.map((k) => Math.max(0, Math.round(peak * k * (0.92 + rand(s) * 0.16))));
+  const crowdNewRatio = peak > 0 ? Math.min(0.9, (disc * 0.65) / Math.max(1, peak)) : 0;
+
+  // 4) 채팅 생성
+  const presentAt = (t: number) => viewers.filter((v) => v.enter <= t && v.exit > t);
+  for (const v of viewers) {
+    chats.push({ t: v.enter, who: '', color: '', shape: '', text: `${v.name}님이 입장했습니다${v.via === '레이드' ? ' (레이드)' : ''}`, sys: true });
+    for (let seg = 0; seg < 5; seg++) {
+      const a = seg * 15, b = a + 15;
+      if (v.exit <= a || v.enter >= b) continue;
+      if (!chance(s, v.chatty)) continue;
+      const t = Math.max(a, v.enter) + 1 + rand(s) * 10;
+      if (t >= Math.min(b, v.exit) || t >= 72) continue;
+      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: recallLine(s, v.id, topic) ?? pick(s, FAN_LINES[topic]), fanId: v.id });
+    }
+  }
+  // 서사 예약 대사
+  if (no === 1) chats.push({ t: 18, who: '귤껍질', color: FAN_BY_ID.gyul.color, shape: FAN_BY_ID.gyul.shape, text: '목소리가 조금 작아요', fanId: 'gyul' });
+  if (ch1 && no === 2) {
+    const line = s.flags.includes('d1_demon') ? '오늘은 마계 통신 상태 괜찮나요ㅋㅋ' : '오늘은 첫 마디부터 잘 들려요';
+    chats.push({ t: 19, who: '귤껍질', color: FAN_BY_ID.gyul.color, shape: FAN_BY_ID.gyul.shape, text: line, fanId: 'gyul' });
+  }
+  if (raid) chats.push({ t: 30, who: '', color: '', shape: '', text: '★ 모모세 리리님이 시청자 3명과 함께 레이드했습니다!', sys: true });
+  // 군중 채팅
+  for (let seg = 0; seg < 5; seg++) {
+    const crowd = crowdCurve[seg + 1];
+    const lines = Math.min(7, Math.ceil(crowd * 0.04));
+    for (let i = 0; i < lines; i++) {
+      const tagLine = s.tags.length && chance(s, 0.15) ? `${pick(s, s.tags)} 오늘도 나오나요 ㅋㅋ` : null;
+      chats.push({ t: seg * 15 + 1 + rand(s) * 13, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: tagLine ?? pick(s, [...CROWD_LINES, ...FAN_LINES[topic]]) });
+    }
+  }
+  chats.sort((a, b) => a.t - b.t);
+
+  // 자막
+  const total0 = presentAt(1).length + crowdCurve[0];
+  subs.push({ t: 1, text: total0 === 0 && no <= 3 ? '…아무도 없지만, 시작할게요! 안녕하세요, ' + s.name + '입니다.' : pick(s, OPENERS[topic]) });
+  subs.push({ t: 22, text: pick(s, MIDLINES[topic]) });
+  subs.push({ t: 50, text: pick(s, MIDLINES[topic]) });
+  if (s.promise) {
+    if (s.promise.topic === topic && !(ch1 && no === 4)) subs.push({ t: 46, text: `약속했던 "${s.promise.text}", 지금 할게요!`, expr: 'happy' });
+    else if (s.promise.topic !== topic) subs.push({ t: 46, text: '약속했던 건… 오늘 목이 잠겨서 다음에 할게요.', expr: 'sad' });
+  }
+  subs.push({ t: 70, text: s.fandomName ? `오늘도 고마워요, ${s.fandomName}! 다음에 또 만나요.` : '오늘도 와 주셔서 고마워요. 다음에 또 만나요!' });
+
+  const at60 = presentAt(60).map((v) => v.id);
+  const fixed = pickFixedCard(s, topic);
+  const aux = pickAuxCard(s, topic, at60, at60.length + crowdCurve[4]);
+
+  s.live = {
+    day: s.day, topic, t: 0, viewers, crowdCurve, crowdNewRatio, chats, shownChats: 0, subtitles: subs,
+    fixedCardId: fixed, auxCardId: aux, pendingCard: null, resolved: [], quality: q, expr: 'neutral', raid,
+    segmentDone: 0, finished: false, tips: 0, tipsWon: 0, clipBoost: s.pendingClipBoost, snsBoost: s.pendingSnsBoost,
+  };
+  if (s.breather > 0) s.breather--;
+  s.phase = 'live';
+}
+
+function recallLine(s: GameState, id: string, topic: Topic): string | null {
+  const f = s.fans[id];
+  if (!f || f.visits.length === 0 || !chance(s, 0.5)) return null;
+  if (id === 'savecat' && topic === 'game') {
+    if (s.flags.includes('door_chat')) return '저번에 제가 고른 빨간 문 기억나요? ㅋㅋ';
+    if (s.flags.includes('door_self')) return '저번 파란 문 공략 맛있었어요';
+  }
+  if (id === 'lowdo' && topic === 'song' && s.flags.includes('lowkey')) return '저번에 낮은 키로 완곡한 거 좋았어요';
+  if (id === 'corner' && s.clips.length) return `클립 "${s.clips[s.clips.length - 1].title}" 보고 또 왔어요`;
+  if (id === 'lastbus' && s.promise?.topic === topic) return '예고한 거 보러 왔습니다';
+  if (topic === 'game' && s.flags.includes('exorcism') && f.visits.length >= 2) return '오늘도 사랑으로 퇴마하나요';
+  if (id === 'gyul' && s.flags.includes('d1_demon') && chance(s, 0.3)) return '오늘 마계 통신 양호 ㅋㅋ';
+  return null;
+}
+
+// 현재 시청 수
+export function ccvAt(live: LiveState, t: number) {
+  const named = live.viewers.filter((v) => v.enter <= t && v.exit > t).length;
+  const i = Math.min(4, Math.floor(t / 15));
+  const f = (t - i * 15) / 15;
+  const crowd = Math.round(live.crowdCurve[i] + (live.crowdCurve[i + 1] - live.crowdCurve[i]) * f);
+  return named + crowd;
+}
+
+// 시간을 진행. 카드가 뜨면 멈춤. 반환: 새로 카드가 열렸는지
+export function advanceLive(s: GameState, dt: number) {
+  const L = s.live;
+  if (!L || L.finished || L.pendingCard) return;
+  const prev = L.t;
+  let next = Math.min(LIVE_LEN, prev + dt);
+  const done = L.resolved.map((r) => r.cardId);
+  if (prev < 30 && next >= 30 && L.fixedCardId && !done.includes(L.fixedCardId)) {
+    next = 30;
+    L.pendingCard = 'fixed';
+  } else if (prev < 60 && next >= 60 && L.auxCardId && !done.includes(L.auxCardId)) {
+    next = 60;
+    L.pendingCard = 'aux';
+  }
+  L.t = next;
+  while (L.shownChats < L.chats.length && L.chats[L.shownChats].t <= L.t) L.shownChats++;
+  L.segmentDone = Math.floor(L.t / 15);
+  if (L.t >= LIVE_LEN && !L.pendingCard) L.finished = true;
+}
+
+export function resolveCard(s: GameState, idx: number) {
+  const L = s.live;
+  if (!L || !L.pendingCard) return;
+  const id = L.pendingCard === 'fixed' ? L.fixedCardId! : L.auxCardId!;
+  if (L.resolved.some((r) => r.cardId === id)) { L.pendingCard = null; return; }
+  const card = cardView(s, CARDS[id]);
+  let o = card.options[idx];
+  if (!o || optionLocked(s, o)) o = card.options[card.defaultIndex];
+  applyDelta(s, o.effects);
+  L.quality = Math.max(0.25, L.quality + (o.quality ?? 0));
+  if (o.flag && !s.flags.includes(o.flag)) s.flags.push(o.flag);
+  if (!s.flags.includes('card_' + id)) s.flags.push('card_' + id);
+  if (id === 'aux_H') s.flags.push('dawn_spoke');
+  if (o.tag && !s.tags.includes(o.tag)) s.tags.push(o.tag);
+  if (o.promise) {
+    const [text, topic] = o.promise.split('|');
+    s.promise = { text, topic: topic as Topic, madeDay: s.day };
+  }
+  if (o.keepPromise && s.promise) keepPromise(s, L.topic);
+  if (o.holdPromise && s.promise) s.promise.held = true;
+  if (id === 'c3_collab') s.milestones.push('collab');
+  if (id === 'c4_newmodel') {
+    s.milestones.push('newmodel');
+    const other: Outfit = s.outfit === 'gothic' ? 'tech' : 'gothic';
+    if (!s.outfitsOwned.includes(other)) s.outfitsOwned.push(other);
+    s.outfit = other;
+  }
+  if (id === 'c4_staff' && o.flag === 'staff_editor') { s.milestones.push('staff'); s.staff.push('editor'); }
+  if (id === 'c5_rehearsal') s.milestones.push('rehearsal');
+  L.expr = o.expr ?? 'neutral';
+  L.resolved.push({ cardId: id, option: idx, memory: o.memory, expr: o.expr, title: card.title });
+  L.subtitles.push({ t: L.t + 0.2, text: o.say, expr: o.expr });
+  // 반응 채팅: 실제 출석자만
+  const present = L.viewers.filter((v) => v.enter <= L.t && v.exit > L.t);
+  const crowdNow = ccvAt(L, L.t) - present.length;
+  let dt = 1.2;
+  for (const c of o.chats ?? []) {
+    let v: LiveViewer | undefined;
+    if (c.who === '*') v = present.length ? pick(s, present) : undefined;
+    else if (c.who !== 'crowd') v = present.find((p) => p.id === c.who);
+    if (v) L.chats.push({ t: L.t + dt, who: v.name, color: v.color, shape: v.shape, text: c.text, fanId: v.id });
+    else if (c.who === 'crowd' && crowdNow > 0) L.chats.push({ t: L.t + dt, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: c.text });
+    else if (c.who === '*' && crowdNow > 2) L.chats.push({ t: L.t + dt, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: c.text });
+    dt += 1.3;
+  }
+  // 이미 보여준 채팅 이후로만 정렬
+  const shown = L.chats.slice(0, L.shownChats);
+  const rest = L.chats.slice(L.shownChats).sort((a, b) => a.t - b.t);
+  L.chats = [...shown, ...rest];
+  if (L.pendingCard === 'aux') s.lastAux = [...s.lastAux, id].slice(-2);
+  L.pendingCard = null;
+}
+
+function keepPromise(s: GameState, topic: Topic) {
+  if (!s.promise) return;
+  for (const [id, f] of Object.entries(s.fans)) {
+    const nf = FAN_BY_ID[id];
+    if (nf && (nf.likes === s.promise.topic || nf.likes === 'any')) f.promiseKept = true;
+  }
+  if (!s.flags.includes('promise_kept')) s.flags.push('promise_kept');
+  s.mental = clamp(s.mental + 4);
+  void topic;
+  s.promise = null;
+}
+
+// =====================================================================
+// 방종 정산
+// =====================================================================
+export function finishLive(s: GameState): LogEntry | null {
+  const L = s.live;
+  if (!L || !L.finished) return null;
+  if (s.logs.some((l) => l.day === L.day && l.topic !== null)) return s.logs[s.logs.length - 1]; // 중복 정산 방지
+  const no = streamCount(s) + 1;
+  // 약속 처리
+  if (s.promise) {
+    if (s.promise.topic === L.topic && !(s.chapter === 1 && no === 4)) {
+      L.resolved.push({ cardId: 'promise', option: 0, memory: `약속을 지켰다: ${s.promise.text}`, title: '약속 이행' });
+      keepPromise(s, L.topic);
+    } else if (s.promise.topic !== L.topic) {
+      if (s.promise.held && s.promise.madeDay < s.day - 1) {
+        s.promise = null;
+        s.mental = clamp(s.mental - 2);
+      } else s.promise.held = true;
+    }
+  }
+  // 수치
+  let peak = 0;
+  for (let t = 0; t <= LIVE_LEN; t += 1) peak = Math.max(peak, ccvAt(L, t));
+  const crowdPeak = Math.max(...L.crowdCurve);
+  const crowdUnique = Math.round(crowdPeak * 1.45);
+  const crowdNew = Math.round(crowdUnique * L.crowdNewRatio);
+  const namedUnique = L.viewers.length;
+  const unique = namedUnique + crowdUnique;
+  const namedRevisit = L.viewers.filter((v) => v.returning).length;
+  const revisit = namedRevisit + (crowdUnique - crowdNew);
+  const qFinal = L.quality;
+  // 팔로워 증가
+  let newF = 0;
+  for (const v of L.viewers) {
+    if (!s.fans[v.id]) {
+      s.fans[v.id] = { id: v.id, firstDay: s.day, visits: [], rel: 0, promiseKept: false, lastSeenDay: 0, via: v.via };
+      if (chance(s, 0.55 + qFinal * 0.15) || FAN_BY_ID[v.id]) newF++;
+    }
+    const f = s.fans[v.id];
+    f.visits.push(s.day);
+    f.lastSeenDay = s.day;
+    const nf = FAN_BY_ID[v.id];
+    const stayedToEnd = v.exit >= LIVE_LEN;
+    if ((f.promiseKept || (stayedToEnd && nf && (nf.likes === L.topic || nf.likes === 'any'))) && f.visits.length >= 2) f.rel = Math.min(5, f.rel + 1);
+    f.promiseKept = false;
+  }
+  newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
+  if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
+  s.followers = Math.max(0, s.followers + newF);
+  // 재화
+  const tipsP = 3 + Math.floor(peak * 0.06 * qFinal);
+  const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal) : 0;
+  s.p += tipsP;
+  s.money += won;
+  // 성장·소모
+  addExp(s, TOPIC_SKILL[L.topic], 1);
+  const cost = { talk: 12, game: 15, song: 17 }[L.topic];
+  s.stamina = clamp(s.stamina - cost);
+  s.mental = clamp(s.mental + (peak === 0 ? -3 : qFinal > 0.9 ? 5 : 2));
+  s.flags = s.flags.filter((f) => f !== 'sorethroat');
+  if (peak > s.bestPeak.value) s.bestPeak = { value: peak, day: s.day };
+  s.pendingClipBoost = 0;
+  s.pendingSnsBoost = 0;
+  s.restStreak = 0;
+  // 대표 장면
+  const main = L.resolved.find((r) => r.cardId === L.fixedCardId) ?? L.resolved[0];
+  const firstNick = L.viewers[0]?.name;
+  const entry: LogEntry = {
+    day: s.day, chapter: s.chapter, topic: L.topic, peak, unique, revisit, newFollowers: newF,
+    scene: main?.memory ?? (peak === 0 ? '아무도 없는 방에서 끝까지 방송했다' : '평범하게, 그래도 끝까지 방송했다'),
+    sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
+    tags: [...s.tags], raid: L.raid, p: tipsP, won,
+  };
+  s.logs.push(entry);
+  if (s.chapter === 1 && no >= 7 && !s.milestones.includes('week1')) s.milestones.push('week1');
+  // 편집자가 있으면 자동 클립
+  if (s.staff.includes('editor') && main) {
+    s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title: `[편집자 컷] ${main.title}`, scene: main.memory, expr: main.expr ?? 'neutral', outfit: s.outfit, views: Math.round(s.followers * (0.3 + rand(s))) });
+    s.pendingClipBoost = 2 + s.followers * 0.015;
+  }
+  s.phase = 'recap';
+  return entry;
+}
+
+export function skipStream(s: GameState) {
+  s.logs.push({
+    day: s.day, chapter: s.chapter, topic: null, peak: 0, unique: 0, revisit: 0, newFollowers: 0, scene: '휴방. 방송 대신 나를 챙긴 날',
+    sceneTitle: '휴방', expr: 'neutral', outfit: s.outfit, tags: [...s.tags], p: 0, won: 0,
+  });
+  s.restStreak++;
+  s.stamina = clamp(s.stamina + 10);
+  s.mental = clamp(s.mental + 6);
+  if (s.restStreak >= 3) s.followers = Math.max(0, s.followers - Math.round(s.followers * 0.015));
+  s.live = null;
+  s.phase = 'evening';
+}
+
+// =====================================================================
+// 저녁
+// =====================================================================
+export interface EveningArg { skill?: Skill; item?: string; clipTitle?: string; sceneIdx?: number }
+
+export function todayScenes(s: GameState) {
+  return s.live?.resolved.filter((r) => r.cardId !== 'promise') ?? [];
+}
+
+export function doEvening(s: GameState, id: string, arg: EveningArg = {}): string {
+  if (s.eveningAction) return '';
+  const a = EVENING_ACTIONS.find((x) => x.id === id);
+  if (!a) return '';
+  let msg = '';
+  if (id === 'setup') {
+    const it = arg.item ? ITEMS[arg.item] : null;
+    if (!it || s.items.includes(arg.item!) || s.p < it.cost) return '';
+    s.p -= it.cost;
+    s.items.push(arg.item!);
+    msg = `${it.name} 세팅 완료! (−${it.cost}P)`;
+  }
+  applyDelta(s, a.effects);
+  if (id === 'clip' || id === 'allnight') {
+    const scenes = todayScenes(s);
+    const sc = scenes[arg.sceneIdx ?? 0] ?? scenes[0];
+    if (sc) {
+      const title = arg.clipTitle?.trim() || `${s.name}의 ${sc.title.replace(/^\d일차 · /, '')}`;
+      s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title, scene: sc.memory, expr: sc.expr ?? 'neutral', outfit: s.outfit, views: Math.round(5 + s.followers * (0.2 + rand(s) * 0.8)) });
+      s.pendingClipBoost = 2 + s.followers * 0.02;
+      msg = `클립 "${title}" 게시! 다음 방송에 새 얼굴이 올지도.`;
+    } else msg = '오늘은 자를 만한 장면이 없었다. 대신 예전 영상을 정리했다.';
+  }
+  if (id === 'practice' || id === 'allnight') {
+    const k = arg.skill ?? s.live?.topic ?? s.favorite;
+    const n = s.stamina > 50 ? 2 : 1;
+    const up = addExp(s, k as Skill, n);
+    msg += (msg ? ' ' : '') + `${{ talk: '진행', game: '게임', song: '보컬' }[k as Skill]} 경험 +${n}${up ? ' — 레벨 업!' : ''}`;
+  }
+  if (id === 'rest') { s.breather = 1; msg = '따뜻한 차 한 잔. 다음 방송에서 숨 고르기 1회.'; }
+  if (id === 'sns') { s.pendingSnsBoost = 2 + s.followers * 0.012; msg = '예고 영상을 올렸다. 다음 방송에 새 얼굴이 올지도.'; }
+  if (id === 'ego') {
+    const badP = 0.25 + (s.followers > 500 ? 0.15 : 0) + s.controversy / 200;
+    if (chance(s, badP)) { applyDelta(s, { mental: -15 }); msg = '"얘 왜 봄? 목소리 별로던데" …보지 말 걸 그랬다. (멘탈 −15)'; }
+    else { applyDelta(s, { mental: 11 }); msg = `"${s.name} 요즘 내 최애 하꼬임" 이라는 글을 발견했다! (멘탈 +11)`; }
+  }
+  if (id === 'allnight') s.flags.push('allnight');
+  s.eveningAction = id;
+  s.phase = 'night';
+  return msg;
+}
+
+// =====================================================================
+// 하루 마무리 · 배드엔딩 판정 · 분기점
+// =====================================================================
+export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp: boolean; snapshot: Snapshot | null } {
+  const report: string[] = [];
+  const allnight = s.flags.includes('allnight');
+  s.flags = s.flags.filter((f) => f !== 'allnight');
+  // 수면
+  const sleep = allnight ? 4 : 30;
+  s.stamina = clamp(s.stamina + sleep);
+  if (!allnight && s.stamina > 40) s.mental = clamp(s.mental + 2);
+  report.push(allnight ? '밤을 새웠다. 체력 +4' : `푹 잤다. 체력 +${sleep}`);
+  // 현생 자연 감소
+  const decay = s.fullTime ? 3 : 4;
+  s.life = clamp(s.life - decay);
+  s.controversy = clamp(s.controversy - 3);
+  if (s.forcedRest) s.forcedRest = false;
+  // 주간 생활비
+  if (s.day % 7 === 0) {
+    s.money -= WEEKLY_COST;
+    if (s.money < 0) {
+      s.unpaidWeeks++;
+      report.push(`주간 생활비 ₩${WEEKLY_COST.toLocaleString()}를 다 내지 못했다! (미납 ${s.unpaidWeeks}주)`);
+    } else {
+      s.unpaidWeeks = 0;
+      report.push(`주간 생활비 ₩${WEEKLY_COST.toLocaleString()} 납부 완료.`);
+    }
+  }
+  // 장 진행
+  let chapterUp = false;
+  const ch = CHAPTERS[s.chapter - 1];
+  if (ch && s.chapter <= 5 && ch.check({ followers: s.followers, regulars: regulars(s), milestones: s.milestones, day: s.day })) {
+    if (s.chapter < 5) {
+      s.chapter++;
+      chapterUp = true;
+      const nc = CHAPTERS[s.chapter - 1];
+      s.noticeQueue.push({ id: 'chapter' + s.chapter, title: `${s.chapter}장 · ${nc.title}`, body: `${nc.sub}\n\n목표: ${nc.goal}`, art: nc.room === 'studio' ? 'bg_studio' : `bg_${nc.room}` });
+    } else if (!s.milestones.includes('finale_ready')) {
+      s.milestones.push('finale_ready');
+      s.noticeQueue.push({ id: 'finale', title: '대형 기념 라이브 개최 확정!', body: '모든 준비가 끝났다. 다음 방송 준비 화면에서 "대형 기념 라이브"를 열 수 있다.\n첫날의 하꼬 방에서 여기까지. 이제 마지막 무대다.', art: 'bg_cathedral' });
+    }
+  }
+  // 4장 신의상 안내
+  if (s.chapter === 4 && !s.items.includes('model2') && !s.flags.includes('model_hint')) {
+    s.flags.push('model_hint');
+    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 저녁 "세팅 작업"에서 신의상 의뢰금(60P)을 준비하자. 첫 모델의 안경과 X핀은 꼭 계승하기로.' });
+  }
+  s.day++;
+  // 분기점 저장: 장 시작, 매주 시작
+  let snapshot: Snapshot | null = null;
+  const bad = checkBad(s);
+  if (bad) {
+    if (meta.immune.includes(bad)) softLand(s, bad);
+    else {
+      s.ending = { kind: 'bad', id: bad };
+      return { report, chapterUp, snapshot: null };
+    }
+  }
+  startDay(s);
+  if (chapterUp) snapshot = makeSnap(s, `ch${s.chapter}`, `${s.chapter}장 시작 · ${CHAPTERS[s.chapter - 1].title}`);
+  else if (s.day % 7 === 1) snapshot = makeSnap(s, `w${Math.ceil(s.day / 7)}`, `${Math.ceil(s.day / 7)}주차 시작`);
+  return { report, chapterUp, snapshot };
+}
+
+export function checkBad(s: GameState): BadEndId | null {
+  if (s.mental <= 0) return 'burnout';
+  if (s.stamina <= 0) return 'collapse';
+  if (s.unpaidWeeks >= 2) return 'broke';
+  if (s.life <= 0) return 'reallife';
+  if (s.controversy >= 100) return 'scandal';
+  return null;
+}
+
+// 즉시 판정 (라이브·저녁 직후). 면역이면 소프트 랜딩.
+export function checkBadNow(s: GameState, meta: Meta): BadEndId | null {
+  const bad = checkBad(s);
+  if (!bad) return null;
+  if (meta.immune.includes(bad)) { softLand(s, bad); return null; }
+  s.ending = { kind: 'bad', id: bad };
+  return bad;
+}
+
+function softLand(s: GameState, id: BadEndId) {
+  const e = BAD_ENDINGS[id];
+  if (id === 'burnout') s.mental = 35;
+  if (id === 'collapse') s.stamina = 35;
+  if (id === 'broke') { s.money = Math.max(s.money, 0) + 200000; s.unpaidWeeks = 0; }
+  if (id === 'reallife') s.life = 35;
+  if (id === 'scandal') s.controversy = 40;
+  s.forcedRest = id !== 'broke' && id !== 'scandal' ? true : s.forcedRest;
+  s.softLandings.push(`${s.day}일차 · ${e.title.replace('BAD END · ', '')} 회피`);
+  s.noticeQueue.push({ id: 'soft_' + id, title: '그때의 기억이 붙잡아 주었다', body: `${e.immuneText}\n\n(분기점에서 돌아온 경험 덕분에 이 배드엔딩은 더 이상 일어나지 않는다)`, art: 'end_bad' });
+}
+
+export function makeSnap(s: GameState, id: string, label: string): Snapshot {
+  const copy: GameState = { ...structuredClone(s), live: null };
+  return { id: `${id}-${s.day}`, label, day: s.day, chapter: s.chapter, createdAt: Date.now(), state: JSON.stringify(copy) };
+}
+
+export function rewindTo(snap: Snapshot): GameState {
+  const s = JSON.parse(snap.state) as GameState;
+  s.ending = null;
+  return s;
+}
+
+// =====================================================================
+// 피날레
+// =====================================================================
+export function finaleScript(s: GameState, corners: string[]) {
+  const firstLog = s.logs.find((l) => l.topic);
+  const topClip = [...s.clips].sort((a, b) => b.views - a.views)[0];
+  const lines: { title: string; text: string; expr: Expr }[] = [];
+  for (const c of corners) {
+    if (c === 'opening') lines.push({ title: '오프닝 · 데뷔 장면 재상영', expr: 'happy', text: `스크린에 ${firstLog?.day ?? 1}일차의 작은 방이 비친다. "${firstLog?.scene ?? '첫 방송'}". ${s.fans.gyul ? '그날의 첫 시청자 귤껍질의 채팅이 다시 떠오른다. "' + (s.flags.includes('d1_demon') ? '마계 와이파이 약하네요' : '목소리가 조금 작아요') + '"' : ''} 객석에서 웃음과 박수가 터진다.` });
+    if (c === 'corner') lines.push({ title: '대표 코너', expr: 'happy', text: `${s.tags.length ? `우리 채널의 밈 "${s.tags.slice(0, 3).join('", "')}"가 무대 위에서 차례로 재현된다.` : '쌓아 온 대표 코너가 무대 위에서 펼쳐진다.'} ${topClip ? `가장 많이 본 클립 "${topClip.title}"(${topClip.views.toLocaleString()}회)도 라이브로 다시!` : ''}` });
+    if (c === 'letter') {
+      const named = Object.keys(s.fans).filter((id) => FAN_BY_ID[id] && s.fans[id].visits.length >= 2).map((id) => FAN_BY_ID[id].name);
+      lines.push({ title: '팬 편지', expr: 'sad', text: named.length ? `함께해 온 이름들의 편지를 읽는다. ${named.slice(0, 5).join(', ')}… ${s.letters.length ? '"' + s.letters[0].text + '"' : ''} 목소리가 조금 떨린다.` : '수많은 편지 중 몇 장을 골라 읽는다. 이름은 몰라도, 마음은 알 것 같다.' });
+    }
+    if (c === 'medley') lines.push({ title: '엔딩 메들리', expr: 'happy', text: `보컬 Lv.${s.skills.song.lv}. 첫 녹음의 떨리던 목소리부터 지금까지의 노래를 이어 부른다. ${s.flags.includes('lowkey') ? '낮은 키로 완곡했던 그 신청곡도 이번엔 원키로.' : ''} 보랏빛 응원봉이 파도처럼 흔들린다.` });
+  }
+  const score = s.mental / 100 + s.stamina / 200 + s.tags.length * 0.05 + regulars(s) * 0.05 + (s.fandomName ? 0.1 : 0);
+  const title = score >= 0.9 ? '모두의 최애' : '누군가의 최애';
+  return { lines, title };
+}
+
+export function completeFinale(s: GameState) {
+  s.finaleDone = true;
+  s.chapter = 6;
+  s.ending = { kind: 'true' };
+}
+
+export const dayOfWeek = (day: number) => ['월', '화', '수', '목', '금', '토', '일'][(day - 1) % 7];
+export function noticeOf(n: Notice) { return n; }
