@@ -3,7 +3,7 @@ import { CHARACTERS } from '../game/chars';
 import { SKILL_LABEL } from '../game/data';
 import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../game/persona';
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
-import { Avatar, Ico, Modal, Sparkles, asset } from './common';
+import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
 import { sfx } from './sound';
 
 const TOPIC_ICON: Record<Skill, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
@@ -33,9 +33,10 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
   const pose = step.pose ?? (c.id === 'momo' && tick % TITLE_SEQ.length === 3 ? 'sing' : undefined);
   return (
     <div className="screen title-screen" style={{ ['--cc' as string]: c.color }}>
-      <div className="title-bg" style={{ backgroundImage: `url(${asset('bg_title')})` }} />
+      <div className="title-bg" style={{ backgroundImage: `url(${asset('stage_title')})` }} />
       <div className="title-glow" />
-      {!reduce && <Sparkles n={18} />}
+      <StageFX color={c.color} hot />
+      {!reduce && <Sparkles n={24} />}
       <div className="title-char" key={c.id}>
         <Avatar outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
         <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>

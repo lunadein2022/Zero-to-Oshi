@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
 import { COS_BY_ID } from '../game/closet';
 import { CHAR_BY_ID } from '../game/chars';
-import { ROOM_ART, TOPIC_LABEL } from '../game/data';
-import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard, roomFor } from '../game/engine';
+import { TOPIC_LABEL } from '../game/data';
+import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
 import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, gradeOf, reactChat, useSkill } from '../game/realtime';
 import type { ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
-import { Avatar, Chips, Confetti, CountUp, Sparkles, asset, num, short } from './common';
+import { Avatar, Chips, Confetti, CountUp, Sparkles, StageFX, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
 import { MiniGame, type MiniResult } from './Mini';
 import { sfx, say } from './sound';
@@ -245,12 +245,14 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const avgHype = L.t > 1 ? L.hypeSum / L.t : L.hype;
   const liveGrade = gradeOf(avgHype, L.hits, L.misses);
   const eqBg = COS_BY_ID[g.equip?.bg ?? '']?.art;
-  const room = eqBg ? eqBg : L.topic === 'song' && g.chapter >= 5 ? 'bg_stage' : ROOM_ART[roomFor(g)];
+  const room = eqBg ? eqBg : 'stage_live';
 
   return (
     <div className={'screen live-screen topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '')}>
       <div className="live-bg" style={{ backgroundImage: `url(${asset(room)})` }} />
       <div className="live-light" />
+      <StageFX color={ch.color} hot={L.hype >= 70} />
+      <div className="rec-corners" /><div className="onair-neon">ON AIR</div>
       {!reduce && L.hype >= 70 && <Sparkles n={12} />}
       <div className="live-char">
         <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className="live-avatar" model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />

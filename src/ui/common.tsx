@@ -251,3 +251,13 @@ export function useParticles(max = 24) {
   );
   return { emit, node };
 }
+/** 아이돌 무대 연출: 스포트라이트, 바닥 조명, 응원봉 */
+export function StageFX({ hot = false, color = '#ff6fa8' }: { hot?: boolean; color?: string }) {
+  return (
+    <div className={'stagefx' + (hot ? ' hot' : '')} style={{ ['--sc' as string]: color }} aria-hidden>
+      <i className="beam b1" /><i className="beam b2" /><i className="beam b3" /><i className="beam b4" />
+      <div className="stage-floor" />
+      <div className="sticks">{Array.from({ length: 16 }).map((_, i) => <b key={i} style={{ left: `${i * 6.4}%`, animationDelay: `${(i % 5) * 0.18}s`, ['--k' as string]: ['#ff6fa8', '#7cc6ff', '#ffd166', '#b79cff', '#6ef0c8'][i % 5] }} />)}</div>
+    </div>
+  );
+}
