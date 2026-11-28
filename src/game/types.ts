@@ -3,7 +3,8 @@ export type Topic = 'talk' | 'game' | 'song';
 export type Skill = 'talk' | 'game' | 'song';
 export type Outfit = 'luna' | 'momo' | 'mint';
 export type Mood = 'lol' | 'love' | 'wow' | 'ask' | 'troll';
-export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart';
+export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart' | 'wink' | 'pout' | 'shy' | 'laugh';
+export type Pose = 'sing' | 'aegyo' | 'cheer';
 export type Phase =
   | 'day' // 낮(현생)
   | 'studio' // 방송 준비
@@ -99,6 +100,7 @@ export interface ChatLine {
   kind?: 'enter' | 'follow' | 'tip' | 'raid';
   tip?: number; // 후원 ₩
   reacted?: 1 | -1; // 1 성공 · -1 놓침
+  modChecked?: boolean;
 }
 
 export interface LiveState {
@@ -162,6 +164,9 @@ export interface LogEntry {
   won: number;
   grade?: 'S' | 'A' | 'B' | 'C';
   maxCombo?: number;
+  xp?: number;
+  hearts?: number;
+  streak?: number;
 }
 
 export interface Clip {
@@ -258,8 +263,61 @@ export interface GameState {
   missionLog: string[]; // 완료 알림 대기
   challengeNext: boolean;
   bestGrade?: string;
+  // ===== v3 =====
+  profile: Profile;
+  tone: number; // 0~1 시청자가 방장 톤을 따라간 정도
+  lv: number;
+  xp: number;
+  hearts: number;
+  stars: number;
+  tickets: number;
+  gear: Record<string, number>; // 장비 레벨
+  cards: Record<string, { lv: number; n: number }>; // 팬카드
+  squad: (string | null)[]; // 응원단 3칸
+  crew: Record<string, number>; // 동료 레벨 (0 = 합류 전 / 미보유는 키 없음)
+  prog: Record<'d' | 'w' | 'm', Record<string, number>>; // 미션 진척
+  claimed: string[]; // 수령한 미션/상자 id (기간 키 포함)
+  act: { d: number; w: number }; // 활동 포인트
+  streak: number; // 연속 방송 출석
+  stampDay: number; // 마지막 방송 출석 일차
+  loginDays: number; // 접속 출석 누적
+  lastLogin: string; // YYYY-MM-DD
+  loginClaimed: boolean;
+  diceDay: number; // 오늘 주사위 굴린 일차
+  buff: { xp2?: number; hype?: number };
+  tapsToday: number;
+  aegyo: number; // 애교 게이지 0~100
+  idleAt: number; // 방치 보상 기준 시각(ms)
+  mail: Mail[];
+  quests: number; // 메인 퀘스트 수령 개수 (현재 장 기준 인덱스)
+  questCh: number;
+  tut: number; // 튜토리얼 단계 (99 = 끝)
+  pulls: number; // 누적 뽑기
 }
-export type MissionKey = 'combo' | 'block' | 'thanks' | 'perfect' | 'grade' | 'stream' | 'evening' | 'score';
+export interface Profile {
+  age: string;
+  race: string;
+  gender: string;
+  lore: string;
+  persona: PersonaId;
+}
+export type PersonaId = 'spender' | 'saver' | 'cool' | 'timid' | 'cheer' | 'idol' | 'sister' | 'tsun';
+export interface Reward {
+  hearts?: number;
+  stars?: number;
+  tickets?: number;
+  p?: number;
+  xp?: number;
+  money?: number;
+}
+export interface Mail {
+  id: string;
+  title: string;
+  from: string;
+  reward: Reward;
+  day: number;
+}
+export type MissionKey = 'combo' | 'block' | 'thanks' | 'perfect' | 'grade' | 'stream' | 'evening' | 'score' | 'tap' | 'dice' | 'gacha' | 'upgrade' | 'day' | 'clip' | 'sgrade' | 'follow' | 'lvup';
 export interface Mission {
   key: MissionKey;
   text: string;

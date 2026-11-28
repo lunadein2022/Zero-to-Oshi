@@ -2,6 +2,8 @@
 import { ANON_NAMES, TOPIC_SKILL } from './data';
 import { CROWD_LINES, FAN_LINES, ccvAt } from './engine';
 import { chance, pick, rand, randInt } from './store';
+import { persona, toneLine } from './persona';
+import { bonus, clv, track } from './progress';
 import type { ChatLine, GameState, LiveState, LiveViewer, MissionKey, Mood, Topic } from './types';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -38,7 +40,13 @@ export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveView
     if (!pool.has(c.text) || !chance(s, 0.75)) continue;
     const m = pick(s, TOPIC_MOOD[topic]);
     c.mood = m;
-    c.text = pick(s, MOOD_LINES[m]);
+    c.text = toneLine(s, m, rand(s)) ?? pick(s, MOOD_LINES[m]);
+  }
+  // 방장 톤 밈 (시청자가 방장을 따라 한다)
+  for (const c of chats) {
+    if (c.sys || c.mood || c.kind) continue;
+    const l = toneLine(s, undefined, rand(s));
+    if (l) c.text = l;
   }
   // 이름 있는 팬이 적을 때도 손맛이 있도록 혼잣말에 반응하는 첫 손님 채팅 보강
   const named = viewers.filter((v) => !v.id.startsWith('anon'));
@@ -47,7 +55,7 @@ export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveView
     const t = Math.min(72, v.enter + 3 + rand(s) * 20);
     if (t >= v.exit) continue;
     const m = pick(s, TOPIC_MOOD[topic]);
-    chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: pick(s, MOOD_LINES[m]), mood: m, fanId: v.id });
+    chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: toneLine(s, m, rand(s)) ?? pick(s, MOOD_LINES[m]), mood: m, fanId: v.id });
   }
   // 악플
   const trolls = no <= 2 ? 0 : s.chapter === 1 ? randInt(s, 0, 1) : randInt(s, 1, 3);
@@ -82,6 +90,10 @@ function fx(L: LiveState, text: string, good: boolean, kind?: string) {
   L.fx.push({ id: fxId++, t: L.t, text, good, kind });
   if (L.fx.length > 12) L.fx.splice(0, L.fx.length - 12);
 }
+function hypeMul(s: GameState, _L?: LiveState) {
+  const b = bonus(s, 'hype');
+  return persona(s).hypeMul * (1 + clv(s, 'designer') * 0.02 + b);
+}
 function hit(s: GameState, L: LiveState, c: ChatLine) {
   c.reacted = 1;
   L.combo++;
@@ -89,7 +101,7 @@ function hit(s: GameState, L: LiveState, c: ChatLine) {
   L.hits++;
   const pts = 10 + 2 * Math.min(L.combo, 10);
   L.score += pts;
-  L.hype = clamp(L.hype + 8 + Math.min(L.combo, 6));
+  L.hype = clamp(L.hype + (8 + Math.min(L.combo, 6)) * hypeMul(s, L));
   if (c.mood === 'troll') { L.blocks++; bumpMission(s, 'block', 1); }
   if (c.kind === 'tip') { L.thanks++; bumpMission(s, 'thanks', 1); }
   fx(L, L.combo >= 3 ? `${L.combo} COMBO +${pts}` : `+${pts}`, true, c.mood);
@@ -99,7 +111,7 @@ function miss(s: GameState, L: LiveState, c: ChatLine | null) {
   L.combo = 0;
   L.misses++;
   L.hype = clamp(L.hype - 6);
-  if (c?.mood === 'troll') s.mental = clamp(s.mental - 1);
+  if (c?.mood === 'troll' && !clv(s, 'mod')) s.mental = clamp(s.mental - Math.round(persona(s).mentalLossMul));
   fx(L, c ? '놓쳤다…' : '빗나감', false);
 }
 export const REACT_WINDOW = 6;
@@ -162,6 +174,10 @@ export function tickRealtime(s: GameState, L: LiveState, dt: number) {
     const c = L.chats[i];
     if (!c.mood || c.reacted) continue;
     const age = L.t - c.t;
+    if (c.mood === 'troll' && age > 0.8 && clv(s, 'mod') && !c.modChecked) {
+      c.modChecked = true;
+      if (rand(s) < clv(s, 'mod') * 0.08 + 0.1) { hit(s, L, c); fx(L, '🛡️ 모더 차단!', true, 'troll'); continue; }
+    }
     if (L.auto && age > 1.2) {
       if (chance(s, 0.62)) hit(s, L, c);
       else miss(s, L, c);
@@ -175,49 +191,13 @@ export function gradeOf(avgHype: number, hits: number, misses: number): 'S' | 'A
   return sc >= 62 ? 'S' : sc >= 46 ? 'A' : sc >= 30 ? 'B' : 'C';
 }
 
-// ===== 일일 미션 =====
-const MISSION_POOL: { key: MissionKey; icon: string; text: (n: number) => string; goals: number[]; reward: number; minCh?: number }[] = [
-  { key: 'combo', icon: '🔥', text: (n) => `콤보 ${n}`, goals: [3, 5, 8], reward: 2 },
-  { key: 'score', icon: '⭐', text: (n) => `리액션 ${n}점`, goals: [80, 150, 250], reward: 2 },
-  { key: 'perfect', icon: '✨', text: (n) => `PERFECT ${n}회`, goals: [1, 2], reward: 2 },
-  { key: 'grade', icon: '🏆', text: () => 'A등급 방송', goals: [1], reward: 3 },
-  { key: 'thanks', icon: '💖', text: (n) => `후원 감사 ${n}`, goals: [1, 2], reward: 2 },
-  { key: 'block', icon: '🚫', text: (n) => `악플 차단 ${n}`, goals: [1, 2], reward: 2, minCh: 2 },
-  { key: 'stream', icon: '📺', text: () => '방송 완주', goals: [1], reward: 1 },
-  { key: 'evening', icon: '🌙', text: () => '저녁 활동', goals: [1], reward: 1 },
-];
-export const MISSION_ICON: Record<MissionKey, string> = Object.fromEntries(MISSION_POOL.map((m) => [m.key, m.icon])) as Record<MissionKey, string>;
+// ===== 미션 (v3: progress.ts 로 이관) =====
 export function rollMissions(s: GameState) {
   if (!s.missionLog) s.missionLog = [];
-  const pool = MISSION_POOL.filter((m) => (m.minCh ?? 1) <= s.chapter && !(m.key === 'thanks' && s.day <= 2));
-  const chosen = [pool.find((m) => m.key === 'stream')!];
-  let guard = 0;
-  while (chosen.length < 3 && guard++ < 50) {
-    const m = pick(s, pool);
-    if (!chosen.includes(m)) chosen.push(m);
-  }
-  const tier = Math.min(2, Math.floor((s.chapter - 1) / 2));
-  s.missions = chosen.map((m) => {
-    const goal = m.goals[Math.min(tier, m.goals.length - 1)];
-    return { key: m.key, text: m.text(goal), goal, prog: 0, reward: m.reward + tier, done: false };
-  });
+  track(s, 'day', 0);
 }
 export function bumpMission(s: GameState, key: MissionKey, n: number, absolute = false) {
-  for (const m of s.missions ?? []) {
-    if (m.key !== key || m.done) continue;
-    m.prog = absolute ? Math.max(m.prog, n) : m.prog + n;
-    if (m.prog >= m.goal) {
-      m.prog = m.goal;
-      m.done = true;
-      s.p += m.reward;
-      s.missionLog.push(`${MISSION_ICON[m.key]} ${m.text} 완료 +${m.reward}P`);
-      if (s.missions.every((x) => x.done)) {
-        s.p += 3;
-        s.mental = clamp(s.mental + 3);
-        s.missionLog.push('🎉 오늘 미션 올클리어 +3P');
-      }
-    }
-  }
+  track(s, key, n, absolute);
 }
 // ===== 방송력 =====
 export function broadcastPower(s: GameState) {
@@ -225,7 +205,8 @@ export function broadcastPower(s: GameState) {
   const fans = Object.values(s.fans).filter((f) => f.visits.length >= 3).length;
   return Math.round(
     100 + sk * 120 + s.items.length * 90 + Math.sqrt(s.followers) * 14 + fans * 25 + s.clips.length * 12 + s.tags.length * 30 +
-      (s.flags.includes('model2') ? 300 : 0) + s.staff.length * 200,
+      (s.flags.includes('model2') ? 300 : 0) + s.staff.length * 200 + (s.lv ?? 1) * 8 + Object.values(s.gear ?? {}).reduce((a, b) => a + b, 0) * 40 +
+      Object.values(s.crew ?? {}).reduce((a, b) => a + b, 0) * 60,
   );
 }
 // ===== 수집 등급 =====

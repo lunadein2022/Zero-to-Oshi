@@ -5,23 +5,43 @@ import {
 } from '../game/engine';
 import { CHARACTERS } from '../game/chars';
 import { CHAPTERS } from '../game/data';
+import { canPull, canUpgrade, checkLogin, collectIdle, GEAR, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, loadSnaps, saveGame, saveMeta, saveSnaps, wipeAll } from '../game/store';
-import type { GameState, Meta, Snapshot } from '../game/types';
-import { Hud, Modal, asset, useToast } from './common';
+import type { GameState, Meta, Reward, Snapshot } from '../game/types';
+import { AVATAR_FRAMES, Modal, Sheet, asset, useToast } from './common';
+import { Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
+import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
+import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
-  BadEnding, ChannelScreen, CollectionScreen, CutIn, DayScreen, Debut, EndingList, EveningScreen, FandomModal, Finale, InstallGuide,
-  NightScreen, RecapScreen, ReportModal, SettingsScreen, StudioScreen, Title, TrueEnding,
+  BadEnding, ChannelScreen, CollectionScreen, CutIn, EndingList, FandomModal, Finale, ReportModal, SettingsScreen, SnapList, TrueEnding,
 } from './screens';
+import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
+import { applySkin } from './skin';
 import { playBgm, setSoundEnabled, sfx, unlockAudio } from './sound';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
-type Tab = 'today' | 'channel' | 'collect' | 'settings';
 
 const PRELOAD = [
-  ...CHARACTERS.flatMap((c) => ['neutral', 'happy', 'panic', 'sad', 'blink', 'talk'].map((e) => `avatar_${c.id}_${e}`)),
-  'bg_room0', 'prop_desk', 'life_day', 'life_night',
+  ...CHARACTERS.flatMap((c) => AVATAR_FRAMES.map((e) => `avatar_${c.id}_${e}`)),
+  'bg_title', 'bg_room0', 'bg_studio', 'life_day', 'life_night', 'prop_gacha', 'ic_heart', 'ic_star', 'ic_ticket', 'ic_chest', 'comp_manager',
 ];
+
+// 튜토리얼 단계
+const TUT: { target: string; text: string }[] = [
+  { target: 'char', text: '반가워요! 매니저 한별이에요. 캐릭터를 톡톡 눌러 💖하트를 모아 봐요! (5번)' },
+  { target: 'side-mail', text: '데뷔 축하 선물이 우편함에 도착했어요! 열어 볼까요?' },
+  { target: 'tab-cards', text: '받은 🎫뽑기권으로 팬카드를 뽑아요. 시청자들이 응원단이 돼 줘요!' },
+  { target: 'pull1', text: '1회 뽑기를 눌러요! (10회 뽑기는 SR 이상 확정)' },
+  { target: 'tab-gear', text: '이제 장비를 강화해 볼까요? 하트와 🎟️포인트를 써요.' },
+  { target: 'gear-up', text: '마이크를 강화하면 방송 품질이 올라요. 강화!' },
+  { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
+  { target: 'side-dice', text: '매일 아침 주사위를 굴리면 보너스! 6이 나오면 EXP 2배!' },
+  { target: 'phase', text: '낮에는 현생을 챙겨요. 하나를 고르면 방송 시간이 돼요.' },
+  { target: 'onair', text: '드디어 첫 방송! ON AIR를 눌러 매일 방송 출석해요!' },
+];
+const TUT_LIVE = TUT.length; // 10: 라이브 안내
+const TUT_DONE = 99;
 
 export default function App() {
   const gRef = useRef<GameState | null>(loadGame());
@@ -31,7 +51,9 @@ export default function App() {
   metaRef.current = meta;
   const [snaps, setSnapsState] = useState<Snapshot[]>(loadSnaps);
   const [view, setView] = useState<View>('title');
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<TabKey>('home');
+  const [side, setSide] = useState<SideKey | null>(null);
+  const [menu, setMenu] = useState<MenuKey | null>(null);
   const [install, setInstall] = useState(false);
   const [noticeResult, setNoticeResult] = useState<string | null>(null);
   const [eveningMsg, setEveningMsg] = useState<string | null>(null);
@@ -39,8 +61,13 @@ export default function App() {
   const [cutin, setCutin] = useState<{ title: string; sub?: string } | null>(null);
   const [finale, setFinale] = useState(false);
   const [fandomOpen, setFandomOpen] = useState(false);
+  const [gotR, setGotR] = useState<{ r: Reward; title: string } | null>(null);
+  const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
+  const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
+  const tutTaps = useRef(0);
   const toast = useToast();
   const g = gRef.current;
+  const reduce = meta.settings.reduceMotion;
 
   const setMeta = useCallback((m: Meta) => { setMetaState(m); saveMeta(m); }, []);
   const setSnaps = (list: Snapshot[]) => { setSnapsState(list); saveSnaps(list); };
@@ -53,25 +80,56 @@ export default function App() {
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
+  const tutAt = (n: number) => gRef.current?.tut === n;
+  const tutNext = (n: number) => {
+    if (tutAt(n)) act((s) => {
+      let nx = n + 1;
+      if (nx === 8 && s.phase !== 'day') nx = 9; // 첫날은 바로 방송 준비라 낮 안내 생략
+      s.tut = nx >= TUT_LIVE + 1 ? TUT_DONE : nx;
+    });
+  };
+  const got = (r: Reward | null | undefined, title = '획득!') => {
+    if (!r || !Object.values(r).some((v) => v)) { sfx.miss(); toast.show('받을 보상이 없어요'); return; }
+    setGotR({ r, title });
+  };
 
-  // 사운드: 첫 터치에서 잠금 해제
+  useEffect(() => { applySkin(); }, []);
   useEffect(() => {
     const h = () => unlockAudio();
     window.addEventListener('pointerdown', h, { once: true });
     return () => window.removeEventListener('pointerdown', h);
   }, []);
   useEffect(() => { setSoundEnabled(meta.settings.sound); }, [meta.settings.sound]);
-  // BGM
   const bgm = !g || view !== 'game' ? 'room' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? '' : g.phase === 'live' ? 'live' : 'room';
   useEffect(() => { playBgm(bgm as 'room'); }, [bgm]);
 
-  // 미션 완료 알림
+  // 접속 출석 (게임 화면 진입 시)
+  useEffect(() => {
+    if (view !== 'game') return;
+    const s = gRef.current;
+    if (!s) return;
+    const fresh = checkLogin(s);
+    saveGame(s);
+    if ((fresh || !s.loginClaimed) && s.tut >= TUT_DONE && s.phase !== 'live') setSide('attend');
+    setVer((v) => v + 1);
+  }, [view]);
+
+  // 알림 · 레벨업 처리 (라이브 중엔 보류)
   const mlog = g?.missionLog?.length ?? 0;
   useEffect(() => {
     const s = gRef.current;
     if (!s?.missionLog?.length || s.phase === 'live') return;
     const list = s.missionLog.splice(0);
-    list.forEach((m, i) => window.setTimeout(() => { sfx.mission(); toast.show(m); }, i * 500));
+    let lv = 0;
+    let tier: string | null = null;
+    const msgs: string[] = [];
+    for (const m of list) {
+      if (m.startsWith('LVUP:')) lv = Math.max(lv, Number(m.slice(5)));
+      else if (m.startsWith('TIER:')) tier = m.slice(5);
+      else msgs.push(m);
+    }
+    if (lv) setLvup({ lv, tier });
+    msgs.slice(-3).forEach((m, i) => window.setTimeout(() => { sfx.mission(); toast.show(m); }, 400 + i * 500));
     saveGame(s);
   }, [mlog, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -81,7 +139,6 @@ export default function App() {
       if (!meta.endingsSeen.includes(id)) setMeta({ ...meta, endingsSeen: [...meta.endingsSeen, id] });
     }
   }, [g?.ending]); // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => { PRELOAD.forEach((n) => { const i = new Image(); i.src = asset(n); }); }, []);
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 
@@ -92,7 +149,7 @@ export default function App() {
     gRef.current = s;
     saveGame(s);
     setSnaps([makeSnap(s, 'start', '데뷔 직전')]);
-    setTab('today');
+    setTab('home');
     setView('game');
     setVer((v) => v + 1);
   };
@@ -104,7 +161,7 @@ export default function App() {
     saveGame(ns);
     setMeta({ ...meta, rewinds: meta.rewinds + 1, immune: bad && !meta.immune.includes(bad) ? [...meta.immune, bad] : meta.immune });
     setSnaps(snaps.filter((x) => x.createdAt <= snap.createdAt));
-    setTab('today');
+    setTab('home');
     setReport(null);
     setEveningMsg(null);
     setVer((v) => v + 1);
@@ -129,11 +186,12 @@ export default function App() {
     setEveningMsg(null);
   };
 
+  // ===== 타이틀 · 데뷔 · 바깥 화면 =====
   if (view === 'title' || (view === 'game' && !g)) {
     return (
       <div className="app">
-        <Title save={g} installed={installed}
-          onContinue={() => { setView('game'); setTab('today'); }}
+        <Title save={g} installed={installed} reduce={reduce}
+          onContinue={() => { setView('game'); setTab('home'); }}
           onNew={() => setView('debut')}
           onEndings={() => setView('endings')}
           onSettings={() => setView('settings')}
@@ -142,18 +200,17 @@ export default function App() {
       </div>
     );
   }
-  if (view === 'debut') return <div className="app"><Debut onStart={start} onBack={() => setView('title')} /></div>;
+  if (view === 'debut') return <div className="app"><Debut onStart={start} onBack={() => setView('title')} reduce={reduce} /></div>;
   if (view === 'endings' || view === 'settings') {
     return (
       <div className="app">
-        <div className="screen">
-          <div className="topbar"><button className="btn small ghost" onClick={() => setView('title')}>←</button><b>{view === 'endings' ? '🏆 엔딩' : '⚙ 설정'}</b></div>
-          <div className="scroll-area">
-            {view === 'endings' ? <div className="phase scroll-pad"><EndingList meta={meta} /></div> : (
-              <SettingsScreen meta={meta} setMeta={setMeta} snaps={snaps} inGame={false} onTitle={() => setView('title')} onInstall={() => setInstall(true)}
+        <div className="screen outer" style={{ backgroundImage: `url(${asset('bg_title')})` }}>
+          <Sheet title={view === 'endings' ? '엔딩' : '설정'} onClose={() => setView('title')}>
+            {view === 'endings' ? <EndingList meta={meta} /> : (
+              <SettingsScreen meta={meta} setMeta={setMeta} inGame={false} onTitle={() => setView('title')} onInstall={() => setInstall(true)}
                 onWipe={() => { wipeAll(); gRef.current = null; setSnapsState([]); setVer((v) => v + 1); toast.show('🗑 삭제 완료'); }} />
             )}
-          </div>
+          </Sheet>
         </div>
         {install && <InstallGuide onClose={() => setInstall(false)} />}
         {toast.node}
@@ -171,7 +228,7 @@ export default function App() {
   if (s.phase === 'live' && s.live) {
     return (
       <div className="app">
-        <LiveScreen g={s} meta={meta} setMeta={setMeta} act={act}
+        <LiveScreen g={s} meta={meta} setMeta={setMeta} act={act} tut={s.tut === TUT_LIVE} onTut={() => act((x) => { x.tut = TUT_DONE; })}
           onFinish={() => act((x) => { finishLive(x); checkBadNow(x, metaRef.current); })} />
       </div>
     );
@@ -179,28 +236,13 @@ export default function App() {
   if (finale) {
     return (
       <div className="app">
-        <div className="screen"><div className="scroll-area">
-          <Finale g={s} reduce={meta.settings.reduceMotion} onBack={() => setFinale(false)} onDone={() => { setFinale(false); act((x) => completeFinale(x)); }} />
-        </div></div>
+        <Finale g={s} reduce={reduce} onBack={() => setFinale(false)} onDone={() => { setFinale(false); act((x) => completeFinale(x)); }} />
       </div>
     );
   }
 
-  const notice = report || cutin ? undefined : s.noticeQueue[0];
+  const notice = report || cutin || lvup ? undefined : s.noticeQueue[0];
   const needFandom = !notice && !report && !cutin && s.noticeQueue.length === 0 && s.chapter >= 2 && !s.fandomName && !s.flags.includes('fandom_asked') && s.phase === 'day';
-  const reduce = meta.settings.reduceMotion;
-  let body: React.ReactNode = null;
-  if (tab === 'today') {
-    if (s.phase === 'day') body = <DayScreen g={s} onAction={(id) => act((x) => doDayAction(x, id))} />;
-    else if (s.phase === 'studio') body = <StudioScreen key={s.day} g={s} reduce={reduce} onLive={(t) => act((x) => startLive(x, t))} onSkip={() => act((x) => skipStream(x))} onFinale={() => setFinale(true)} onChallenge={(v) => act((x) => { x.challengeNext = v; })} />;
-    else if (s.phase === 'recap') body = <RecapScreen g={s} reduce={reduce} onNext={() => act((x) => { x.phase = 'evening'; })} />;
-    else if (s.phase === 'evening') body = <EveningScreen key={s.day} g={s} onDo={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }} />;
-    else if (s.phase === 'night') body = <NightScreen g={s} msg={eveningMsg} onSleep={sleep} />;
-  } else if (tab === 'channel') body = <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />;
-  else if (tab === 'collect') body = <CollectionScreen g={s} meta={meta} />;
-  else body = <SettingsScreen meta={meta} setMeta={setMeta} snaps={snaps} inGame onTitle={() => setView('title')} onInstall={() => setInstall(true)}
-    onWipe={() => { wipeAll(); gRef.current = null; setSnapsState([]); setView('title'); setVer((v) => v + 1); }} />;
-
   const pickFandom = (name: string | null) => {
     act((x) => {
       if (name) x.fandomName = name;
@@ -209,20 +251,89 @@ export default function App() {
     setFandomOpen(false);
     if (name) { sfx.mission(); toast.show(`💜 팬덤 "${name}"`); }
   };
+  const openSide = (k: SideKey) => {
+    if (k === 'idle') {
+      let n = 0;
+      act((x) => { n = collectIdle(x); });
+      if (n > 0) got({ hearts: n }, '방치 선물!'); else toast.show('💤 조금 뒤에 다시 와요 (최대 8시간)');
+      return;
+    }
+    setSide(k);
+  };
+  const doPullAgain = () => {
+    if (!pullRes) return;
+    let res: PullResult[] | null = null;
+    act((x) => { res = pull(x, pullRes.n); });
+    if (res) setPullRes({ res, n: pullRes.n });
+  };
+  const roomBg = s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
+  const tutStep = s.tut < TUT.length ? TUT[s.tut] : null;
+  // 튜토리얼 대상이 지금 화면에 없으면 숨김
+  const tutVisible = tutStep && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
+    && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
+    && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'studio');
+  const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
+  const badges = { gear: GEAR.some((x) => canUpgrade(s, x.id)), cards: canPull(s, 1) };
 
   return (
     <div className="app">
-      <div className="screen hub">
-        <Hud g={s} />
-        <div className="scroll-area" key={tab + s.phase}>{body}</div>
-        <nav className="bottom-nav">
-          {([['today', '오늘', '☀️'], ['channel', '채널', '📈'], ['collect', '도감', '💌'], ['settings', '설정', '⚙️']] as const).map(([k, l, i]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => { sfx.tap(); setTab(k); }}>
-              <span>{i}</span>{l}
-            </button>
-          ))}
-        </nav>
+      <div className={'screen hub phase-' + s.phase + ' tab-' + tab}>
+        <div className="hub-bg" style={{ backgroundImage: `url(${asset(roomBg)})` }} />
+        <div className="hub-bg-shade" />
+        <Hud g={s} onProfile={() => setMenu('channel')} />
+        {tab === 'home' && (
+          <>
+            <QuestBar g={s} act={act} got={got} />
+            <TapCharacter g={s} act={act} reduce={reduce} idleExpr={idleExpr}
+              onTap={() => { if (tutAt(0) && ++tutTaps.current >= 5) tutNext(0); }}
+              onChest={(r) => got(r, '애교 게이지 MAX!')} />
+            <SideIcons g={s} onOpen={openSide} />
+            <div className="phase-dock">
+              <PhasePanel g={s}
+                onDay={(id) => { act((x) => doDayAction(x, id)); tutNext(8); }}
+                onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 9) x.tut = TUT_LIVE; }); }}
+                onSkip={() => act((x) => skipStream(x))}
+                onFinale={() => setFinale(true)}
+                onChallenge={(v) => act((x) => { x.challengeNext = v; })}
+                onEvening={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }}
+                onSleep={sleep} msg={eveningMsg} />
+            </div>
+          </>
+        )}
+        {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
+        {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} />}
+        {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
+        {tab === 'menu' && <MenuPage onOpen={(k) => {
+          if (k === 'install') setInstall(true);
+          else if (k === 'title') setView('title');
+          else setMenu(k);
+        }} />}
+        <TabBar tab={tab} badges={badges} onTab={(t) => {
+          setTab(t);
+          if (t === 'cards') tutNext(2);
+          if (t === 'gear') tutNext(4);
+          if (t === 'home') tutNext(6);
+        }} />
+        {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => { x.phase = 'evening'; })} />}
       </div>
+
+      {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
+      {side === 'attend' && <AttendSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
+      {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => setSide(null)} />}
+      {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
+      {menu && (
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '엔딩', snaps: '분기점', settings: '설정', install: '', title: '' }[menu]} onClose={() => setMenu(null)}>
+          {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
+          {menu === 'book' && <CollectionScreen g={s} />}
+          {menu === 'endings' && <EndingList meta={meta} />}
+          {menu === 'snaps' && <SnapList snaps={snaps} />}
+          {menu === 'settings' && (
+            <SettingsScreen meta={meta} setMeta={setMeta} inGame onTitle={() => { setMenu(null); setView('title'); }} onInstall={() => setInstall(true)}
+              onWipe={() => { wipeAll(); gRef.current = null; setSnapsState([]); setMenu(null); setView('title'); setVer((v) => v + 1); }} />
+          )}
+        </Sheet>
+      )}
+      {pullRes && <PullReveal res={pullRes.res} canAgain={canPull(s, pullRes.n)} onAgain={doPullAgain} onClose={() => setPullRes(null)} />}
       {cutin && <CutIn title={cutin.title} sub={cutin.sub} reduce={reduce} onDone={() => setCutin(null)} />}
       {notice && (
         <Modal className="notice">
@@ -233,13 +344,13 @@ export default function App() {
           {notice.choices ? (
             <div className="ec-opts">
               {notice.choices.map((c, i) => (
-                <button key={i} className="opt" onClick={() => { sfx.tap(); let r: string | null = null; act((x) => { r = resolveNoticeChoice(x, i); }); setNoticeResult(r); }}>
+                <button key={i} className="opt" data-skin="tile" onClick={() => { sfx.tap(); let r: string | null = null; act((x) => { r = resolveNoticeChoice(x, i); }); setNoticeResult(r); }}>
                   <span className="opt-label">{c.label}</span>
                 </button>
               ))}
             </div>
           ) : (
-            <button className="btn primary big" onClick={() => { sfx.tap(); act((x) => { resolveNoticeChoice(x, null); }); }}>확인</button>
+            <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); act((x) => { resolveNoticeChoice(x, null); }); }}>확인</button>
           )}
         </Modal>
       )}
@@ -250,8 +361,11 @@ export default function App() {
         </Modal>
       )}
       {report && !cutin && <ReportModal {...report} onClose={() => { sfx.tap(); setReport(null); }} />}
-      {(needFandom || fandomOpen) && !noticeResult && <FandomModal g={s} onPick={pickFandom} />}
+      {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
+      {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
+      {lvup && !cutin && <LevelUp lv={lvup.lv} tier={lvup.tier} onDone={() => setLvup(null)} />}
+      {tutVisible && tutStep && <Guide target={tutStep.target} text={tutStep.text} onSkip={() => act((x) => { x.tut = TUT_DONE; })} />}
       {toast.node}
     </div>
   );

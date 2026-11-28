@@ -104,7 +104,7 @@ export const ROOM_ART: Record<string, string> = {
   room2: 'bg_room2',
   room3: 'bg_room3',
   studio: 'bg_studio',
-  cathedral: 'bg_cathedral',
+  stage: 'bg_stage',
 };
 
 export const WEEKLY_COST = 150000;

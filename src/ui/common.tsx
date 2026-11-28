@@ -1,14 +1,47 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { chapterInfo, dayOfWeek } from '../game/engine';
 import { SKILL_LABEL } from '../game/data';
-import { broadcastPower } from '../game/realtime';
-import type { Expr, GameState, Outfit, StatDelta } from '../game/types';
+import type { Expr, Outfit, Pose, Reward, StatDelta } from '../game/types';
 
 export const asset = (n: string) => `${import.meta.env.BASE_URL}assets/${n}.webp`;
 export const won = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
 export const num = (n: number) => Math.round(n).toLocaleString('ko-KR');
+// 짧은 숫자 (1.2만, 3.4억)
+export const short = (n: number) => {
+  const a = Math.abs(n);
+  const sg = n < 0 ? '-' : '';
+  if (a >= 1e8) return sg + (a / 1e8).toFixed(a >= 1e9 ? 0 : 1) + '억';
+  if (a >= 1e4) return sg + (a / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '만';
+  return sg + Math.round(a).toLocaleString('ko-KR');
+};
 
-// ===== 효과 칩 (아이콘 + 숫자만) =====
+// ===== 아이콘 (그림 우선, 없으면 이모지) =====
+export function Ico({ n, e, className }: { n?: string; e?: string; className?: string }) {
+  return (
+    <span className={'ico ' + (className ?? '')}>
+      {n ? <img src={asset(n)} alt="" draggable={false} /> : <i>{e}</i>}
+    </span>
+  );
+}
+
+// ===== 보상 표시 =====
+export const REWARD_ICON: Record<keyof Reward, { n?: string; e?: string }> = {
+  tickets: { n: 'ic_ticket' }, stars: { n: 'ic_star' }, hearts: { n: 'ic_heart' }, p: { e: '🎟️' }, xp: { e: 'EXP' }, money: { e: '💰' },
+};
+export function RewardRow({ r, big }: { r: Reward; big?: boolean }) {
+  const keys = (Object.keys(r) as (keyof Reward)[]).filter((k) => r[k]);
+  return (
+    <span className={'rw-row' + (big ? ' big' : '')}>
+      {keys.map((k) => (
+        <span key={k} className="rw">
+          <Ico {...REWARD_ICON[k]} />
+          <b>{k === 'money' ? short(r[k]!) : num(r[k]!)}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// ===== 효과 칩 =====
 export function deltaChips(d?: StatDelta): { text: string; good: boolean }[] {
   if (!d) return [];
   const out: { text: string; good: boolean }[] = [];
@@ -23,8 +56,8 @@ export function deltaChips(d?: StatDelta): { text: string; good: boolean }[] {
   if (d.exp) for (const [k, v] of Object.entries(d.exp)) if (v) out.push({ text: `${SKILL_LABEL[k as 'talk']}${sign(v)}`, good: v > 0 });
   return out;
 }
-export function Chips({ d }: { d?: StatDelta }) {
-  const c = deltaChips(d);
+export function Chips({ d, max = 4 }: { d?: StatDelta; max?: number }) {
+  const c = deltaChips(d).slice(0, max);
   if (!c.length) return null;
   return (
     <div className="chips">
@@ -71,47 +104,13 @@ export function Gauge({ icon, value, kind }: { icon: string; value: number; kind
   );
 }
 
-// ===== 상단 HUD =====
-export function Hud({ g }: { g: GameState }) {
-  const ch = chapterInfo(g);
-  const dueIn = 7 - ((g.day - 1) % 7) - 1;
-  const pw = broadcastPower(g);
-  return (
-    <header className="hud">
-      <div className="hud-row1">
-        <div className="hud-day">
-          <b>D{g.day}</b>
-          <span>{dayOfWeek(g.day)}</span>
-        </div>
-        <div className="hud-power">
-          <span>방송력</span>
-          <b><CountUp value={pw} /></b>
-        </div>
-        <div className="hud-f">
-          <span>👥</span>
-          <b><CountUp value={g.followers} /></b>
-        </div>
-      </div>
-      <div className="hud-gauges">
-        <Gauge icon="⚡" value={g.stamina} kind="g-sta" />
-        <Gauge icon="💜" value={g.mental} kind="g-men" />
-        <Gauge icon="🏠" value={g.life} kind="g-life" />
-      </div>
-      <div className="hud-row3">
-        <span className="ch-pill">{Math.min(g.chapter, 5)}장 {ch.title}</span>
-        <span className={'money' + (g.money < 0 ? ' neg' : '')}>💰<CountUp value={g.money} fmt={won} /></span>
-        <span className="pp">🎟️<CountUp value={g.p} /></span>
-        {g.controversy > 0 && <span className={'contro' + (g.controversy >= 60 ? ' hot' : '')}>🔥{g.controversy}</span>}
-        <span className={'due' + (dueIn === 0 ? ' hot' : '')}>{dueIn === 0 ? '오늘 월세' : `월세 D-${dueIn}`}</span>
-      </div>
-    </header>
-  );
-}
-
-// ===== 아바타 (눈 깜빡임 · 말하기 · 표정 · 모션) =====
-const EXPRS: (Expr | 'blink' | 'talk')[] = ['neutral', 'happy', 'panic', 'sad', 'blink', 'talk'];
-export function Avatar({ outfit, expr, talking, reduce, className, model2, motion }: {
-  outfit: Outfit; expr: Expr; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
+// ===== 아바타 (표정 10종 · 포즈 3종 · 깜빡임 · 말하기 · 모션) =====
+const FACES = ['neutral', 'happy', 'panic', 'sad', 'blink', 'talk', 'wink', 'pout', 'shy', 'laugh'] as const;
+const POSES: Pose[] = ['sing', 'aegyo', 'cheer'];
+export const AVATAR_FRAMES = [...FACES, ...POSES];
+export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap }: {
+  outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
+  onTap?: (e: React.PointerEvent) => void;
 }) {
   const [blink, setBlink] = useState(false);
   const [mouth, setMouth] = useState(false);
@@ -134,25 +133,29 @@ export function Avatar({ outfit, expr, talking, reduce, className, model2, motio
     return () => clearInterval(id);
   }, [talking, reduce]);
   const base: Expr = expr === 'heart' ? 'happy' : expr;
-  let show: string = base;
-  if (base === 'neutral' && talking) show = mouth ? 'talk' : 'neutral';
-  else if (base === 'neutral' && blink) show = 'blink';
+  let show: string = pose ?? base;
+  if (!pose && base === 'neutral' && talking) show = mouth ? 'talk' : 'neutral';
+  else if (!pose && base === 'neutral' && blink) show = 'blink';
   return (
-    <div className={'avatar ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')}>
+    <div className={'avatar ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
-        {EXPRS.map((e) => (
+        {AVATAR_FRAMES.map((e) => (
           <img key={e} src={asset(`avatar_${outfit}_${e}`)} alt="" draggable={false} className={e === show ? 'on' : ''} />
         ))}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
-      {!reduce && expr === 'happy' && <span className="emote e-spark">✨</span>}
+      {!reduce && (expr === 'happy' || expr === 'laugh') && !pose && <span className="emote e-spark">✨</span>}
       {!reduce && expr === 'panic' && <span className="emote e-sweat">💦</span>}
       {!reduce && expr === 'sad' && <span className="emote e-sad">💧</span>}
+      {!reduce && expr === 'shy' && <span className="emote e-blush">///</span>}
+      {!reduce && expr === 'pout' && <span className="emote e-anger">💢</span>}
+      {!reduce && pose === 'sing' && <span className="emote e-note">♪</span>}
+      {!reduce && pose === 'aegyo' && <span className="emote e-heart">💕</span>}
     </div>
   );
 }
 
-// ===== 모달 =====
+// ===== 모달 (가운데) · 시트 (아래에서 올라옴) =====
 export function Modal({ children, onClose, className }: { children: ReactNode; onClose?: () => void; className?: string }) {
   return (
     <div className="modal-back" onClick={onClose}>
@@ -162,8 +165,22 @@ export function Modal({ children, onClose, className }: { children: ReactNode; o
     </div>
   );
 }
+export function Sheet({ title, icon, onClose, children, className, art }: {
+  title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; className?: string; art?: string;
+}) {
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className={'sheet ' + (className ?? '')} onClick={(e) => e.stopPropagation()} role="dialog" data-skin="panel">
+        {art && <img className="sheet-art" src={asset(art)} alt="" draggable={false} />}
+        <div className="sheet-ribbon" data-skin="modal_ribbon">{icon}<b>{title}</b></div>
+        <button className="x-btn" onClick={onClose} aria-label="닫기" data-skin="btn_close"><span className="ico"><i>✕</i></span></button>
+        <div className="sheet-body">{children}</div>
+      </div>
+    </div>
+  );
+}
 
-// ===== 토스트 (여러 개 쌓임) =====
+// ===== 토스트 =====
 export function useToast() {
   const [list, setList] = useState<{ id: number; msg: string }[]>([]);
   const idRef = useRef(1);
@@ -196,4 +213,35 @@ export function Confetti({ n = 36 }: { n?: number }) {
       ))}
     </div>
   );
+}
+
+// ===== 반짝이 배경 =====
+export function Sparkles({ n = 14 }: { n?: number }) {
+  return (
+    <div className="sparkles2" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 61) % 100}%`, top: `${(i * 37) % 90}%`, animationDelay: `${(i % 7) * 0.45}s`, fontSize: `${10 + (i % 4) * 5}px` }}>{i % 3 ? '✦' : '♡'}</i>
+      ))}
+    </div>
+  );
+}
+
+// ===== 파티클 (탭 위치에서 튀는 하트·숫자) =====
+export interface Particle { id: number; x: number; y: number; text: string; kind: string }
+export function useParticles(max = 24) {
+  const [list, setList] = useState<Particle[]>([]);
+  const id = useRef(1);
+  const emit = (x: number, y: number, text: string, kind = 'heart', life = 900) => {
+    const p = { id: id.current++, x, y, text, kind };
+    setList((l) => [...l.slice(-max), p]);
+    window.setTimeout(() => setList((l) => l.filter((q) => q.id !== p.id)), life);
+  };
+  const node = (
+    <div className="particles" aria-hidden>
+      {list.map((p) => (
+        <span key={p.id} className={'pt pt-' + p.kind} style={{ left: p.x, top: p.y, ['--dx' as string]: `${((p.id * 53) % 80) - 40}px` }}>{p.text}</span>
+      ))}
+    </div>
+  );
+  return { emit, node };
 }

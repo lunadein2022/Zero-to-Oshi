@@ -4,19 +4,42 @@ import {
   advanceLive, availableDayActions, doDayAction, doEvening, endDay, finishLive, newGame, resolveCard, resolveNoticeChoice,
   skipStream, startLive, checkBadNow,
 } from '../src/game/engine';
-import { ITEMS } from '../src/game/data';
+import { CHAPTERS } from '../src/game/data';
+import { regulars, buyModel } from '../src/game/engine';
+import { GEAR, canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, CREW, LV_GATE } from '../src/game/progress';
 import { DEFAULT_META } from '../src/game/store';
 import type { GameState, Skill } from '../src/game/types';
 
+import { CARD_DEF as CD, upgradeGear as upgradeGearX } from '../src/game/progress';
 function run(seed: number, fav: Skill, careless = false) {
   const meta = structuredClone(DEFAULT_META);
   const s: GameState = newGame({ name: '덤덤', outfit: 'luna', favorite: fav, reason: 'x' });
   s.rng = seed;
   const chDay: Record<number, number> = {};
+  const lvAt: Record<number, number> = {};
+  let gateWait = 0;
   let i = 0;
   while (!s.ending && s.day < 400) {
     while (s.noticeQueue.length) resolveNoticeChoice(s, s.noticeQueue[0].choices ? 0 : null);
+    claimMail(s);
     if (s.phase === 'day') {
+      rollDice(s);
+      for (let k = 0; k < (careless ? 0 : 40); k++) tapChar(s);
+      claimAll(s);
+      while (claimQuest(s, regulars(s)));
+      while (s.tickets >= 10) pull(s, 10);
+      while (s.tickets >= 1) pull(s, 1);
+      // 응원단: 보유 카드 중 높은 등급
+      const R = { N: 0, R: 1, SR: 2, SSR: 3 } as Record<string, number>;
+      const owned = Object.keys(s.cards).sort((a, b) => (R[CD[b].r] - R[CD[a].r]) || s.cards[b].lv - s.cards[a].lv);
+      s.squad = [owned[0] ?? null, owned[1] ?? null, owned[2] ?? null];
+      buyModel(s);
+      for (let k = 0; k < 20; k++) {
+        const cand = GEAR.filter((g) => canUpgrade(s, g.id)).sort((a, b) => gearCost(s, a.id).p - gearCost(s, b.id).p)[0];
+        const cr = CREW.find((c) => canCrewUp(s, c.id));
+        if (s.chapter >= 4 && !s.items.includes('model2')) break;
+        if (cand) upgradeGearX(s, cand.id); else if (cr) crewUp(s, cr.id); else break;
+      }
       const acts = availableDayActions(s).map((a) => a.id);
       let a = 'walk';
       if (!s.fullTime && s.money < 220000) a = 'work';
@@ -43,24 +66,27 @@ function run(seed: number, fav: Skill, careless = false) {
       }
     }
     if (s.phase === 'evening') {
-      const buy = Object.keys(ITEMS).find((k) => !s.items.includes(k) && s.p >= ITEMS[k].cost && ITEMS[k].chapter <= s.chapter);
       if (s.stamina < 35 && !careless) doEvening(s, 'rest');
-      else if (buy) doEvening(s, 'setup', { item: buy });
+      else if (s.day % 4 === 0) doEvening(s, 'setup');
       else if (careless) doEvening(s, 'allnight');
       else doEvening(s, ['clip', 'practice', 'sns'][s.day % 3], { skill: fav });
       if (checkBadNow(s, meta)) break;
     }
+    claimAll(s);
     const before = s.chapter;
+    const ch = CHAPTERS[s.chapter - 1];
+    if (ch && ch.check({ followers: s.followers, regulars: regulars(s), milestones: s.milestones, day: s.day }) && s.lv < (LV_GATE[s.chapter] ?? 0)) gateWait++;
     endDay(s, meta);
-    if (s.chapter !== before) chDay[s.chapter] = s.day;
+    if (s.chapter !== before) { chDay[s.chapter] = s.day; lvAt[s.chapter] = s.lv; }
   }
-  return { fav, end: s.ending, day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.skills };
+  return { fav, end: s.ending, day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.lv, lvAt, gateWait, gear: s.gear, crew: s.crew, cards: Object.keys(s.cards).length };
 }
 
 for (const fav of ['talk', 'game', 'song'] as Skill[]) {
   for (let k = 1; k <= 2; k++) {
     const r = run(1000 * k + fav.length, fav);
-    console.log(fav, JSON.stringify({ end: r.end, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, best: r.best, money: r.money }));
+    console.log(fav, JSON.stringify({ end: r.end, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, lvAt: r.lvAt, lv: r.lv, wait: r.gateWait, best: r.best, money: r.money }));
+    if (k === 1 && fav === 'talk') console.log(JSON.stringify({ gear: r.gear, crew: r.crew, cards: r.cards }));
   }
 }
 console.log('careless', JSON.stringify(run(42, 'talk', true).end), run(42, 'talk', true).day);

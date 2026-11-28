@@ -65,9 +65,9 @@ export const EVENING_ACTIONS: Action[] = [
     effects: { stamina: -8, mental: -1 },
   },
   {
-    id: 'setup', name: '세팅 작업', icon: '🛠️', tag: '장비',
-    desc: '제작 포인트(P)로 방송 장비를 산다. 최초 구매만 차감.',
-    effects: { stamina: -3 },
+    id: 'setup', name: '굿즈 부업', icon: '🎁', tag: 'P·하트',
+    desc: '굿즈를 만들어 판다. 방송 P와 하트 획득.',
+    effects: { stamina: -5 },
   },
   {
     id: 'rest', name: '휴식', icon: '🍵', tag: '회복',

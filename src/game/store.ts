@@ -1,4 +1,5 @@
 import type { GameState, Meta, Snapshot } from './types';
+import { initV3 } from './progress';
 
 // ===== 저장된 난수 (mulberry32) =====
 export function rand(s: { rng: number }): number {
@@ -23,7 +24,7 @@ const K_META = 'zto.meta.v1';
 const K_SNAP = 'zto.snaps.v1';
 const K_BACKUP = 'zto.save.backup';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function loadGame(): GameState | null {
   try {
@@ -31,6 +32,8 @@ export function loadGame(): GameState | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as GameState;
     if (s.version === 1) migrate1(s);
+    if (s.version === 2) { initV3(s); s.version = 3; }
+    if (s.version === 3) initV3(s);
     if (s.version !== SAVE_VERSION) {
       localStorage.setItem(K_BACKUP, raw); // 예전 버전은 복사본 보존
       return null;
