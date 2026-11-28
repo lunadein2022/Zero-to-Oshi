@@ -8,22 +8,24 @@ import { CHAPTERS } from '../game/data';
 import { canPull, canUpgrade, checkLogin, collectIdle, GEAR, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, loadSnaps, saveGame, saveMeta, saveSnaps, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward, Snapshot } from '../game/types';
-import { AVATAR_FRAMES, Modal, Sheet, asset, useToast } from './common';
+import { AVATAR_FRAMES, avatarFile, Modal, Sheet, asset, useToast } from './common';
 import { Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
+import { CafePage, DrawerPage, WardrobePage } from './Extra';
+import { COS_BY_ID, avatarStyle } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
   BadEnding, ChannelScreen, CollectionScreen, CutIn, EndingList, FandomModal, Finale, ReportModal, SettingsScreen, SnapList, TrueEnding,
 } from './screens';
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
-import { playBgm, setSoundEnabled, sfx, unlockAudio } from './sound';
+import { playBgm, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './sound';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
 const PRELOAD = [
-  ...CHARACTERS.flatMap((c) => AVATAR_FRAMES.map((e) => `avatar_${c.id}_${e}`)),
+  ...[...new Set(CHARACTERS.flatMap((c) => AVATAR_FRAMES.map((e) => avatarFile(c.id, e))))],
   'bg_title', 'bg_room0', 'bg_studio', 'life_day', 'life_night', 'prop_gacha', 'ic_heart', 'ic_star', 'ic_ticket', 'ic_chest', 'comp_manager',
 ];
 
@@ -100,6 +102,9 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', h);
   }, []);
   useEffect(() => { setSoundEnabled(meta.settings.sound); }, [meta.settings.sound]);
+  useEffect(() => { setVoiceEnabled(meta.settings.voice !== false); }, [meta.settings.voice]);
+  useEffect(() => { document.documentElement.style.setProperty('--av-filter', g ? avatarStyle(g) : 'none'); }, [g?.equip]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => say(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   const bgm = !g || view !== 'game' ? 'room' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? '' : g.phase === 'live' ? 'live' : 'room';
   useEffect(() => { playBgm(bgm as 'room'); }, [bgm]);
 
@@ -128,7 +133,7 @@ export default function App() {
       else if (m.startsWith('TIER:')) tier = m.slice(5);
       else msgs.push(m);
     }
-    if (lv) setLvup({ lv, tier });
+    if (lv) { setLvup({ lv, tier }); say(s.outfit, 'lvup', 0); }
     msgs.slice(-3).forEach((m, i) => window.setTimeout(() => { sfx.mission(); toast.show(m); }, 400 + i * 500));
     saveGame(s);
   }, [mlog, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -266,7 +271,8 @@ export default function App() {
     act((x) => { res = pull(x, pullRes.n); });
     if (res) setPullRes({ res, n: pullRes.n });
   };
-  const roomBg = s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
+  const eqBg = COS_BY_ID[s.equip?.bg ?? '']?.art;
+  const roomBg = eqBg && s.phase !== 'day' && s.phase !== 'night' ? eqBg : s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
   const tutStep = s.tut < TUT.length ? TUT[s.tut] : null;
   // 튜토리얼 대상이 지금 화면에 없으면 숨김
   const tutVisible = tutStep && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
@@ -322,10 +328,13 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => setSide(null)} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '엔딩', snaps: '분기점', settings: '설정', install: '', title: '' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '엔딩', snaps: '분기점', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
           {menu === 'book' && <CollectionScreen g={s} />}
           {menu === 'endings' && <EndingList meta={meta} />}
+          {menu === 'drawer' && <DrawerPage g={s} />}
+          {menu === 'cafe' && <CafePage g={s} />}
+          {menu === 'closet' && <WardrobePage g={s} act={act} />}
           {menu === 'snaps' && <SnapList snaps={snaps} />}
           {menu === 'settings' && (
             <SettingsScreen meta={meta} setMeta={setMeta} inGame onTitle={() => { setMenu(null); setView('title'); }} onInstall={() => setInstall(true)}

@@ -160,3 +160,9 @@
 1. 만든 파일을 `public/ui/`에 넣기 (이름 그대로)
 2. GitHub에 올리기 (커밋·푸시) → 자동으로 빌드될 때 목록에 잡혀서 적용돼요
 3. 바로 적용이 안 보이면 앱을 한 번 껐다 켜 주세요 (캐시)
+
+## v3.1 추가 요청 에셋
+- 하단 탭 아이콘 5종 (tab_upgrade, tab_cards, tab_home, tab_crew, tab_menu): 현재 AI 생성본 적용. 직접 제작 시 public/assets/tab_*.webp 256x256 투명 배경으로 교체.
+- 꾸미기 아이템 일러스트: 마이크 4, 헤어 4, 의상 4 (현재는 이모지 아이콘 + 헤어 색상 필터/의상 오라 대체). id: mic0-3, hair0-3, fit0-3, 각 256x256 아이콘 + 전신 레이어(720x960 투명).
+- 후원 컷인 배경, 미니게임 아이콘, SNS 플랫폼 로고(팬카페/X/YouTube/Instagram/TikTok) 각 128x128.
+- 남캐 3종 표정 8종씩은 public/assets/avatar_{duke,butler,undine}_*.webp (제작 완료).

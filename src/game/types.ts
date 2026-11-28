@@ -1,7 +1,7 @@
 // ===== 기본 열거 =====
 export type Topic = 'talk' | 'game' | 'song';
 export type Skill = 'talk' | 'game' | 'song';
-export type Outfit = 'luna' | 'momo' | 'mint';
+export type Outfit = 'luna' | 'momo' | 'mint' | 'duke' | 'butler' | 'undine';
 export type Mood = 'lol' | 'love' | 'wow' | 'ask' | 'troll';
 export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart' | 'wink' | 'pout' | 'shy' | 'laugh';
 export type Pose = 'sing' | 'aegyo' | 'cheer';
@@ -260,6 +260,9 @@ export interface GameState {
   milestones: string[];
   lastAux: string[];
   missions: Mission[];
+  wardrobe?: Record<string, number>;
+  equip?: { mic?: string; bg?: string; hair?: string; outfit?: string };
+  donated?: number;
   missionLog: string[]; // 완료 알림 대기
   challengeNext: boolean;
   bestGrade?: string;
@@ -340,4 +343,5 @@ export interface Settings {
   reduceMotion: boolean;
   bigSubtitle: boolean;
   sound: boolean;
+  voice?: boolean;
 }

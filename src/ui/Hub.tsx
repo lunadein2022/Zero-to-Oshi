@@ -6,7 +6,7 @@ import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, t
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
 import { Avatar, Chips, Confetti, CountUp, Gauge, Ico, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
-import { sfx } from './sound';
+import { say as speak, sfx } from './sound';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
@@ -132,6 +132,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
     pt.emit(x, y, `+${res.gain}`, 'num', 800);
     pt.emit(x + 10, y - 6, '💖', 'heart', 1000);
     onTap();
+    if (taps.current % 5 === 1) speak(g.outfit, 'tap', 2500);
     const n = taps.current;
     const expr = TAP_FACES[n % TAP_FACES.length];
     const pose: Pose | null = n % 12 === 0 ? 'aegyo' : n % 25 === 0 ? 'cheer' : null;
@@ -187,7 +188,7 @@ function DayPanel({ g, onDay }: { g: GameState; onDay: (id: string) => void }) {
   return (
     <div className="phase-panel day" data-skin="panel" data-tut="phase">
       <PanelHead icon="☀️" title="낮 · 현생" sub={g.fullTime ? '전업 스트리머' : '알바생 · 하나 골라요'} />
-      <div className="pp-tiles">
+      <div className="pp-tiles" style={{ gridTemplateColumns: `repeat(${acts.length >= 7 ? 4 : acts.length <= 4 ? acts.length : 3}, minmax(0, 1fr))` }}>
         {acts.map((a) => (
           <button key={a.id} className="ptile" data-skin="tile" onClick={() => { sfx.tap(); onDay(a.id); }}>
             <span className="pt-ic">{a.icon}</span>
@@ -322,17 +323,17 @@ export function RecapOverlay({ g, onNext, reduce }: { g: GameState; onNext: () =
 export type TabKey = 'gear' | 'cards' | 'home' | 'crew' | 'menu';
 export function TabBar({ tab, onTab, badges }: { tab: TabKey; onTab: (t: TabKey) => void; badges: Partial<Record<TabKey, boolean>> }) {
   const items: [TabKey, string, string, string][] = [
-    ['gear', '강화', 'eq_mic', 'tab_upgrade'],
-    ['cards', '팬카드', 'prop_gacha', 'tab_cards'],
-    ['home', '홈', 'ic_heart', 'tab_home'],
-    ['crew', '동료', 'comp_manager', 'tab_crew'],
-    ['menu', '메뉴', 'ic_chest', 'tab_menu'],
+    ['gear', '강화', 'tab_upgrade', 'tab_upgrade'],
+    ['cards', '뽑기', 'tab_cards', 'tab_cards'],
+    ['home', '홈', 'tab_home', 'tab_home'],
+    ['crew', '동료', 'tab_crew', 'tab_crew'],
+    ['menu', '메뉴', 'tab_menu', 'tab_menu'],
   ];
   return (
     <nav className="tabbar" data-skin="tabbar_bg">
       {items.map(([k, l, ic, sk]) => (
         <button key={k} className={'tab' + (tab === k ? ' on' : '') + (k === 'home' ? ' home' : '')} data-skin={sk} data-tut={'tab-' + k} onClick={() => { sfx.tap(); onTab(k); }}>
-          <span className="ico"><img src={asset(ic)} alt="" className={k === 'crew' ? 'face' : ''} /></span>
+          <span className="ico"><img src={asset(ic)} alt="" /></span>
           <small>{l}</small>
           {badges[k] && <em className="dot-badge">!</em>}
         </button>

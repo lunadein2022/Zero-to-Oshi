@@ -66,7 +66,8 @@ export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveView
   const present = viewers.filter((v) => !v.id.startsWith('raid'));
   for (let i = 0; i < tips; i++) {
     const v = present.length && chance(s, 0.6) ? pick(s, present) : null;
-    const amt = pick(s, [1000, 1000, 2000, 5000, 10000]);
+    const sc = s.chapter >= 5 ? [5000, 10000, 20000, 50000, 100000] : s.chapter >= 3 ? [2000, 5000, 10000, 20000, 50000] : [1000, 1000, 2000, 5000, 10000];
+    const amt = pick(s, sc);
     const t = v ? Math.min(70, Math.max(v.enter + 3, 8 + rand(s) * 60)) : 8 + rand(s) * 60;
     chats.push({
       t, who: v?.name ?? pick(s, ANON_NAMES), color: v?.color ?? '#B9B4CC', shape: v?.shape ?? '·',

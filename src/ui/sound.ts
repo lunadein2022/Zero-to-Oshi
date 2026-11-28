@@ -123,3 +123,22 @@ function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
   };
   requestAnimationFrame(step);
 }
+
+// ===== 캐릭터 음성 (public/voice/{char}_{key}.mp3) =====
+export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
+let voiceEl: HTMLAudioElement | null = null;
+let voiceAt = 0;
+let voiceOn = true;
+export function setVoiceEnabled(v: boolean) { voiceOn = v; if (!v) voiceEl?.pause(); }
+export function say(char: string, key: VoiceKey, minGap = 1500) {
+  if (!enabled || !voiceOn || !unlocked) return;
+  const now = performance.now();
+  if (now - voiceAt < minGap) return;
+  voiceAt = now;
+  try {
+    voiceEl?.pause();
+    voiceEl = new Audio(`${import.meta.env.BASE_URL}voice/${char}_${key}.mp3`);
+    voiceEl.volume = 0.9;
+    voiceEl.play().catch(() => {});
+  } catch { /* 무시 */ }
+}

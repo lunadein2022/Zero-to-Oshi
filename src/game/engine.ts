@@ -611,6 +611,7 @@ export function finishLive(s: GameState): LogEntry | null {
   if (L.challenge) newF = chOk ? Math.round(newF * 1.5) + 2 : Math.round(newF * 0.8);
   s.followers = Math.max(0, s.followers + newF);
   // 재화
+  s.donated = (s.donated ?? 0) + L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
   const tipsP = 3 + Math.floor(peak * 0.06 * qFinal);
   const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * 0.04 + bonus(s, 'money'))) : 0;
   const bonusP = (L.thanks ?? 0) + (L.challenge && chOk ? 6 : 0);

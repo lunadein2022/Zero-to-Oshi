@@ -138,9 +138,11 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
   const done = g.diceDay === g.day;
   const [face, setFace] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
+  const [landed, setLanded] = useState(0);
   const roll = () => {
     if (done || rolling) return;
     setRolling(true);
+    setLanded(0);
     let f: number | null = null;
     sfx.card();
     let n = 0;
@@ -149,12 +151,16 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
       act((s) => { f = rollDice(s); });
       setFace(f);
       setRolling(false);
+      setLanded(Date.now());
       if (f === 5) sfx.perfect(); else sfx.levelup();
-    }, 1200);
+    }, 1500);
   };
   return (
     <Sheet title="아침 주사위" icon={<Ico n="ic_dice" />} onClose={onClose} className="dice-sheet">
-      <div className="dice-wrap" onClick={roll}>
+      <div className={'dice-wrap' + (rolling ? ' throwing' : '') + (landed ? ' landed' : '')} key={landed || 'w'} onClick={roll}>
+        <div className="dice-pad" />
+        <div className="dice-glow" />
+        {landed > 0 && !rolling && Array.from({ length: 10 }, (_, i) => <i key={i} className="dice-spark" style={{ ['--a' as string]: `${i * 36}deg`, ['--d' as string]: `${60 + (i % 3) * 18}px` }} />)}
         <div className={'dice-cube' + (rolling ? ' rolling' : '')} style={!rolling && face !== null ? { transform: FACE_ROT[face] } : undefined}>
           {DICE_FACES.map((f, i) => (
             <div key={i} className={'dface f' + i}><span>{f.icon}</span></div>

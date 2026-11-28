@@ -2,6 +2,7 @@
 import { FAN_BY_ID } from './data';
 import { persona } from './persona';
 import type { GameState, MissionKey, Reward } from './types';
+import { cosBonus } from './closet';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
@@ -195,6 +196,7 @@ export function bonus(s: GameState, kind: BonusKind) {
     if (d.kind === kind) b += cardBonus(id, c.lv);
     if (id === 'raid3' && kind === 'xp') b += cardBonus(id, c.lv) / 2;
   }
+  b += cosBonus(s, kind);
   return kind === 'quality' ? b * 0.5 : b;
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
@@ -581,6 +583,9 @@ export function claimMail(s: GameState) {
 // 초기값 · 마이그레이션
 // =====================================================================
 export function initV3(s: GameState) {
+  s.wardrobe ??= {};
+  s.equip ??= {};
+  s.donated ??= 0;
   s.profile ??= { age: '20세', race: '인간', gender: '여성', lore: '평범한 하꼬 버튜버', persona: 'cheer' };
   s.tone ??= 0;
   s.lv ??= 1;

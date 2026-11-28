@@ -108,6 +108,12 @@ export function Gauge({ icon, value, kind }: { icon: string; value: number; kind
 const FACES = ['neutral', 'happy', 'panic', 'sad', 'blink', 'talk', 'wink', 'pout', 'shy', 'laugh'] as const;
 const POSES: Pose[] = ['sing', 'aegyo', 'cheer'];
 export const AVATAR_FRAMES = [...FACES, ...POSES];
+// 남성 캐릭터는 표정 8장만 제작 → 나머지는 가까운 표정으로 대체
+const MALE_IDS = ['duke', 'butler', 'undine'];
+const MALE_ALIAS: Record<string, string> = { blink: 'neutral', talk: 'laugh', pout: 'sad', aegyo: 'wink', cheer: 'laugh' };
+export function avatarFile(outfit: string, e: string) {
+  return `avatar_${outfit}_${MALE_IDS.includes(outfit) ? MALE_ALIAS[e] ?? e : e}`;
+}
 export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
   onTap?: (e: React.PointerEvent) => void;
@@ -140,7 +146,7 @@ export function Avatar({ outfit, expr, pose, talking, reduce, className, model2,
     <div className={'avatar ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
         {AVATAR_FRAMES.map((e) => (
-          <img key={e} src={asset(`avatar_${outfit}_${e}`)} alt="" draggable={false} className={e === show ? 'on' : ''} />
+          <img key={e} src={asset(avatarFile(outfit, e))} alt="" draggable={false} className={e === show ? 'on' : ''} />
         ))}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}

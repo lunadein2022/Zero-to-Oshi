@@ -221,6 +221,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="settings">
+      <Toggle label="🗣️ 캐릭터 음성" on={s.voice !== false} onChange={(v) => set({ voice: v })} />
       <Toggle label="🔊 사운드" on={s.sound} onChange={(v) => set({ sound: v })} />
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />

@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { COS, COS_BY_ID, COS_COST, PLATFORMS, SLOT_ICON, SLOT_LABEL, cosPull, drawerItems, equipCos, perception, snsStats, type Slot } from '../game/closet';
+import type { GameState } from '../game/types';
+import { RARITY_COLOR } from '../game/progress';
+import { asset, short } from './common';
+import type { Act } from './Sheets';
+import { sfx } from './sound';
+export function DrawerPage({ g }: { g: GameState }) {
+  const items = drawerItems(g);
+  const [sel, setSel] = useState(items[0]?.id);
+  const cur = items.find((i) => i.id === sel) ?? items[0];
+  return (
+    <div className="xpage">
+      <div className="xhead ribbon">내 서랍</div>
+      <div className="drawer-grid">
+        {items.map((i) => (
+          <button key={i.id} className={'dslot' + (i.id === cur.id ? ' on' : '')} onClick={() => { sfx.tap(); setSel(i.id); }}>
+            <span className="di">{i.icon}</span><em>{short(i.n)}</em>
+          </button>
+        ))}
+        {Array.from({ length: Math.max(0, 20 - items.length) }).map((_, i) => <div key={'e' + i} className="dslot empty" />)}
+      </div>
+      <div className="dinfo"><b>{cur.icon} {cur.name}</b> <i>x {cur.n.toLocaleString()}</i><p>{cur.desc}</p></div>
+    </div>
+  );
+}
+export function CafePage({ g }: { g: GameState }) {
+  const per = perception(g);
+  return (
+    <div className="xpage">
+      <div className="xhead ribbon">팬카페 · SNS</div>
+      <div className="sns-list">
+        {PLATFORMS.map((p) => {
+          const open = g.lv >= p.minLv;
+          return (
+            <div key={p.id} className={'sns' + (open ? '' : ' lock')} style={{ ['--c' as string]: p.color }}>
+              <span className="si">{p.icon}</span>
+              <div><b>{p.name}</b><small>{open ? (p.id === 'cafe' ? '회원수' : '팔로워') : `Lv.${p.minLv}에 오픈`}</small></div>
+              <em>{open ? short(snsStats(g, p.id)) : '🔒'}</em>
+            </div>
+          );
+        })}
+      </div>
+      <div className="xhead sm">밖에서 보는 나</div>
+      <div className="per-list">{per.map((p) => <div key={p.tag} className="per"><span>#{p.tag}</span><p>{p.text}</p></div>)}</div>
+    </div>
+  );
+}
+export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBack?: () => void }) {
+  const [slot, setSlot] = useState<Slot>('mic');
+  const [got, setGot] = useState<{ id: string; isNew: boolean }[] | null>(null);
+  const run = (n: 1 | 10) => {
+    let r: { id: string; isNew: boolean }[] | null = null;
+    act((s) => { r = cosPull(s, n); });
+    if (r) { sfx.perfect(); setGot(r); } else sfx.miss();
+  };
+  const list = COS.filter((c) => c.slot === slot);
+  return (
+    <div className="xpage">
+      <div className="xhead ribbon">꾸미기 가챠</div>
+      <div className="pullbar">
+        <button className="pbtn" onClick={() => run(1)}>1회<small>💖 {COS_COST}</small></button>
+        <button className="pbtn big" onClick={() => run(10)}>10회<small>💖 {Math.round(COS_COST * 9)}</small></button>
+        <span className="mine">💖 {short(g.hearts)}</span>
+      </div>
+      {got && (
+        <div className="got-strip">{got.map((x, i) => { const d = COS_BY_ID[x.id]; return <span key={i} style={{ borderColor: RARITY_COLOR[d.r] }}>{d.icon}<i>{d.r}</i>{x.isNew && <em>NEW</em>}</span>; })}</div>
+      )}
+      <div className="slot-tabs">{(Object.keys(SLOT_LABEL) as Slot[]).map((k) => <button key={k} className={k === slot ? 'on' : ''} onClick={() => setSlot(k)}>{SLOT_ICON[k]} {SLOT_LABEL[k]}</button>)}</div>
+      <div className="cos-list">
+        {list.map((c) => {
+          const n = g.wardrobe?.[c.id] ?? 0;
+          const on = g.equip?.[c.slot] === c.id;
+          return (
+            <button key={c.id} className={'cos' + (n ? '' : ' off') + (on ? ' on' : '')} disabled={!n} onClick={() => { sfx.tap(); act((s) => equipCos(s, c.id)); }}
+              style={{ ['--rc' as string]: RARITY_COLOR[c.r], backgroundImage: c.art ? `linear-gradient(rgba(20,10,40,.55),rgba(20,10,40,.75)),url(${asset(c.art)})` : undefined }}>
+              <span className="ci">{n ? c.icon : '❔'}</span>
+              <b>{n ? c.name : '???'}</b><i className="r">{c.r}</i>
+              <small>{n ? c.desc : '뽑기에서 만나요'}</small>
+              {n > 0 && <em>{on ? '장착중' : `x${n}`}</em>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="note">헤어는 컬러, 의상은 오라(빛)로 표시돼요. 실제 일러스트 교체는 이후 업데이트!</p>
+      {onBack && <button className="pbtn" onClick={onBack}>닫기</button>}
+    </div>
+  );
+}

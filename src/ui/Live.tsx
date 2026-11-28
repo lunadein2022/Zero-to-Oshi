@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
+import { COS_BY_ID } from '../game/closet';
 import { CHAR_BY_ID } from '../game/chars';
 import { ROOM_ART, TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard, roomFor } from '../game/engine';
@@ -7,7 +8,8 @@ import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, gradeOf, reactCha
 import type { ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
 import { Avatar, Chips, Confetti, CountUp, Sparkles, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
-import { sfx } from './sound';
+import { MiniGame, type MiniResult } from './Mini';
+import { sfx, say } from './sound';
 
 const TOPIC_ICON = { talk: '🗯️', game: '🎮', song: '🎤' } as const;
 interface Fly { id: number; text: string; lane: number; color: string; dur: number; big?: boolean }
@@ -21,10 +23,13 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const reduce = st.reduceMotion;
   const ch = CHAR_BY_ID[g.outfit] ?? CHAR_BY_ID.luna;
   const [paused, setPaused] = useState(false);
+  const [mini, setMini] = useState(false);
+  const [miniDone, setMiniDone] = useState<MiniResult | null>(null);
+  const [cutin, setCutin] = useState<{ who: string; amt: number; tier: number } | null>(null);
   const speedRef = useRef(st.speed);
   speedRef.current = st.speed;
   const pausedRef = useRef(paused);
-  pausedRef.current = paused;
+  pausedRef.current = paused || mini;
   const [aiming, setAiming] = useState(false);
   const aimT0 = useRef(0);
   const [aimPos, setAimPos] = useState(0);
@@ -87,6 +92,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     setRx({ expr, pose, motion: '', until: 0 });
     requestAnimationFrame(() => setRx({ expr, pose, motion, until: performance.now() + ms }));
   };
+  useEffect(() => { say(ch.id, 'live', 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [, force] = useState(0);
   useEffect(() => {
     if (!rx.until) return;
@@ -136,7 +142,15 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       const c = L.chats[i];
       if (!c) continue;
       if (c.kind === 'follow') { sfx.follow(); pushAlert('follow', `💜 ${c.who} 님이 팔로우!`); doRx('wink', null, 'm-bounce', 900); }
-      else if (c.kind === 'tip') { sfx.tip(); pushAlert('tip', `💰 ${c.who} ₩${(c.tip ?? 0).toLocaleString()}`); doRx('shy', null, 'm-jump', 1300); heartBurst(8, '💰'); }
+      else if (c.kind === 'tip') {
+        const amt = c.tip ?? 0;
+        const tier = amt >= 50000 ? 3 : amt >= 20000 ? 2 : amt >= 10000 ? 1 : 0;
+        sfx.tip(); pushAlert('tip', `💰 ${c.who} ₩${amt.toLocaleString()}`);
+        doRx(tier >= 2 ? 'happy' : 'shy', tier >= 2 ? 'cheer' : null, tier >= 2 ? 'm-spin' : 'm-jump', 1300 + tier * 500);
+        heartBurst(8 + tier * 8, '💰'); say(ch.id, 'thanks', 2500);
+        if (tier >= 1) { setCutin({ who: c.who, amt, tier }); setFlash('perfect'); window.setTimeout(() => setCutin(null), 1800 + tier * 600); }
+        if (tier >= 2) pushFly(`${c.who}님 ₩${amt.toLocaleString()} 후원!!!`, '#FFD166', true);
+      }
       else if (c.kind === 'raid') { sfx.raid(); pushAlert('raid', '🚀 RAID 도착!!'); doRx(null, 'cheer', 'm-jump', 1600); heartBurst(12, '⭐'); }
       else if (!c.sys && !c.mood) { pushFly(c.text, c.color ?? '#fff'); if (!pinged) { sfx.chat(); pinged = true; } }
       else if (!c.sys && !pinged) { sfx.chat(); pinged = true; }
@@ -149,7 +163,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     seenFx.current = lastFx.id;
     for (const f of news) {
       if (f.kind === 'skill') {
-        if (f.text.startsWith('PERFECT')) { sfx.perfect(); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
+        if (f.text.startsWith('PERFECT')) { sfx.perfect(); say(ch.id, 'skill', 3000); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
         else if (f.good) { sfx.good(); doRx('laugh', null, 'm-jump', 1000); heartBurst(5); }
         else { sfx.miss(); doRx('panic', null, 'm-shake', 900); }
       } else if (f.good) {
@@ -209,6 +223,15 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const react = (m: Mood) => { sfx.tap(); act((s) => { reactChat(s, m); }, { save: false }); if (tut) onTut(); };
   // 라이브 안내는 첫 리액션 또는 14초 후 자동으로 닫힘
   useEffect(() => { if (!tut) return; const t = window.setTimeout(onTut, 14000); return () => clearTimeout(t); }, [tut]); // eslint-disable-line react-hooks/exhaustive-deps
+  const miniReady = !miniDone && L.t >= 12 && L.t < 55 && !card && !L.finished;
+  const skillLv = g.skills[L.topic]?.lv ?? 1;
+  const finishMini = (r: MiniResult) => {
+    setMini(false); setMiniDone(r);
+    const k = r.grade === 'S' ? 3 : r.grade === 'A' ? 2 : r.grade === 'B' ? 1 : 0;
+    act((s) => { if (!s.live) return; s.live.hype = Math.min(100, s.live.hype + 10 + k * 10); s.live.score += 150 + k * 250; s.live.hits += k * 2; s.live.combo += k; s.live.maxCombo = Math.max(s.live.maxCombo, s.live.combo); s.live.quality += k; });
+    if (k >= 2) { sfx.perfect(); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { sfx.good(); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
+    pushAlert('follow', `🎮 도전 ${r.grade}! 텐션 +${10 + k * 10}`);
+  };
   const skillReady = L.t >= L.skillAt;
   const skillPct = skillReady ? 100 : Math.max(0, 100 - ((L.skillAt - L.t) / SKILL_CD) * 100);
   const fireSkill = () => {
@@ -221,7 +244,8 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const fxShow = L.fx.filter((f) => L.t - f.t < 1.3 && L.t >= f.t).slice(-2);
   const avgHype = L.t > 1 ? L.hypeSum / L.t : L.hype;
   const liveGrade = gradeOf(avgHype, L.hits, L.misses);
-  const room = L.topic === 'song' && g.chapter >= 5 ? 'bg_stage' : ROOM_ART[roomFor(g)];
+  const eqBg = COS_BY_ID[g.equip?.bg ?? '']?.art;
+  const room = eqBg ? eqBg : L.topic === 'song' && g.chapter >= 5 ? 'bg_stage' : ROOM_ART[roomFor(g)];
 
   return (
     <div className={'screen live-screen topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '')}>
@@ -296,6 +320,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
               <small>{aiming ? '지금!' : skillReady ? '필살기' : '충전'}</small>
             </button>
           </div>
+          {miniReady && <button className="mini-go" onClick={() => { sfx.tap(); setMini(true); }}>{TOPIC_ICON[L.topic]} 도전! {L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자'} 미니게임</button>}
           <div className="live-ctrl">
             {([1, 2] as const).map((v) => (
               <button key={v} className={'chipbtn' + (st.speed === v ? ' on' : '')} onClick={() => setSetting({ speed: v })}>{v}x</button>
@@ -307,6 +332,13 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
         </div>
       )}
 
+      {mini && <div className="mini-wrap"><MiniGame topic={L.topic} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMini(false)} /></div>}
+      {cutin && (
+        <div className={'donate-cut t' + cutin.tier} key={cutin.who + cutin.amt}>
+          <div className="dc-band"><small>SUPER CHAT</small><b>₩{cutin.amt.toLocaleString()}</b><span>{cutin.who} 님 후원!</span></div>
+          {!reduce && <Confetti />}
+        </div>
+      )}
       {paused && !card && <div className="paused" onClick={() => setPaused(false)}>❚❚ 탭해서 계속</div>}
 
       {card && (
