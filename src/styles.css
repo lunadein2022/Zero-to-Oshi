@@ -1107,3 +1107,6 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 html, body { background-color: #c5d4ff; }
 .tabbar { background: linear-gradient(#eef3ff, #d7e3ff 60%, #b9ccff) !important; }
 .dbg { position: fixed; left: 6px; top: 70px; z-index: 9999; background: rgba(0,0,0,.8); color: #7CFFB2; font: 11px/1.4 monospace; padding: 6px 8px; border-radius: 8px; pointer-events: none; white-space: pre; }
+/* v3.1 tabbar: 줄/물결 장식 제거, 배경은 맨 아래까지 */
+.tabbar { border-top: 0 !important; box-shadow: 0 -4px 14px rgba(40, 24, 70, .22) !important; }
+.tabbar::before, .tabbar::after { display: none !important; content: none !important; }
