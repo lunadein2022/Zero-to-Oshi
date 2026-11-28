@@ -115,3 +115,28 @@ export function saveSnaps(list: Snapshot[]) {
 export function wipeAll() {
   [K_SAVE, K_SNAP].forEach((k) => localStorage.removeItem(k));
 }
+
+// ── 백업/복원 (서버 없이 코드·파일로 데이터 이전) ──
+export function exportAll(): string {
+  const o: Record<string, string> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)!;
+    if (k.startsWith('zto.')) o[k] = localStorage.getItem(k)!;
+  }
+  return 'ZTO1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ t: Date.now(), d: o }))));
+}
+export function importAll(code: string): boolean {
+  try {
+    const t = code.trim();
+    if (!t.startsWith('ZTO1:')) return false;
+    const j = JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));
+    if (!j?.d || !j.d['zto.save.v1']) return false;
+    const cur = localStorage.getItem('zto.save.v1');
+    if (cur) localStorage.setItem('zto.save.before_import', cur);
+    Object.entries(j.d as Record<string, string>).forEach(([k, v]) => k.startsWith('zto.') && localStorage.setItem(k, v));
+    return true;
+  } catch { return false; }
+}
+export async function keepStorage() {
+  try { await navigator.storage?.persist?.(); } catch { /* noop */ }
+}

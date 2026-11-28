@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { keepStorage } from './game/store';
 import App from './ui/App';
 import './styles.css';
 
@@ -30,6 +31,7 @@ fillBottom();
 window.addEventListener('resize', fillBottom);
 window.addEventListener('orientationchange', fillBottom);
 
+keepStorage();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

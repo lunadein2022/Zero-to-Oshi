@@ -1,10 +1,10 @@
 import type { GameState } from './types';
 import type { BonusKind } from './progress';
-export type Slot = 'mic' | 'bg' | 'hair' | 'outfit';
+export type Slot = 'mic' | 'bg' | 'look';
 export type Rar = 'N' | 'R' | 'SR' | 'SSR';
-export interface CosDef { id: string; slot: Slot; name: string; r: Rar; icon: string; desc: string; kind: BonusKind; val: number; art?: string; hue?: number; glow?: string }
-export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', hair: '헤어', outfit: '의상' };
-export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', hair: '💇', outfit: '👗' };
+export interface CosDef { id: string; slot: Slot; name: string; r: Rar; icon: string; desc: string; kind: BonusKind; val: number; art?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
+export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '의상·헤어' };
+export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗' };
 export const COS: CosDef[] = [
   { id: 'mic0', slot: 'mic', name: '동네 콘덴서', r: 'N', icon: '🎙️', desc: '그래도 소리는 잘 들려요.', kind: 'quality', val: 2 },
   { id: 'mic1', slot: 'mic', name: '핑크 리본 마이크', r: 'R', icon: '🎀', desc: '목소리가 말랑해져요.', kind: 'hearts', val: 5 },
@@ -14,18 +14,23 @@ export const COS: CosDef[] = [
   { id: 'bg1', slot: 'bg', name: '아늑한 방송실', r: 'R', icon: '🛋️', desc: '멘탈 회복이 빨라져요.', kind: 'mental', val: 5, art: 'bg_room1' },
   { id: 'bg2', slot: 'bg', name: '네온 스튜디오', r: 'SR', icon: '💡', desc: '텐션이 오르기 쉬워요.', kind: 'hype', val: 8, art: 'bg_studio' },
   { id: 'bg3', slot: 'bg', name: '꿈의 무대', r: 'SSR', icon: '🎪', desc: '팔로워가 크게 늘어요.', kind: 'follow', val: 15, art: 'bg_stage' },
-  { id: 'hair0', slot: 'hair', name: '기본 컬러', r: 'N', icon: '💜', desc: '원래 머리색.', kind: 'xp', val: 2, hue: 0 },
-  { id: 'hair1', slot: 'hair', name: '벚꽃 핑크', r: 'R', icon: '🌸', desc: '하트 획득량 증가.', kind: 'hearts', val: 5, hue: 300 },
-  { id: 'hair2', slot: 'hair', name: '민트 소다', r: 'SR', icon: '🍬', desc: 'EXP 획득량 증가.', kind: 'xp', val: 8, hue: 150 },
-  { id: 'hair3', slot: 'hair', name: '노을 골드', r: 'SSR', icon: '🌇', desc: '팔로워 증가량 대폭 상승.', kind: 'follow', val: 14, hue: 40 },
-  { id: 'fit0', slot: 'outfit', name: '방구석 후드', r: 'N', icon: '🧥', desc: '편해서 멘탈이 안정돼요.', kind: 'mental', val: 2 },
-  { id: 'fit1', slot: 'outfit', name: '리본 원피스', r: 'R', icon: '🎀', desc: '하트가 더 모여요.', kind: 'hearts', val: 5, glow: '#4f86ff' },
-  { id: 'fit2', slot: 'outfit', name: '사이버 재킷', r: 'SR', icon: '🤖', desc: '텐션 상승.', kind: 'hype', val: 8, glow: '#2BB5C9' },
-  { id: 'fit3', slot: 'outfit', name: '여왕의 드레스', r: 'SSR', icon: '👑', desc: 'EXP와 후원이 폭발!', kind: 'money', val: 15, glow: '#FFD166' },
+  { id: 'look_luna_a', slot: 'look', char: 'luna', look: 'a', name: '사이버 후디 룩', r: 'SR', icon: '🧥', desc: '테크웨어 후디! EXP 획득량 증가.', kind: 'xp', val: 8 },
+  { id: 'look_luna_b', slot: 'look', char: 'luna', look: 'b', name: '라벤더 레이스 룩', r: 'R', icon: '🌷', desc: '청초한 롱헤어. 하트가 더 모여요.', kind: 'hearts', val: 5 },
+  { id: 'look_momo_a', slot: 'look', char: 'momo', look: 'a', name: '별빛 무대의상', r: 'SSR', icon: '⭐', desc: '아이돌 무대의상! 팔로워 대폭 증가.', kind: 'follow', val: 14 },
+  { id: 'look_momo_b', slot: 'look', char: 'momo', look: 'b', name: '딸기 번헤어 룩', r: 'R', icon: '🍓', desc: '말랑한 번헤어. 하트 증가.', kind: 'hearts', val: 5 },
+  { id: 'look_mint_a', slot: 'look', char: 'mint', look: 'a', name: '바시티 재킷 룩', r: 'SR', icon: '🧢', desc: '스포티 재킷. 텐션이 쉽게 올라요.', kind: 'hype', val: 8 },
+  { id: 'look_mint_b', slot: 'look', char: 'mint', look: 'b', name: '땋은머리 테크 룩', r: 'R', icon: '🎧', desc: '깔끔한 땋은머리. 방송 품질 증가.', kind: 'quality', val: 5 },
+  { id: 'look_duke_a', slot: 'look', char: 'duke', look: 'a', name: '설원의 모피 코트', r: 'SSR', icon: '❄️', desc: '대공의 위엄! 후원이 터져요.', kind: 'money', val: 15 },
+  { id: 'look_duke_b', slot: 'look', char: 'duke', look: 'b', name: '서리 기사 룩', r: 'R', icon: '🗡️', desc: '낮게 묶은 머리. EXP 증가.', kind: 'xp', val: 5 },
+  { id: 'look_butler_a', slot: 'look', char: 'butler', look: 'a', name: '캐주얼 니트 룩', r: 'SR', icon: '🧶', desc: '편안한 니트. 멘탈 회복.', kind: 'mental', val: 8 },
+  { id: 'look_butler_b', slot: 'look', char: 'butler', look: 'b', name: '올백 정장 룩', r: 'R', icon: '🎩', desc: '올백 헤어. 팔로워 증가.', kind: 'follow', val: 5 },
+  { id: 'look_undine_a', slot: 'look', char: 'undine', look: 'a', name: '물빛 여름 의상', r: 'SSR', icon: '🌊', desc: '청량한 여름 의상. 팔로워 대폭 증가.', kind: 'follow', val: 14 },
+  { id: 'look_undine_b', slot: 'look', char: 'undine', look: 'b', name: '물방울 땋은머리', r: 'R', icon: '💧', desc: '긴 머리+물방울핀. 멘탈 회복.', kind: 'mental', val: 5 },
 ];
 export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));
 export const COS_COST = 30; // 하트 기준 (별 대체 불가)
 const RW: [Rar, number][] = [['SSR', 0.04], ['SR', 0.16], ['R', 0.36], ['N', 0.44]];
+export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.kind === kind) b += d.val; }
@@ -44,7 +49,7 @@ export function cosPull(s: GameState, n: 1 | 10) {
     const d = pool[Math.floor(Math.random() * pool.length)];
     const isNew = !s.wardrobe[d.id];
     s.wardrobe[d.id] = (s.wardrobe[d.id] ?? 0) + 1;
-    if (isNew && !s.equip[d.slot]) s.equip[d.slot] = d.id;
+    if (isNew && !s.equip[equipKey(d)]) s.equip[equipKey(d)] = d.id;
     out.push({ id: d.id, isNew });
   }
   return out;
@@ -53,7 +58,8 @@ export function equipCos(s: GameState, id: string) {
   const d = COS_BY_ID[id];
   if (!d || !s.wardrobe?.[id]) return;
   s.equip ??= {};
-  s.equip[d.slot] = s.equip[d.slot] === id ? undefined : id;
+  const key = equipKey(d);
+  s.equip[key] = s.equip[key] === id ? undefined : id;
 }
 /** 서랍 아이템 목록 */
 export interface DrawerItem { id: string; icon: string; name: string; n: number; desc: string }
@@ -94,8 +100,10 @@ export function perception(s: GameState): { tag: string; text: string }[] {
   if (s.mental < 30) out.push({ tag: '걱정', text: '"요즘 힘들어 보여…" 팬들이 걱정하고 있어요.' });
   return out;
 }
-export function avatarStyle(s: GameState): string {
-  const h = COS_BY_ID[s.equip?.hair ?? '']?.hue ?? 0;
-  const g = COS_BY_ID[s.equip?.outfit ?? '']?.glow;
-  return `${h ? `hue-rotate(${h}deg) ` : ''}${g ? `drop-shadow(0 0 10px ${g})` : ''}`.trim() || 'none';
+/** 캐릭터별 장착 룩 {luna:'a'} */
+export function lookMap(s: GameState): Record<string, string> {
+  const o: Record<string, string> = {};
+  for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.slot === 'look' && d.char && d.look) o[d.char] = d.look; }
+  return o;
 }
+export function avatarStyle(_s: GameState): string { return 'none'; }

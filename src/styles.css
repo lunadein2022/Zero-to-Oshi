@@ -1113,3 +1113,8 @@ html, body { background-color: #c5d4ff; }
 /* 창이 화면보다 짧을 때 하단을 끝까지 늘림 (standalone 전용, 보정값은 JS에서) */
 .app { bottom: calc(-1 * var(--gap-b, 0px)); }
 html, body, #root { background-color: #c5d4ff; }
+.backup{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.55)}
+.backup textarea{width:100%;border-radius:10px;border:2px solid #b9c6ff;padding:6px;font-size:11px;resize:none}
+.backup .row{display:flex;gap:6px}.backup .row>*{flex:1;text-align:center}
+.bk-msg{font-size:12px;margin:0;color:#3b4a9a}
+.cos .cthumb{width:46px;height:60px;object-fit:cover;object-position:top;border-radius:10px;background:rgba(255,255,255,.25)}

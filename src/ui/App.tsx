@@ -8,12 +8,12 @@ import { CHAPTERS } from '../game/data';
 import { canPull, canUpgrade, checkLogin, collectIdle, GEAR, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, loadSnaps, saveGame, saveMeta, saveSnaps, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward, Snapshot } from '../game/types';
-import { AVATAR_FRAMES, avatarFile, Modal, Sheet, asset, useToast } from './common';
+import { AVATAR_FRAMES, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
 import { Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
 import { CafePage, DrawerPage, WardrobePage } from './Extra';
-import { COS_BY_ID, avatarStyle } from '../game/closet';
+import { COS_BY_ID, avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
   BadEnding, ChannelScreen, CollectionScreen, CutIn, EndingList, FandomModal, Finale, ReportModal, SettingsScreen, SnapList, TrueEnding,
@@ -69,6 +69,7 @@ export default function App() {
   const tutTaps = useRef(0);
   const toast = useToast();
   const g = gRef.current;
+  setLooks(g ? lookMap(g) : {});
   const reduce = meta.settings.reduceMotion;
 
   const setMeta = useCallback((m: Meta) => { setMetaState(m); saveMeta(m); }, []);

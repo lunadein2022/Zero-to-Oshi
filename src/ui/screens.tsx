@@ -7,6 +7,7 @@ import { persona } from '../game/persona';
 import { CARD_DEF, RARITY_COLOR, tierName, xpNeed } from '../game/progress';
 import { broadcastPower, fanRarity } from '../game/realtime';
 import type { BadEndId, GameState, Meta, Skill, Snapshot, Topic } from '../game/types';
+import { exportAll, importAll } from '../game/store';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { sfx } from './sound';
 
@@ -226,6 +227,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
+      <Backup />
       <button className="btn" onClick={onInstall}>📲 홈 화면에 추가</button>
       {inGame && <button className="btn" onClick={onTitle}>🏠 타이틀로</button>}
       {!confirm ? (
@@ -352,6 +354,39 @@ export function TrueEnding({ g, meta, onTitle }: { g: GameState; meta: Meta; onT
         </div>
         <button className="btn primary big" data-skin="btn_primary" onClick={onTitle}>타이틀로</button>
       </div>
+    </div>
+  );
+}
+
+function Backup() {
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  const copy = async () => {
+    const c = exportAll();
+    try { await navigator.clipboard.writeText(c); setMsg('✅ 백업 코드가 복사됐어요! 메모장 등에 붙여넣어 보관하세요'); } catch { setCode(c); setMsg('아래 코드를 직접 복사해 주세요'); }
+  };
+  const file = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([exportAll()], { type: 'text/plain' }));
+    a.download = 'zero-to-oshi-save.txt'; a.click(); setMsg('✅ 파일로 저장했어요');
+  };
+  const load = () => {
+    if (importAll(code)) { setMsg('✅ 불러오기 완료! 다시 시작해요'); setTimeout(() => location.reload(), 700); }
+    else setMsg('❌ 코드가 올바르지 않아요');
+  };
+  const pick = (f?: File) => f && f.text().then(setCode);
+  return (
+    <div className="backup">
+      <div className="row">
+        <button className="btn" onClick={copy}>💾 백업 코드 복사</button>
+        <button className="btn" onClick={file}>📁 파일 저장</button>
+      </div>
+      <textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="백업 코드를 붙여넣거나 파일을 선택" rows={2} />
+      <div className="row">
+        <label className="btn">📂 파일 선택<input type="file" accept=".txt" hidden onChange={(e) => pick(e.target.files?.[0])} /></label>
+        <button className="btn" onClick={load}>📥 불러오기</button>
+      </div>
+      {msg && <p className="bk-msg">{msg}</p>}
     </div>
   );
 }

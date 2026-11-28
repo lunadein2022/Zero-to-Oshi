@@ -261,7 +261,7 @@ export interface GameState {
   lastAux: string[];
   missions: Mission[];
   wardrobe?: Record<string, number>;
-  equip?: { mic?: string; bg?: string; hair?: string; outfit?: string };
+  equip?: Record<string, string | undefined>;
   donated?: number;
   missionLog: string[]; // 완료 알림 대기
   challengeNext: boolean;

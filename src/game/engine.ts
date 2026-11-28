@@ -612,9 +612,9 @@ export function finishLive(s: GameState): LogEntry | null {
   s.followers = Math.max(0, s.followers + newF);
   // 재화
   s.donated = (s.donated ?? 0) + L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
-  const tipsP = 3 + Math.floor(peak * 0.06 * qFinal);
+  const tipsP = 8 + s.chapter * 2 + Math.floor(peak * 0.14 * qFinal);
   const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * 0.04 + bonus(s, 'money'))) : 0;
-  const bonusP = (L.thanks ?? 0) + (L.challenge && chOk ? 6 : 0);
+  const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? 10 : 0) + (miniBonus(L));
   s.p += tipsP + bonusP;
   if (L.challenge && !chOk) s.mental = clamp(s.mental - 8);
   s.money += won;
@@ -693,7 +693,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   if (!a) return '';
   let msg = '';
   if (id === 'setup') {
-    const gp = 3 + s.chapter * 2;
+    const gp = 8 + s.chapter * 4;
     const gh = 60 + s.chapter * 40;
     s.p += gp;
     s.hearts += gh;
@@ -873,6 +873,7 @@ export function noticeOf(n: Notice) { return n; }
 
 // 신의상 의뢰 (4장)
 export const MODEL_COST = 60;
+function miniBonus(L: LiveState) { return Math.min(10, Math.floor((L.quality ?? 0) / 2)); }
 export function buyModel(s: GameState) {
   if (s.chapter < 4 || s.items.includes('model2') || s.p < MODEL_COST) return false;
   s.p -= MODEL_COST;

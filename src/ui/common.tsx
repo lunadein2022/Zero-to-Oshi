@@ -111,7 +111,12 @@ export const AVATAR_FRAMES = [...FACES, ...POSES];
 // 남성 캐릭터는 표정 8장만 제작 → 나머지는 가까운 표정으로 대체
 const MALE_IDS = ['duke', 'butler', 'undine'];
 const MALE_ALIAS: Record<string, string> = { blink: 'neutral', talk: 'laugh', pout: 'sad', aegyo: 'wink', cheer: 'laugh' };
+export const LOOKS: Record<string, string> = {};
+export function setLooks(m: Record<string, string>) { Object.keys(LOOKS).forEach((k) => delete LOOKS[k]); Object.assign(LOOKS, m); }
+const HAPPY_SET = ['happy', 'wink', 'laugh', 'cheer', 'aegyo', 'sing', 'heart'];
 export function avatarFile(outfit: string, e: string) {
+  const lk = LOOKS[outfit];
+  if (lk) return `avatar_${outfit}_${lk}_${HAPPY_SET.includes(e) ? 'happy' : 'neutral'}`;
   return `avatar_${outfit}_${MALE_IDS.includes(outfit) ? MALE_ALIAS[e] ?? e : e}`;
 }
 export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap }: {

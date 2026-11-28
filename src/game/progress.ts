@@ -116,7 +116,7 @@ export const glv = (s: GameState, id: string) => s.gear?.[id] ?? 0;
 export function gearCost(s: GameState, id: string) {
   const d = GEAR_BY_ID[id];
   const lv = glv(s, id);
-  const p = Math.ceil(d.base * Math.pow(1.45, lv) * persona(s).shopMul);
+  const p = Math.ceil(d.base * Math.pow(1.36, lv) * persona(s).shopMul);
   const hearts = Math.round(40 * Math.pow(lv + 1, 1.7));
   return { p, hearts };
 }
@@ -273,7 +273,7 @@ export const CREW_MAX = 10;
 export const clv = (s: GameState, id: string) => s.crew?.[id] ?? 0;
 export function crewCost(s: GameState, id: string) {
   const lv = clv(s, id);
-  return { p: Math.ceil(6 * Math.pow(1.5, lv)), hearts: Math.round(80 * Math.pow(lv + 1, 1.7)) };
+  return { p: Math.ceil(6 * Math.pow(1.38, lv)), hearts: Math.round(80 * Math.pow(lv + 1, 1.7)) };
 }
 export function canCrewUp(s: GameState, id: string) {
   const lv = clv(s, id);
@@ -305,27 +305,27 @@ export function joinCrew(s: GameState, id: string) {
 export type Scope = 'd' | 'w' | 'm';
 export interface MissionDef { id: string; scope: Scope; key: MissionKey; goal: (s: GameState) => number; text: (g: number) => string; reward: Reward; act: number; icon: string; abs?: boolean }
 export const MISSIONS: MissionDef[] = [
-  { id: 'd_stream', scope: 'd', key: 'stream', goal: () => 1, text: () => '오늘도 방송 출석!', reward: { stars: 40, xp: 20 }, act: 25, icon: '📺' },
+  { id: 'd_stream', scope: 'd', key: 'stream', goal: () => 1, text: () => '오늘도 방송 출석!', reward: { stars: 40, xp: 20, p: 6 }, act: 25, icon: '📺' },
   { id: 'd_tap', scope: 'd', key: 'tap', goal: () => 30, text: (g) => `애교 탭 ${g}회`, reward: { hearts: 60 }, act: 15, icon: '💖' },
   { id: 'd_dice', scope: 'd', key: 'dice', goal: () => 1, text: () => '아침 주사위 굴리기', reward: { hearts: 40 }, act: 10, icon: '🎲' },
   { id: 'd_combo', scope: 'd', key: 'combo', goal: (s) => [3, 5, 8, 10, 12][Math.min(4, s.chapter - 1)], text: (g) => `콤보 ${g} 달성`, reward: { stars: 30 }, act: 20, icon: '🔥', abs: true },
-  { id: 'd_grade', scope: 'd', key: 'grade', goal: () => 1, text: () => 'A등급 이상 방송', reward: { tickets: 1 }, act: 20, icon: '🏆' },
-  { id: 'd_evening', scope: 'd', key: 'evening', goal: () => 1, text: () => '저녁 활동 하기', reward: { p: 2 }, act: 10, icon: '🌙' },
-  { id: 'w_stream', scope: 'w', key: 'stream', goal: () => 5, text: (g) => `방송 ${g}회`, reward: { tickets: 3 }, act: 30, icon: '📺' },
-  { id: 'w_grade', scope: 'w', key: 'grade', goal: () => 3, text: (g) => `A등급 이상 ${g}회`, reward: { stars: 200 }, act: 30, icon: '🏆' },
+  { id: 'd_grade', scope: 'd', key: 'grade', goal: () => 1, text: () => 'A등급 이상 방송', reward: { tickets: 1, p: 5 }, act: 20, icon: '🏆' },
+  { id: 'd_evening', scope: 'd', key: 'evening', goal: () => 1, text: () => '저녁 활동 하기', reward: { p: 5 }, act: 10, icon: '🌙' },
+  { id: 'w_stream', scope: 'w', key: 'stream', goal: () => 5, text: (g) => `방송 ${g}회`, reward: { tickets: 3, p: 30 }, act: 30, icon: '📺' },
+  { id: 'w_grade', scope: 'w', key: 'grade', goal: () => 3, text: (g) => `A등급 이상 ${g}회`, reward: { stars: 200, p: 30 }, act: 30, icon: '🏆' },
   { id: 'w_gacha', scope: 'w', key: 'gacha', goal: () => 1, text: () => '팬카드 뽑기 1회', reward: { stars: 150 }, act: 15, icon: '🎴' },
-  { id: 'w_upgrade', scope: 'w', key: 'upgrade', goal: () => 3, text: (g) => `장비·동료 강화 ${g}회`, reward: { p: 10, hearts: 200 }, act: 20, icon: '🔧' },
+  { id: 'w_upgrade', scope: 'w', key: 'upgrade', goal: () => 3, text: (g) => `장비·동료 강화 ${g}회`, reward: { p: 40, hearts: 200 }, act: 20, icon: '🔧' },
   { id: 'w_tap', scope: 'w', key: 'tap', goal: () => 200, text: (g) => `애교 탭 ${g}회`, reward: { hearts: 400 }, act: 20, icon: '💖' },
   { id: 'w_lvup', scope: 'w', key: 'lvup', goal: () => 8, text: (g) => `레벨업 ${g}회`, reward: { tickets: 2 }, act: 20, icon: '⬆️' },
-  { id: 'm_stream', scope: 'm', key: 'stream', goal: () => 20, text: (g) => `방송 ${g}회`, reward: { tickets: 10 }, act: 0, icon: '📺' },
-  { id: 'm_sgrade', scope: 'm', key: 'sgrade', goal: () => 5, text: (g) => `S등급 ${g}회`, reward: { stars: 600 }, act: 0, icon: '👑' },
-  { id: 'm_follow', scope: 'm', key: 'follow', goal: (s) => [20, 80, 600, 2500, 8000][Math.min(4, s.chapter - 1)], text: (g) => `팔로워 +${g.toLocaleString()}`, reward: { tickets: 5 }, act: 0, icon: '👥' },
+  { id: 'm_stream', scope: 'm', key: 'stream', goal: () => 20, text: (g) => `방송 ${g}회`, reward: { tickets: 10, p: 150 }, act: 0, icon: '📺' },
+  { id: 'm_sgrade', scope: 'm', key: 'sgrade', goal: () => 5, text: (g) => `S등급 ${g}회`, reward: { stars: 600, p: 100 }, act: 0, icon: '👑' },
+  { id: 'm_follow', scope: 'm', key: 'follow', goal: (s) => [20, 80, 600, 2500, 8000][Math.min(4, s.chapter - 1)], text: (g) => `팔로워 +${g.toLocaleString()}`, reward: { tickets: 5, p: 80 }, act: 0, icon: '👥' },
   { id: 'm_gacha', scope: 'm', key: 'gacha', goal: () => 20, text: (g) => `팬카드 ${g}장 뽑기`, reward: { stars: 400 }, act: 0, icon: '🎴' },
   { id: 'm_lvup', scope: 'm', key: 'lvup', goal: () => 40, text: (g) => `레벨업 ${g}회`, reward: { tickets: 5, hearts: 1000 }, act: 0, icon: '⬆️' },
 ];
 export const ACT_CHESTS: Record<'d' | 'w', { at: number; reward: Reward }[]> = {
-  d: [{ at: 40, reward: { hearts: 100 } }, { at: 70, reward: { stars: 80 } }, { at: 100, reward: { tickets: 2 } }],
-  w: [{ at: 60, reward: { stars: 200 } }, { at: 120, reward: { tickets: 3 } }, { at: 165, reward: { tickets: 5, hearts: 500 } }],
+  d: [{ at: 40, reward: { hearts: 100 } }, { at: 70, reward: { stars: 80, p: 8 } }, { at: 100, reward: { tickets: 2 } }],
+  w: [{ at: 60, reward: { stars: 200 } }, { at: 120, reward: { tickets: 3, p: 40 } }, { at: 165, reward: { tickets: 5, hearts: 500, p: 80 } }],
 };
 export function periodOf(s: GameState, sc: Scope) {
   return sc === 'd' ? s.day : sc === 'w' ? Math.ceil(s.day / 7) : Math.ceil(s.day / 28);

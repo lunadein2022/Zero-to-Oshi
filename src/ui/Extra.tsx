@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COS, COS_BY_ID, COS_COST, PLATFORMS, SLOT_ICON, SLOT_LABEL, cosPull, drawerItems, equipCos, perception, snsStats, type Slot } from '../game/closet';
+import { COS, COS_BY_ID, COS_COST, equipKey, PLATFORMS, SLOT_ICON, SLOT_LABEL, cosPull, drawerItems, equipCos, perception, snsStats, type Slot } from '../game/closet';
 import type { GameState } from '../game/types';
 import { RARITY_COLOR } from '../game/progress';
 import { asset, short } from './common';
@@ -47,7 +47,7 @@ export function CafePage({ g }: { g: GameState }) {
   );
 }
 export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBack?: () => void }) {
-  const [slot, setSlot] = useState<Slot>('mic');
+  const [slot, setSlot] = useState<Slot>('look');
   const [got, setGot] = useState<{ id: string; isNew: boolean }[] | null>(null);
   const run = (n: 1 | 10) => {
     let r: { id: string; isNew: boolean }[] | null = null;
@@ -70,11 +70,11 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
       <div className="cos-list">
         {list.map((c) => {
           const n = g.wardrobe?.[c.id] ?? 0;
-          const on = g.equip?.[c.slot] === c.id;
+          const on = g.equip?.[equipKey(c)] === c.id;
           return (
             <button key={c.id} className={'cos' + (n ? '' : ' off') + (on ? ' on' : '')} disabled={!n} onClick={() => { sfx.tap(); act((s) => equipCos(s, c.id)); }}
               style={{ ['--rc' as string]: RARITY_COLOR[c.r], backgroundImage: c.art ? `linear-gradient(rgba(20,10,40,.55),rgba(20,10,40,.75)),url(${asset(c.art)})` : undefined }}>
-              <span className="ci">{n ? c.icon : '❔'}</span>
+              {c.slot === 'look' ? <img className="cthumb" src={asset(`avatar_${c.char}_${c.look}_neutral`)} alt="" style={{ filter: n ? 'none' : 'brightness(0)' }} /> : <span className="ci">{n ? c.icon : '❔'}</span>}
               <b>{n ? c.name : '???'}</b><i className="r">{c.r}</i>
               <small>{n ? c.desc : '뽑기에서 만나요'}</small>
               {n > 0 && <em>{on ? '장착중' : `x${n}`}</em>}
@@ -82,7 +82,7 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
           );
         })}
       </div>
-      <p className="note">헤어는 컬러, 의상은 오라(빛)로 표시돼요. 실제 일러스트 교체는 이후 업데이트!</p>
+      <p className="note">의상·헤어는 해당 캐릭터에게 실제로 입혀져요! 캐릭터마다 룩 2종씩.</p>
       {onBack && <button className="pbtn" onClick={onBack}>닫기</button>}
     </div>
   );
