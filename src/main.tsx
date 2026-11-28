@@ -20,6 +20,15 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 const setVh = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
 setVh();
 window.addEventListener('resize', setVh);
+// 홈 화면 앱(standalone)에서 창이 화면보다 짧으면 그만큼 아래로 늘려서 하단 띠를 없앤다
+const fillBottom = () => {
+  const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
+  const gap = standalone ? Math.max(0, Math.min(60, Math.round(screen.height - window.innerHeight))) : 0;
+  document.documentElement.style.setProperty('--gap-b', `${gap}px`);
+};
+fillBottom();
+window.addEventListener('resize', fillBottom);
+window.addEventListener('orientationchange', fillBottom);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -40,7 +49,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     const sab = probe.getBoundingClientRect().height;
     probe.remove();
     const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
-    el.textContent = `inner ${innerWidth}x${innerHeight}\nscreen ${screen.width}x${screen.height}\nvisualVP ${Math.round(visualViewport?.height ?? 0)}\nsafeB ${sab}\napp bottom ${Math.round(app?.bottom ?? 0)}\ntab bottom ${Math.round(tab?.bottom ?? 0)}\nstandalone ${standalone}`;
+    el.textContent = `inner ${innerWidth}x${innerHeight}\nscreen ${screen.width}x${screen.height}\nvisualVP ${Math.round(visualViewport?.height ?? 0)}\nsafeB ${sab}\napp bottom ${Math.round(app?.bottom ?? 0)}\ntab bottom ${Math.round(tab?.bottom ?? 0)}\nstandalone ${standalone}\ngap-b ${getComputedStyle(document.documentElement).getPropertyValue('--gap-b')}`;
   };
   upd(); setInterval(upd, 800);
 }

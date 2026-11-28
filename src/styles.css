@@ -1110,3 +1110,6 @@ html, body { background-color: #c5d4ff; }
 /* v3.1 tabbar: 줄/물결 장식 제거, 배경은 맨 아래까지 */
 .tabbar { border-top: 0 !important; box-shadow: 0 -4px 14px rgba(40, 24, 70, .22) !important; }
 .tabbar::before, .tabbar::after { display: none !important; content: none !important; }
+/* 창이 화면보다 짧을 때 하단을 끝까지 늘림 (standalone 전용, 보정값은 JS에서) */
+.app { bottom: calc(-1 * var(--gap-b, 0px)); }
+html, body, #root { background-color: #c5d4ff; }
