@@ -1,6 +1,6 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v1';
+const VERSION = 'zto-v2';
 const CORE = [
   './',
   './index.html',
@@ -41,6 +41,8 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === self.location.origin;
   const font = url.host.includes('fonts.googleapis.com') || url.host.includes('fonts.gstatic.com');
   if (!sameOrigin && !font) return;
+  // BGM은 범위 요청(206)이라 캐시하지 않고 브라우저 캐시에 맡긴다
+  if (url.pathname.includes('/audio/') || req.headers.has('range')) return;
   e.respondWith(
     caches.match(req).then(
       (hit) =>

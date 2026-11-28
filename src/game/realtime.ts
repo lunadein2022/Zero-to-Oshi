@@ -1,0 +1,237 @@
+// v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
+import { ANON_NAMES, TOPIC_SKILL } from './data';
+import { CROWD_LINES, FAN_LINES, ccvAt } from './engine';
+import { chance, pick, rand, randInt } from './store';
+import type { ChatLine, GameState, LiveState, LiveViewer, MissionKey, Mood, Topic } from './types';
+
+const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+
+export const MOOD_INFO: Record<Mood, { icon: string; label: string }> = {
+  lol: { icon: '😂', label: 'ㅋㅋ' },
+  love: { icon: '💖', label: '고마워' },
+  wow: { icon: '😲', label: '헐!' },
+  ask: { icon: '💬', label: '대답' },
+  troll: { icon: '🚫', label: '차단' },
+};
+export const MOODS: Mood[] = ['lol', 'love', 'wow', 'ask', 'troll'];
+const MOOD_LINES: Record<Mood, string[]> = {
+  lol: ['ㅋㅋㅋㅋㅋㅋ 미쳤다', '아 웃겨 ㅋㅋㅋ', '드립 뭐임ㅋㅋㅋ', '빵 터짐ㅋㅋ', 'ㅋㅋㅋㅋ 이거 클립각'],
+  love: ['오늘도 고마워요!', '방송 켜줘서 행복해요', '응원해요!!', '최고예요 💜'],
+  wow: ['헐 대박', '방금 뭐임?!', '소름 돋았다', '와 미쳤다…', '오오오오'],
+  ask: ['오늘 저녁 뭐 먹었어요?', 'MBTI 뭐예요?', '신청곡 돼요?', '몇 시까지 해요?', '최애 과자 뭐예요?'],
+  troll: ['노잼', '시청자 0명 실화?', '광고) 팔로워 늘려드림', '이게 방송임?', '딴 방 감'],
+};
+const TOPIC_MOOD: Record<Topic, Mood[]> = {
+  talk: ['lol', 'lol', 'ask', 'ask', 'love', 'wow'],
+  game: ['wow', 'wow', 'lol', 'ask', 'love', 'lol'],
+  song: ['love', 'love', 'wow', 'ask', 'lol', 'wow'],
+};
+const TROLL_NAMES = ['ㅇㅇ', '지나가던악플러', '광고봇3000', '익명123'];
+
+export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveViewer[], crowdCurve: number[], newRatio: number, no: number, topic: Topic) {
+  const pool = new Set([...FAN_LINES.talk, ...FAN_LINES.game, ...FAN_LINES.song, ...CROWD_LINES]);
+  for (const c of chats) {
+    if (c.sys) {
+      c.kind = c.text.startsWith('★') ? 'raid' : 'enter';
+      continue;
+    }
+    if (!pool.has(c.text) || !chance(s, 0.75)) continue;
+    const m = pick(s, TOPIC_MOOD[topic]);
+    c.mood = m;
+    c.text = pick(s, MOOD_LINES[m]);
+  }
+  // 이름 있는 팬이 적을 때도 손맛이 있도록 혼잣말에 반응하는 첫 손님 채팅 보강
+  const named = viewers.filter((v) => !v.id.startsWith('anon'));
+  for (const v of named) {
+    if (!chance(s, 0.5)) continue;
+    const t = Math.min(72, v.enter + 3 + rand(s) * 20);
+    if (t >= v.exit) continue;
+    const m = pick(s, TOPIC_MOOD[topic]);
+    chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: pick(s, MOOD_LINES[m]), mood: m, fanId: v.id });
+  }
+  // 악플
+  const trolls = no <= 2 ? 0 : s.chapter === 1 ? randInt(s, 0, 1) : randInt(s, 1, 3);
+  for (let i = 0; i < trolls; i++) chats.push({ t: 10 + rand(s) * 58, who: pick(s, TROLL_NAMES), color: '#9a96a8', shape: '·', text: pick(s, MOOD_LINES.troll), mood: 'troll' });
+  // 후원
+  const peak = Math.max(...crowdCurve) + viewers.length;
+  const tips = no <= 1 ? 0 : Math.min(5, Math.round(peak * 0.015) + (chance(s, 0.5) ? 1 : 0));
+  const present = viewers.filter((v) => !v.id.startsWith('raid'));
+  for (let i = 0; i < tips; i++) {
+    const v = present.length && chance(s, 0.6) ? pick(s, present) : null;
+    const amt = pick(s, [1000, 1000, 2000, 5000, 10000]);
+    const t = v ? Math.min(70, Math.max(v.enter + 3, 8 + rand(s) * 60)) : 8 + rand(s) * 60;
+    chats.push({
+      t, who: v?.name ?? pick(s, ANON_NAMES), color: v?.color ?? '#B9B4CC', shape: v?.shape ?? '·',
+      text: `₩${amt.toLocaleString()} · ${pick(s, ['응원해요!', '맛있는 거 드세요', '오늘 최고', '목 관리 하세요'])}`, mood: 'love', kind: 'tip', tip: amt, fanId: v?.id,
+    });
+  }
+  // 팔로우 알림
+  for (const v of viewers) {
+    if (s.fans[v.id] || !chance(s, 0.6)) continue;
+    chats.push({ t: Math.min(73, v.enter + 4 + rand(s) * 8), who: v.name, color: v.color, shape: v.shape, text: `${v.name}님이 팔로우!`, sys: true, kind: 'follow' });
+  }
+  const crowdFollows = Math.min(6, Math.round(Math.max(...crowdCurve) * newRatio * 0.15));
+  for (let i = 0; i < crowdFollows; i++) {
+    const nm = pick(s, ANON_NAMES);
+    chats.push({ t: 15 + rand(s) * 57, who: nm, color: '#B9B4CC', shape: '·', text: `${nm}님이 팔로우!`, sys: true, kind: 'follow' });
+  }
+}
+
+let fxId = 1;
+function fx(L: LiveState, text: string, good: boolean, kind?: string) {
+  L.fx.push({ id: fxId++, t: L.t, text, good, kind });
+  if (L.fx.length > 12) L.fx.splice(0, L.fx.length - 12);
+}
+function hit(s: GameState, L: LiveState, c: ChatLine) {
+  c.reacted = 1;
+  L.combo++;
+  L.maxCombo = Math.max(L.maxCombo, L.combo);
+  L.hits++;
+  const pts = 10 + 2 * Math.min(L.combo, 10);
+  L.score += pts;
+  L.hype = clamp(L.hype + 8 + Math.min(L.combo, 6));
+  if (c.mood === 'troll') { L.blocks++; bumpMission(s, 'block', 1); }
+  if (c.kind === 'tip') { L.thanks++; bumpMission(s, 'thanks', 1); }
+  fx(L, L.combo >= 3 ? `${L.combo} COMBO +${pts}` : `+${pts}`, true, c.mood);
+}
+function miss(s: GameState, L: LiveState, c: ChatLine | null) {
+  if (c) c.reacted = -1;
+  L.combo = 0;
+  L.misses++;
+  L.hype = clamp(L.hype - 6);
+  if (c?.mood === 'troll') s.mental = clamp(s.mental - 1);
+  fx(L, c ? '놓쳤다…' : '빗나감', false);
+}
+export const REACT_WINDOW = 6;
+// 버튼 리액션: 대기 중인 채팅 중 같은 무드 가장 오래된 것
+export function reactChat(s: GameState, mood: Mood): 'hit' | 'miss' | 'none' {
+  const L = s.live;
+  if (!L || L.finished || L.pendingCard || L.hype === undefined) return 'none';
+  const pending = L.chats.slice(0, L.shownChats).filter((c) => c.mood && !c.reacted);
+  const c = pending.find((x) => x.mood === mood);
+  if (c) { hit(s, L, c); return 'hit'; }
+  if (!pending.length) return 'none';
+  miss(s, L, null);
+  return 'miss';
+}
+// 필살기 (주제별 타이밍) acc 0~1
+export const SKILL_NAME: Record<Topic, string> = { talk: '드립 한 방', game: '슈퍼 플레이', song: '고음 폭발' };
+export const SKILL_CD = 12;
+export function useSkill(s: GameState, acc: number): 'perfect' | 'good' | 'miss' | 'cool' {
+  const L = s.live;
+  if (!L || L.finished || L.pendingCard || L.hype === undefined) return 'cool';
+  if (L.t < L.skillAt) return 'cool';
+  const lv = s.skills[TOPIC_SKILL[L.topic]].lv;
+  L.skillAt = L.t + SKILL_CD;
+  let res: 'perfect' | 'good' | 'miss';
+  if (acc >= 0.85) {
+    L.hype = clamp(L.hype + 20 + lv);
+    L.combo++;
+    L.maxCombo = Math.max(L.maxCombo, L.combo);
+    L.score += 50 + lv * 5;
+    L.perfects++;
+    L.quality = Math.min(2.5, L.quality + 0.015);
+    bumpMission(s, 'perfect', 1);
+    fx(L, 'PERFECT!!', true, 'skill');
+    res = 'perfect';
+  } else if (acc >= 0.5) {
+    L.hype = clamp(L.hype + 10 + lv / 2);
+    L.score += 20;
+    fx(L, 'GOOD!', true, 'skill');
+    res = 'good';
+  } else {
+    L.hype = clamp(L.hype - 3);
+    fx(L, 'MISS…', false, 'skill');
+    return 'miss';
+  }
+  const crowd = ['ㅋㅋㅋㅋㅋㅋㅋ', '미쳤다', '👏👏👏', '레전드', '와아아', '클립 따야됨'];
+  const n = ccvAt(L, L.t) > 0 ? 2 : 0;
+  for (let i = 0; i < n; i++) L.chats.push({ t: L.t + 0.4 + i * 0.5, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: pick(s, crowd) });
+  const shown = L.chats.slice(0, L.shownChats);
+  L.chats = [...shown, ...L.chats.slice(L.shownChats).sort((a, b) => a.t - b.t)];
+  return res;
+}
+export function tickRealtime(s: GameState, L: LiveState, dt: number) {
+  if (L.hype === undefined || dt <= 0) return;
+  // 채팅이 적은 하꼬 시절엔 텐션이 천천히 식는다 (반응할 기회 대비 공정하게)
+  const moodN = L.chats.reduce((a, c) => a + (c.mood ? 1 : 0), 0);
+  L.hype = clamp(L.hype - dt * 0.9 * Math.max(0.2, Math.min(1, moodN / 30)));
+  L.hypeSum += L.hype * dt;
+  L.peakSeen = Math.max(L.peakSeen, ccvAt(L, L.t));
+  for (let i = 0; i < L.shownChats; i++) {
+    const c = L.chats[i];
+    if (!c.mood || c.reacted) continue;
+    const age = L.t - c.t;
+    if (L.auto && age > 1.2) {
+      if (chance(s, 0.62)) hit(s, L, c);
+      else miss(s, L, c);
+    } else if (age > REACT_WINDOW) miss(s, L, c);
+  }
+  if (L.auto && L.t >= L.skillAt) useSkill(s, 0.35 + rand(s) * 0.6);
+}
+export function gradeOf(avgHype: number, hits: number, misses: number): 'S' | 'A' | 'B' | 'C' {
+  const acc = hits + misses ? hits / (hits + misses) : 0.7;
+  const sc = avgHype + (acc - 0.6) * 30;
+  return sc >= 62 ? 'S' : sc >= 46 ? 'A' : sc >= 30 ? 'B' : 'C';
+}
+
+// ===== 일일 미션 =====
+const MISSION_POOL: { key: MissionKey; icon: string; text: (n: number) => string; goals: number[]; reward: number; minCh?: number }[] = [
+  { key: 'combo', icon: '🔥', text: (n) => `콤보 ${n}`, goals: [3, 5, 8], reward: 2 },
+  { key: 'score', icon: '⭐', text: (n) => `리액션 ${n}점`, goals: [80, 150, 250], reward: 2 },
+  { key: 'perfect', icon: '✨', text: (n) => `PERFECT ${n}회`, goals: [1, 2], reward: 2 },
+  { key: 'grade', icon: '🏆', text: () => 'A등급 방송', goals: [1], reward: 3 },
+  { key: 'thanks', icon: '💖', text: (n) => `후원 감사 ${n}`, goals: [1, 2], reward: 2 },
+  { key: 'block', icon: '🚫', text: (n) => `악플 차단 ${n}`, goals: [1, 2], reward: 2, minCh: 2 },
+  { key: 'stream', icon: '📺', text: () => '방송 완주', goals: [1], reward: 1 },
+  { key: 'evening', icon: '🌙', text: () => '저녁 활동', goals: [1], reward: 1 },
+];
+export const MISSION_ICON: Record<MissionKey, string> = Object.fromEntries(MISSION_POOL.map((m) => [m.key, m.icon])) as Record<MissionKey, string>;
+export function rollMissions(s: GameState) {
+  if (!s.missionLog) s.missionLog = [];
+  const pool = MISSION_POOL.filter((m) => (m.minCh ?? 1) <= s.chapter && !(m.key === 'thanks' && s.day <= 2));
+  const chosen = [pool.find((m) => m.key === 'stream')!];
+  let guard = 0;
+  while (chosen.length < 3 && guard++ < 50) {
+    const m = pick(s, pool);
+    if (!chosen.includes(m)) chosen.push(m);
+  }
+  const tier = Math.min(2, Math.floor((s.chapter - 1) / 2));
+  s.missions = chosen.map((m) => {
+    const goal = m.goals[Math.min(tier, m.goals.length - 1)];
+    return { key: m.key, text: m.text(goal), goal, prog: 0, reward: m.reward + tier, done: false };
+  });
+}
+export function bumpMission(s: GameState, key: MissionKey, n: number, absolute = false) {
+  for (const m of s.missions ?? []) {
+    if (m.key !== key || m.done) continue;
+    m.prog = absolute ? Math.max(m.prog, n) : m.prog + n;
+    if (m.prog >= m.goal) {
+      m.prog = m.goal;
+      m.done = true;
+      s.p += m.reward;
+      s.missionLog.push(`${MISSION_ICON[m.key]} ${m.text} 완료 +${m.reward}P`);
+      if (s.missions.every((x) => x.done)) {
+        s.p += 3;
+        s.mental = clamp(s.mental + 3);
+        s.missionLog.push('🎉 오늘 미션 올클리어 +3P');
+      }
+    }
+  }
+}
+// ===== 방송력 =====
+export function broadcastPower(s: GameState) {
+  const sk = s.skills.talk.lv + s.skills.game.lv + s.skills.song.lv;
+  const fans = Object.values(s.fans).filter((f) => f.visits.length >= 3).length;
+  return Math.round(
+    100 + sk * 120 + s.items.length * 90 + Math.sqrt(s.followers) * 14 + fans * 25 + s.clips.length * 12 + s.tags.length * 30 +
+      (s.flags.includes('model2') ? 300 : 0) + s.staff.length * 200,
+  );
+}
+// ===== 수집 등급 =====
+export function fanRarity(visits: number, rel: number): 'N' | 'R' | 'SR' | 'SSR' {
+  if (rel >= 4 || visits >= 20) return 'SSR';
+  if (rel >= 2 || visits >= 8) return 'SR';
+  if (visits >= 3) return 'R';
+  return 'N';
+}

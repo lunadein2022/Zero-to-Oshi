@@ -4,6 +4,7 @@ import {
 } from './data';
 import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
 import { chance, pick, rand, randInt } from './store';
+import { bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
 import type {
   BadEndId, CardOption, ChatLine, EventCard, Expr, GameState, LiveState, LiveViewer, LogEntry, Meta, Notice,
   Outfit, Skill, Snapshot, StatDelta, Topic,
@@ -17,11 +18,16 @@ const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 // 생성
 // =====================================================================
 export function newGame(opts: { name: string; outfit: Outfit; favorite: Skill; reason: string }): GameState {
+  const g = newGame0(opts);
+  rollMissions(g);
+  return g;
+}
+function newGame0(opts: { name: string; outfit: Outfit; favorite: Skill; reason: string }): GameState {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
   const skills = { talk: { lv: 0, exp: 0 }, game: { lv: 0, exp: 0 }, song: { lv: 0, exp: 0 } };
   skills[opts.favorite] = { lv: 1, exp: 2 };
   return {
-    version: 1, seed, rng: seed,
+    version: 2, seed, rng: seed,
     name: opts.name, reason: opts.reason, favorite: opts.favorite,
     outfit: opts.outfit, outfitsOwned: [opts.outfit],
     day: 1, phase: 'studio', chapter: 1,
@@ -34,10 +40,12 @@ export function newGame(opts: { name: string; outfit: Outfit; favorite: Skill; r
     noticeQueue: [
       {
         id: 'intro', title: `${opts.name}, 데뷔하는 밤`, art: 'bg_room0',
-        body: `낮에는 편의점 알바생, 밤에는 버추얼 스트리머.\n"${opts.reason}"\n\n시청자는 0명. 그래도 오늘, 처음으로 방송을 켠다.\n\n— 체력·멘탈·현생을 지키면서 방송을 키워 "최애"가 되자. 어느 하나라도 무너지면 배드엔딩. 그래도 걱정 마, 분기점으로 돌아갈 수 있어.`,
+        body: `시청자 0명에서 최애까지!
+체력·멘탈·현생 중 하나라도 0이 되면 배드엔딩.`,
       },
     ],
     ending: null, finaleDone: false, milestones: [], lastAux: [],
+    missions: [], missionLog: [], challengeNext: false,
   };
 }
 
@@ -119,6 +127,7 @@ export function optionLocked(s: GameState, o: CardOption): string | null {
 // =====================================================================
 export function startDay(s: GameState) {
   s.phase = 'day';
+  rollMissions(s);
   s.dayAction = null;
   s.eveningAction = null;
   // 현생 이벤트
@@ -291,12 +300,12 @@ const MIDLINES: Record<Topic, string[]> = {
   game: ['어? 어?? 잠깐만요!', '여기 길이 맞나…?', '오 방금 좀 잘했다. 인정?'],
   song: ['(흥얼흥얼) 다음 곡 뭐 할까요?', '방금 고음 살짝 삑사리 났죠… 못 들은 걸로!', '이 노래 진짜 좋아하는 노래예요.'],
 };
-const FAN_LINES: Record<Topic, string[]> = {
+export const FAN_LINES: Record<Topic, string[]> = {
   talk: ['ㅋㅋㅋㅋ', '그거 완전 공감', '오늘 텐션 좋다', '헐 진짜요?', '저도 그런 적 있어요'],
   game: ['오른쪽!!', 'ㅋㅋㅋ 아깝다', '이 게임 저도 해봤어요', '침착해요 침착', '오 나이스'],
   song: ['목소리 좋다…', '👏👏👏', '이 노래 좋아해요', '다음 곡 신청해도 돼요?', '힐링된다'],
 };
-const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
+export const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
 
 export function startLive(s: GameState, topic: Topic) {
   const no = streamCount(s) + 1;
@@ -397,8 +406,8 @@ export function startLive(s: GameState, topic: Topic) {
       chats.push({ t: seg * 15 + 1 + rand(s) * 13, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: tagLine ?? pick(s, [...CROWD_LINES, ...FAN_LINES[topic]]) });
     }
   }
+  decorateChats(s, chats, viewers, crowdCurve, crowdNewRatio, no, topic);
   chats.sort((a, b) => a.t - b.t);
-
   // 자막
   const total0 = presentAt(1).length + crowdCurve[0];
   subs.push({ t: 1, text: total0 === 0 && no <= 3 ? '…아무도 없지만, 시작할게요! 안녕하세요, ' + s.name + '입니다.' : pick(s, OPENERS[topic]) });
@@ -418,7 +427,10 @@ export function startLive(s: GameState, topic: Topic) {
     day: s.day, topic, t: 0, viewers, crowdCurve, crowdNewRatio, chats, shownChats: 0, subtitles: subs,
     fixedCardId: fixed, auxCardId: aux, pendingCard: null, resolved: [], quality: q, expr: 'neutral', raid,
     segmentDone: 0, finished: false, tips: 0, tipsWon: 0, clipBoost: s.pendingClipBoost, snsBoost: s.pendingSnsBoost,
+    hype: 30, hypeSum: 0, combo: 0, maxCombo: 0, hits: 0, misses: 0, skillAt: 4, auto: false, challenge: !!s.challengeNext,
+    score: 0, blocks: 0, thanks: 0, perfects: 0, peakSeen: 0, fx: [],
   };
+  s.challengeNext = false;
   if (s.breather > 0) s.breather--;
   s.phase = 'live';
 }
@@ -443,7 +455,8 @@ export function ccvAt(live: LiveState, t: number) {
   const named = live.viewers.filter((v) => v.enter <= t && v.exit > t).length;
   const i = Math.min(4, Math.floor(t / 15));
   const f = (t - i * 15) / 15;
-  const crowd = Math.round(live.crowdCurve[i] + (live.crowdCurve[i + 1] - live.crowdCurve[i]) * f);
+  const mul = 0.85 + (live.hype ?? 50) * 0.003;
+  const crowd = Math.round((live.crowdCurve[i] + (live.crowdCurve[i + 1] - live.crowdCurve[i]) * f) * mul);
   return named + crowd;
 }
 
@@ -462,6 +475,7 @@ export function advanceLive(s: GameState, dt: number) {
     L.pendingCard = 'aux';
   }
   L.t = next;
+  tickRealtime(s, L, next - prev);
   while (L.shownChats < L.chats.length && L.chats[L.shownChats].t <= L.t) L.shownChats++;
   L.segmentDone = Math.floor(L.t / 15);
   if (L.t >= LIVE_LEN && !L.pendingCard) L.finished = true;
@@ -490,9 +504,7 @@ export function resolveCard(s: GameState, idx: number) {
   if (id === 'c3_collab') s.milestones.push('collab');
   if (id === 'c4_newmodel') {
     s.milestones.push('newmodel');
-    const other: Outfit = s.outfit === 'gothic' ? 'tech' : 'gothic';
-    if (!s.outfitsOwned.includes(other)) s.outfitsOwned.push(other);
-    s.outfit = other;
+    if (!s.flags.includes('model2')) s.flags.push('model2');
   }
   if (id === 'c4_staff' && o.flag === 'staff_editor') { s.milestones.push('staff'); s.staff.push('editor'); }
   if (id === 'c5_rehearsal') s.milestones.push('rehearsal');
@@ -562,7 +574,11 @@ export function finishLive(s: GameState): LogEntry | null {
   const unique = namedUnique + crowdUnique;
   const namedRevisit = L.viewers.filter((v) => v.returning).length;
   const revisit = namedRevisit + (crowdUnique - crowdNew);
-  const qFinal = L.quality;
+  peak = Math.max(peak, L.peakSeen ?? 0);
+  const avgHype = (L.hypeSum ?? 0) / LIVE_LEN;
+  const qFinal = L.quality * (L.hype === undefined ? 1 : 0.8 + (avgHype / 100) * 0.45);
+  const grade = gradeOf(avgHype, L.hits ?? 0, L.misses ?? 0);
+  const chOk = grade === 'S' || grade === 'A';
   // 팔로워 증가
   let newF = 0;
   for (const v of L.viewers) {
@@ -580,11 +596,14 @@ export function finishLive(s: GameState): LogEntry | null {
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
   if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
+  if (L.challenge) newF = chOk ? Math.round(newF * 1.5) + 2 : Math.round(newF * 0.8);
   s.followers = Math.max(0, s.followers + newF);
   // 재화
   const tipsP = 3 + Math.floor(peak * 0.06 * qFinal);
   const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal) : 0;
-  s.p += tipsP;
+  const bonusP = (L.thanks ?? 0) + (L.challenge && chOk ? 6 : 0);
+  s.p += tipsP + bonusP;
+  if (L.challenge && !chOk) s.mental = clamp(s.mental - 8);
   s.money += won;
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
@@ -603,13 +622,19 @@ export function finishLive(s: GameState): LogEntry | null {
     day: s.day, chapter: s.chapter, topic: L.topic, peak, unique, revisit, newFollowers: newF,
     scene: main?.memory ?? (peak === 0 ? '아무도 없는 방에서 끝까지 방송했다' : '평범하게, 그래도 끝까지 방송했다'),
     sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
-    tags: [...s.tags], raid: L.raid, p: tipsP, won,
+    tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, grade, maxCombo: L.maxCombo ?? 0,
   };
+  const GR = ['C', 'B', 'A', 'S'];
+  if (!s.bestGrade || GR.indexOf(grade) > GR.indexOf(s.bestGrade)) s.bestGrade = grade;
+  bumpMission(s, 'stream', 1);
+  bumpMission(s, 'combo', L.maxCombo ?? 0, true);
+  bumpMission(s, 'score', L.score ?? 0, true);
+  if (chOk) bumpMission(s, 'grade', 1);
   s.logs.push(entry);
   if (s.chapter === 1 && no >= 7 && !s.milestones.includes('week1')) s.milestones.push('week1');
   // 편집자가 있으면 자동 클립
   if (s.staff.includes('editor') && main) {
-    s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title: `[편집자 컷] ${main.title}`, scene: main.memory, expr: main.expr ?? 'neutral', outfit: s.outfit, views: Math.round(s.followers * (0.3 + rand(s))) });
+    s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title: `[편집자 컷] ${main.title}`, scene: main.memory, expr: main.expr ?? 'neutral', outfit: s.outfit, grade, views: Math.round(s.followers * (0.3 + rand(s))) });
     s.pendingClipBoost = 2 + s.followers * 0.015;
   }
   s.phase = 'recap';
@@ -656,7 +681,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
     const sc = scenes[arg.sceneIdx ?? 0] ?? scenes[0];
     if (sc) {
       const title = arg.clipTitle?.trim() || `${s.name}의 ${sc.title.replace(/^\d일차 · /, '')}`;
-      s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title, scene: sc.memory, expr: sc.expr ?? 'neutral', outfit: s.outfit, views: Math.round(5 + s.followers * (0.2 + rand(s) * 0.8)) });
+      s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title, scene: sc.memory, expr: sc.expr ?? 'neutral', outfit: s.outfit, grade: s.logs[s.logs.length - 1]?.grade, views: Math.round(5 + s.followers * (0.2 + rand(s) * 0.8)) });
       s.pendingClipBoost = 2 + s.followers * 0.02;
       msg = `클립 "${title}" 게시! 다음 방송에 새 얼굴이 올지도.`;
     } else msg = '오늘은 자를 만한 장면이 없었다. 대신 예전 영상을 정리했다.';
@@ -676,6 +701,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   }
   if (id === 'allnight') s.flags.push('allnight');
   s.eveningAction = id;
+  bumpMission(s, 'evening', 1);
   s.phase = 'night';
   return msg;
 }

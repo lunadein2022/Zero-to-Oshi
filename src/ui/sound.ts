@@ -1,0 +1,125 @@
+// WebAudio 효과음 + BGM 관리 (파일 없이 합성)
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let enabled = true;
+let bgmEl: HTMLAudioElement | null = null;
+let bgmName = '';
+let unlocked = false;
+
+function ac() {
+  if (!ctx) {
+    const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!C) return null;
+    ctx = new C();
+    master = ctx.createGain();
+    master.gain.value = 0.5;
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+export function setSoundEnabled(v: boolean) {
+  enabled = v;
+  if (!v) bgmEl?.pause();
+  else if (bgmEl && unlocked) bgmEl.play().catch(() => {});
+}
+export function unlockAudio() {
+  if (unlocked) return;
+  unlocked = true;
+  ac();
+  if (enabled && bgmEl) bgmEl.play().catch(() => {});
+}
+
+function tone(freq: number, dur: number, opts: { type?: OscillatorType; vol?: number; at?: number; slide?: number; attack?: number } = {}) {
+  if (!enabled) return;
+  const c = ac();
+  if (!c || !master) return;
+  const t0 = c.currentTime + (opts.at ?? 0);
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = opts.type ?? 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (opts.slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * opts.slide), t0 + dur);
+  const v = opts.vol ?? 0.25;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + (opts.attack ?? 0.008));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(master);
+  o.start(t0);
+  o.stop(t0 + dur + 0.02);
+}
+function noise(dur: number, vol = 0.15, at = 0, hp = 2000) {
+  if (!enabled) return;
+  const c = ac();
+  if (!c || !master) return;
+  const n = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = hp;
+  const g = c.createGain();
+  g.gain.value = vol;
+  src.connect(f).connect(g).connect(master);
+  src.start(c.currentTime + at);
+}
+
+const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+export const sfx = {
+  tap: () => tone(880, 0.06, { type: 'triangle', vol: 0.12 }),
+  chat: () => tone(1320, 0.05, { type: 'sine', vol: 0.06 }),
+  hit: (combo: number) => {
+    const base = 72 + Math.min(combo, 12);
+    tone(NOTE(base), 0.09, { type: 'square', vol: 0.09 });
+    tone(NOTE(base + 7), 0.12, { type: 'triangle', vol: 0.12, at: 0.05 });
+  },
+  miss: () => tone(220, 0.18, { type: 'sawtooth', vol: 0.08, slide: 0.6 }),
+  block: () => { noise(0.12, 0.12, 0, 800); tone(160, 0.15, { type: 'square', vol: 0.08, slide: 0.5 }); },
+  follow: () => [76, 79, 84].forEach((n, i) => tone(NOTE(n), 0.18, { type: 'triangle', vol: 0.14, at: i * 0.07 })),
+  tip: () => { [84, 88, 91, 96].forEach((n, i) => tone(NOTE(n), 0.2, { type: 'sine', vol: 0.14, at: i * 0.05 })); noise(0.25, 0.04, 0.05, 6000); },
+  combo: (n: number) => { tone(NOTE(84 + Math.min(n, 12)), 0.2, { type: 'square', vol: 0.08 }); tone(NOTE(91 + Math.min(n, 12)), 0.25, { type: 'triangle', vol: 0.1, at: 0.06 }); },
+  perfect: () => { [72, 76, 79, 84, 88].forEach((n, i) => tone(NOTE(n), 0.22, { type: 'triangle', vol: 0.13, at: i * 0.04 })); noise(0.4, 0.05, 0.1, 5000); },
+  good: () => [72, 79].forEach((n, i) => tone(NOTE(n), 0.16, { type: 'triangle', vol: 0.12, at: i * 0.06 })),
+  card: () => { tone(NOTE(67), 0.12, { type: 'triangle', vol: 0.12 }); tone(NOTE(74), 0.2, { type: 'triangle', vol: 0.12, at: 0.08 }); },
+  raid: () => { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(NOTE(n), 0.16, { type: 'square', vol: 0.07, at: i * 0.05 })); noise(0.6, 0.06, 0.2, 3000); },
+  levelup: () => [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => tone(NOTE(n), 0.18, { type: 'triangle', vol: 0.13, at: i * 0.08 })),
+  grade: (g: string) => {
+    const seq = g === 'S' ? [72, 76, 79, 84, 88, 91] : g === 'A' ? [72, 76, 79, 84] : g === 'B' ? [72, 76, 79] : [67, 64];
+    seq.forEach((n, i) => tone(NOTE(n), 0.22, { type: 'triangle', vol: 0.14, at: i * 0.09 }));
+    if (g === 'S') noise(0.6, 0.06, 0.4, 5000);
+  },
+  coin: () => { tone(NOTE(88), 0.06, { type: 'square', vol: 0.07 }); tone(NOTE(95), 0.18, { type: 'square', vol: 0.07, at: 0.06 }); },
+  mission: () => [79, 84, 88].forEach((n, i) => tone(NOTE(n), 0.14, { type: 'sine', vol: 0.15, at: i * 0.06 })),
+  live: () => { tone(NOTE(60), 0.12, { type: 'square', vol: 0.08 }); tone(NOTE(72), 0.3, { type: 'square', vol: 0.08, at: 0.1 }); },
+  // 말할 때 나오는 짧은 목소리 블립 (캐릭터별 음높이)
+  blip: (pitch: number) => tone(pitch * (0.9 + Math.random() * 0.25), 0.05, { type: 'square', vol: 0.035, attack: 0.004 }),
+};
+
+// ===== BGM =====
+export function playBgm(name: 'room' | 'live' | 'finale' | '') {
+  if (name === bgmName) return;
+  bgmName = name;
+  const prev = bgmEl;
+  if (prev) fade(prev, 0, 400, () => prev.pause());
+  if (!name) { bgmEl = null; return; }
+  const el = new Audio(`${import.meta.env.BASE_URL}audio/bgm_${name}.mp3`);
+  el.loop = true;
+  el.volume = 0;
+  bgmEl = el;
+  if (enabled && unlocked) el.play().catch(() => {});
+  fade(el, name === 'live' ? 0.32 : 0.38, 700);
+}
+function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
+  const from = el.volume;
+  const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step);
+    else done?.();
+  };
+  requestAnimationFrame(step);
+}

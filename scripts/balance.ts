@@ -10,7 +10,7 @@ import type { GameState, Skill } from '../src/game/types';
 
 function run(seed: number, fav: Skill, careless = false) {
   const meta = structuredClone(DEFAULT_META);
-  const s: GameState = newGame({ name: '덤덤', outfit: 'gothic', favorite: fav, reason: 'x' });
+  const s: GameState = newGame({ name: '덤덤', outfit: 'luna', favorite: fav, reason: 'x' });
   s.rng = seed;
   const chDay: Record<number, number> = {};
   let i = 0;
@@ -31,7 +31,7 @@ function run(seed: number, fav: Skill, careless = false) {
       if (s.milestones.includes('finale_ready')) { chDay[6] = s.day; break; }
       if (s.stamina < 25 && !careless) skipStream(s);
       else {
-        startLive(s, s.day === 1 ? 'talk' : fav);
+        startLive(s, s.day === 1 ? 'talk' : fav); if (s.live) s.live.auto = true;
         let g = 0;
         while (s.live && !s.live.finished && g++ < 1000) {
           advanceLive(s, 1);

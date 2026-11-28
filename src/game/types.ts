@@ -1,7 +1,8 @@
 // ===== 기본 열거 =====
 export type Topic = 'talk' | 'game' | 'song';
 export type Skill = 'talk' | 'game' | 'song';
-export type Outfit = 'gothic' | 'tech';
+export type Outfit = 'luna' | 'momo' | 'mint';
+export type Mood = 'lol' | 'love' | 'wow' | 'ask' | 'troll';
 export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart';
 export type Phase =
   | 'day' // 낮(현생)
@@ -94,6 +95,10 @@ export interface ChatLine {
   text: string;
   sys?: boolean;
   fanId?: string;
+  mood?: Mood; // 리액션 가능한 채팅
+  kind?: 'enter' | 'follow' | 'tip' | 'raid';
+  tip?: number; // 후원 ₩
+  reacted?: 1 | -1; // 1 성공 · -1 놓침
 }
 
 export interface LiveState {
@@ -119,6 +124,22 @@ export interface LiveState {
   tipsWon: number; // 후원 ₩
   clipBoost: number;
   snsBoost: number;
+  // v2 실시간
+  hype: number; // 0~100
+  hypeSum: number; // 시간 적분
+  combo: number;
+  maxCombo: number;
+  hits: number;
+  misses: number;
+  skillAt: number; // 필살기 다음 사용 가능 시각
+  auto: boolean;
+  challenge: boolean;
+  score: number;
+  blocks: number;
+  thanks: number;
+  perfects: number;
+  peakSeen: number;
+  fx: { id: number; t: number; text: string; good: boolean; kind?: string }[];
 }
 
 // ===== 기록 =====
@@ -139,6 +160,8 @@ export interface LogEntry {
   raid?: boolean;
   p: number;
   won: number;
+  grade?: 'S' | 'A' | 'B' | 'C';
+  maxCombo?: number;
 }
 
 export interface Clip {
@@ -149,6 +172,7 @@ export interface Clip {
   expr: Expr;
   outfit: Outfit;
   views: number;
+  grade?: string;
 }
 
 export interface Promise {
@@ -230,6 +254,19 @@ export interface GameState {
   finaleDone: boolean;
   milestones: string[];
   lastAux: string[];
+  missions: Mission[];
+  missionLog: string[]; // 완료 알림 대기
+  challengeNext: boolean;
+  bestGrade?: string;
+}
+export type MissionKey = 'combo' | 'block' | 'thanks' | 'perfect' | 'grade' | 'stream' | 'evening' | 'score';
+export interface Mission {
+  key: MissionKey;
+  text: string;
+  goal: number;
+  prog: number;
+  reward: number;
+  done: boolean;
 }
 
 export interface Meta {

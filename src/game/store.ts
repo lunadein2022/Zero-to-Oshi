@@ -23,13 +23,14 @@ const K_META = 'zto.meta.v1';
 const K_SNAP = 'zto.snaps.v1';
 const K_BACKUP = 'zto.save.backup';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function loadGame(): GameState | null {
   try {
     const raw = localStorage.getItem(K_SAVE);
     if (!raw) return null;
     const s = JSON.parse(raw) as GameState;
+    if (s.version === 1) migrate1(s);
     if (s.version !== SAVE_VERSION) {
       localStorage.setItem(K_BACKUP, raw); // 예전 버전은 복사본 보존
       return null;
@@ -40,6 +41,19 @@ export function loadGame(): GameState | null {
   }
 }
 
+function migrate1(s: GameState) {
+  const m = (o: string) => (o === 'tech' ? 'mint' : o === 'gothic' ? 'luna' : o) as GameState['outfit'];
+  s.outfit = m(s.outfit);
+  s.outfitsOwned = [s.outfit];
+  s.logs.forEach((l) => (l.outfit = m(l.outfit)));
+  s.clips.forEach((c) => (c.outfit = m(c.outfit)));
+  s.missions = [];
+  s.missionLog = [];
+  s.challengeNext = false;
+  s.live = null;
+  if (s.phase === 'live') s.phase = 'studio';
+  s.version = 2;
+}
 export function saveGame(s: GameState | null) {
   try {
     if (!s) localStorage.removeItem(K_SAVE);
