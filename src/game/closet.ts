@@ -19,7 +19,7 @@ export const COS: CosDef[] = [
   { id: 'hair2', slot: 'hair', name: '민트 소다', r: 'SR', icon: '🍬', desc: 'EXP 획득량 증가.', kind: 'xp', val: 8, hue: 150 },
   { id: 'hair3', slot: 'hair', name: '노을 골드', r: 'SSR', icon: '🌇', desc: '팔로워 증가량 대폭 상승.', kind: 'follow', val: 14, hue: 40 },
   { id: 'fit0', slot: 'outfit', name: '방구석 후드', r: 'N', icon: '🧥', desc: '편해서 멘탈이 안정돼요.', kind: 'mental', val: 2 },
-  { id: 'fit1', slot: 'outfit', name: '리본 원피스', r: 'R', icon: '🎀', desc: '하트가 더 모여요.', kind: 'hearts', val: 5, glow: '#FF6FA8' },
+  { id: 'fit1', slot: 'outfit', name: '리본 원피스', r: 'R', icon: '🎀', desc: '하트가 더 모여요.', kind: 'hearts', val: 5, glow: '#4f86ff' },
   { id: 'fit2', slot: 'outfit', name: '사이버 재킷', r: 'SR', icon: '🤖', desc: '텐션 상승.', kind: 'hype', val: 8, glow: '#2BB5C9' },
   { id: 'fit3', slot: 'outfit', name: '여왕의 드레스', r: 'SSR', icon: '👑', desc: 'EXP와 후원이 폭발!', kind: 'money', val: 15, glow: '#FFD166' },
 ];

@@ -26,3 +26,21 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+// ?debug=1 : 하단 흰 띠 진단용 오버레이 (실기기에서 높이 값을 확인)
+if (new URLSearchParams(location.search).has('debug')) {
+  const el = document.createElement('div');
+  el.className = 'dbg';
+  document.body.appendChild(el);
+  const upd = () => {
+    const app = document.querySelector('.app')?.getBoundingClientRect();
+    const tab = document.querySelector('.tabbar')?.getBoundingClientRect();
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(probe);
+    const sab = probe.getBoundingClientRect().height;
+    probe.remove();
+    const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
+    el.textContent = `inner ${innerWidth}x${innerHeight}\nscreen ${screen.width}x${screen.height}\nvisualVP ${Math.round(visualViewport?.height ?? 0)}\nsafeB ${sab}\napp bottom ${Math.round(app?.bottom ?? 0)}\ntab bottom ${Math.round(tab?.bottom ?? 0)}\nstandalone ${standalone}`;
+  };
+  upd(); setInterval(upd, 800);
+}

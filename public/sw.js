@@ -1,6 +1,6 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v3.1';
+const VERSION = 'zto-v3.2';
 const CORE = [
   './',
   './index.html',
