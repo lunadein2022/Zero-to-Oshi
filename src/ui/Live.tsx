@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
+import { CHALLENGE } from '../data/rules';
 import { COS_BY_ID } from '../data/cosmetics';
 import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
@@ -409,7 +410,7 @@ function LiveEnd({ g, onFinish, reduce }: { g: GameState; onFinish: () => void; 
         <span>🎯 {L.hits}/{L.hits + L.misses}</span>
         {L.perfects > 0 && <span>✨ ×{L.perfects}</span>}
       </div>
-      {L.challenge && <div className={'challenge-res' + (chOk ? ' ok' : ' ng')}>{chOk ? '🔥 도전 성공! 보상 ×1.5' : '💧 도전 실패… 💜−8'}</div>}
+      {L.challenge && <div className={'challenge-res' + (chOk ? ' ok' : ' ng')}>{chOk ? `🔥 도전 성공! 팔로워 ×${CHALLENGE.winFollowMul}` : `💧 도전 실패… 💜−${CHALLENGE.loseMental}`}</div>}
       <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onFinish(); }}>방종 👋</button>
     </div>
   );

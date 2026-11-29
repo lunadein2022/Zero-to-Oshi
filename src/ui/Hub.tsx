@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, chapterGoal, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
+import { availableDayActions, baseQuality, chapterGoal, weeklyCost, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
 import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
@@ -270,7 +270,7 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: { ski
 }
 function NightPanel({ g, msg, onSleep }: { g: GameState; msg: string | null; onSleep: () => void }) {
   const warns: string[] = [];
-  if (g.day % 7 === 0) warns.push(`💸 월세 ${won(150000)}`);
+  if (g.day % 7 === 0) warns.push(`💸 월세 ${won(weeklyCost(g))}`);
   if (g.stamina < 25) warns.push('⚡ 체력 위험');
   if (g.mental < 25) warns.push('💜 멘탈 위험');
   if (g.life < 25) warns.push('🏠 현생 위험');

@@ -70,4 +70,3 @@ export const ROOM_ART: Record<string, string> = {
   stage: 'bg_stage',
 };
 
-export const WEEKLY_COST = 150000;

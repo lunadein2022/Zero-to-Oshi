@@ -2,6 +2,7 @@
 import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_MAX } from '../data/crew';
 import { CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, FAN_CARD_RATES, LV_NEED, PULL_STAR, RARITY_BASE } from '../data/fans';
 import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_MAX } from '../data/gear';
+import { IDLE_CAP_HOURS } from '../data/rules';
 import { persona } from './persona';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
@@ -490,7 +491,7 @@ export function tapChar(s: GameState) {
   track(s, 'tap', 1);
   return { gain, chest };
 }
-export const IDLE_CAP_MS = 8 * 3600 * 1000;
+export const IDLE_CAP_MS = IDLE_CAP_HOURS * 3600 * 1000;
 export function idleRate(s: GameState) {
   // 분당 하트
   return (1 + Math.sqrt(s.followers) / 6) * (1 + clv(s, 'manager') * CREW_FX.managerIdle);

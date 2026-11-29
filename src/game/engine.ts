@@ -1,7 +1,8 @@
 import { CARDS } from './cards';
 import {
-  BAD_ENDINGS, CHAPTERS, TOPIC_LABEL, TOPIC_SKILL, WEEKLY_COST,
+  BAD_ENDINGS, CHAPTERS, TOPIC_LABEL, TOPIC_SKILL,
 } from './data';
+import { CHALLENGE, WEEKLY_COST } from '../data/rules';
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
 import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
@@ -617,7 +618,7 @@ export function finishLive(s: GameState): LogEntry | null {
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
   if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + clv(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
   if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
-  if (L.challenge) newF = chOk ? Math.round(newF * 1.5) + 2 : Math.round(newF * 0.8);
+  if (L.challenge) newF = chOk ? Math.round(newF * CHALLENGE.winFollowMul) + CHALLENGE.winFollowAdd : Math.round(newF * CHALLENGE.loseFollowMul);
   s.followers = Math.max(0, s.followers + newF);
   // 재화
   // 채팅에 뜬 후원은 금액 그대로 들어오고, 그 외 수익(구독·광고)은 시청 규모로 계산한다
@@ -625,9 +626,9 @@ export function finishLive(s: GameState): LogEntry | null {
   s.donated = (s.donated ?? 0) + tipsWon;
   const tipsP = 8 + s.chapter * 2 + Math.floor(peak * 0.14 * qFinal);
   const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0);
-  const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? 10 : 0) + (miniBonus(L));
+  const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
   s.p += tipsP + bonusP;
-  if (L.challenge && !chOk) s.mental = clamp(s.mental - 8);
+  if (L.challenge && !chOk) s.mental = clamp(s.mental - CHALLENGE.loseMental);
   s.money += won;
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
@@ -742,6 +743,11 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   return msg;
 }
 
+// 이번 주 생활비 (페르소나 · 다이어리 · 매니저 반영, 천 원 단위)
+export function weeklyCost(s: GameState) {
+  return Math.round((WEEKLY_COST * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
+}
+
 // =====================================================================
 // 하루 마무리 · 배드엔딩 판정 · 분기점
 // =====================================================================
@@ -761,7 +767,7 @@ export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp:
   s.controversy = clamp(s.controversy - 3);
   if (s.forcedRest) s.forcedRest = false;
   // 주간 생활비
-  const weekly = Math.round((WEEKLY_COST * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
+  const weekly = weeklyCost(s);
   if (s.day % 7 === 0) {
     s.money -= weekly;
     if (s.money < 0) {
@@ -791,7 +797,7 @@ export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp:
   // 4장 신의상 안내
   if (s.chapter === 4 && !s.items.includes('model2') && !s.flags.includes('model_hint')) {
     s.flags.push('model_hint');
-    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 강화 탭에서 신의상 의뢰(60P)를 맡기자!' });
+    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 강화 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
   }
   s.day++;
   // 분기점 저장: 장 시작, 매주 시작
