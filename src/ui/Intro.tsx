@@ -12,7 +12,7 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
   save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean;
 }) {
   return (
-    <main className="screen record-cover" style={{ ['--cover-image' as string]: `url(${asset('broadcast_cover')})` }}>
+    <main className="screen record-cover" style={{ ['--cover-image' as string]: `url(${new URL(asset('broadcast_cover'), document.baseURI).href})` }}>
       <header className="cover-type">
         <h1 aria-label="Zero to Oshi">Zero <i>to</i><br />Oshi<span>.</span></h1>
         <p>하꼬에서 최애까지</p>
