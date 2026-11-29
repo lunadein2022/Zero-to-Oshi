@@ -3,9 +3,11 @@ import {
   checkBadNow, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, resolveNoticeChoice, rewindTo,
   skipStream, startLive,
 } from '../game/engine';
-import { CHARACTERS } from '../game/chars';
+import { CHARACTERS } from '../data/characters';
+import { COS_BY_ID } from '../data/cosmetics';
+import { GEAR } from '../data/gear';
 import { CHAPTERS } from '../game/data';
-import { canPull, canUpgrade, checkLogin, collectIdle, GEAR, pull, type PullResult } from '../game/progress';
+import { canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, loadSnaps, saveGame, saveMeta, saveSnaps, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward, Snapshot } from '../game/types';
 import { AVATAR_FRAMES, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
@@ -13,7 +15,7 @@ import { Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacte
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
 import { CafePage, DrawerPage, WardrobePage } from './Extra';
-import { COS_BY_ID, avatarStyle, lookMap } from '../game/closet';
+import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
   BadEnding, ChannelScreen, CollectionScreen, CutIn, EndingList, FandomModal, Finale, ReportModal, SettingsScreen, SnapList, TrueEnding,

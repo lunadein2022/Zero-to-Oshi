@@ -1,7 +1,9 @@
 // v3 · 성장 루프: 레벨 · 재화 · 장비 · 팬카드 가챠 · 동료 · 미션 · 출석 · 주사위 · 탭
-import { FAN_BY_ID } from './data';
+import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_MAX } from '../data/crew';
+import { CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, FAN_CARD_RATES, LV_NEED, PULL_STAR, RARITY_BASE } from '../data/fans';
+import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_MAX } from '../data/gear';
 import { persona } from './persona';
-import type { GameState, MissionKey, Reward } from './types';
+import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -86,38 +88,12 @@ export function rewardText(r: Reward) {
 // =====================================================================
 // 장비 (방송 · 현생)
 // =====================================================================
-export interface GearDef {
-  id: string;
-  name: string;
-  kind: 'live' | 'life';
-  icon: string; // 에셋 이름
-  eff: string; // 효과 한 줄 (레벨당)
-  ch: number; // 해금 장
-  item?: string; // 구 아이템 호환 (Lv1 이상이면 보유)
-  base: number; // P 기본 비용
-}
-export const GEAR: GearDef[] = [
-  { id: 'mic', name: '마이크', kind: 'live', icon: 'eq_mic', eff: '방송 품질', ch: 1, item: 'mic', base: 3 },
-  { id: 'cam', name: '웹캠', kind: 'live', icon: 'eq_cam', eff: '표정 연출 · 품질', ch: 1, item: 'facekey', base: 4 },
-  { id: 'light', name: '조명', kind: 'live', icon: 'eq_light', eff: '노래 방송 품질', ch: 1, item: 'light', base: 4 },
-  { id: 'chair', name: '게이밍 의자', kind: 'live', icon: 'eq_chair', eff: '방송 체력 소모 ↓', ch: 1, base: 4 },
-  { id: 'pc', name: '방송 PC', kind: 'live', icon: 'eq_pc', eff: '유입 · 품질', ch: 2, item: 'overlay', base: 8 },
-  { id: 'pad', name: '게임패드', kind: 'live', icon: 'eq_pad', eff: '게임 방송 품질', ch: 2, item: 'pad', base: 8 },
-  { id: 'audio', name: '오디오 인터페이스', kind: 'live', icon: 'eq_audio', eff: '노래 방송 품질', ch: 3, item: 'interface', base: 12 },
-  { id: 'bed', name: '포근한 침대', kind: 'life', icon: 'eq_bed', eff: '수면 체력 회복 ↑', ch: 1, base: 3 },
-  { id: 'kitchen', name: '전기밥솥', kind: 'life', icon: 'eq_kitchen', eff: '매일 멘탈 회복', ch: 1, base: 3 },
-  { id: 'shoes', name: '운동화', kind: 'life', icon: 'eq_shoes', eff: '현생 감소 ↓', ch: 1, base: 4 },
-  { id: 'alarm', name: '알람시계', kind: 'life', icon: 'eq_alarm', eff: '매일 현생 회복', ch: 2, base: 5 },
-  { id: 'planner', name: '다이어리', kind: 'life', icon: 'eq_planner', eff: '생활비 절약', ch: 2, base: 6 },
-];
-export const GEAR_BY_ID: Record<string, GearDef> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
-export const GEAR_MAX = 10;
 export const glv = (s: GameState, id: string) => s.gear?.[id] ?? 0;
 export function gearCost(s: GameState, id: string) {
   const d = GEAR_BY_ID[id];
   const lv = glv(s, id);
-  const p = Math.ceil(d.base * Math.pow(1.36, lv) * persona(s).shopMul);
-  const hearts = Math.round(40 * Math.pow(lv + 1, 1.7));
+  const p = Math.ceil(d.base * Math.pow(GEAR_COST.pGrowth, lv) * persona(s).shopMul);
+  const hearts = Math.round(GEAR_COST.heartBase * Math.pow(lv + 1, GEAR_COST.heartExp));
   return { p, hearts };
 }
 export function canUpgrade(s: GameState, id: string) {
@@ -139,20 +115,22 @@ export function upgradeGear(s: GameState, id: string) {
   return true;
 }
 export function gearEffectText(id: string, lv: number) {
+  const F = GEAR_FX;
+  const pct = (k: number) => (lv * k * 100).toFixed(1).replace(/\.0$/, '');
   const v: Record<string, string> = {
-    mic: `품질 +${(lv * 0.6).toFixed(1)}%`, cam: `품질 +${(lv * 0.4).toFixed(1)}%`, light: `노래 +${(lv * 0.6).toFixed(1)}%`, chair: `체력 소모 −${lv * 3}%`,
-    pc: `품질 +${(lv * 0.4).toFixed(1)}% · 유입 +${lv}%`, pad: `게임 +${lv}%`, audio: `노래 +${lv}%`,
-    bed: `수면 ⚡+${lv}`, kitchen: `매일 💜+${(lv * 0.4).toFixed(1)}`, shoes: `현생 감소 −${lv * 3}%`, alarm: `매일 🏠+${(lv * 0.3).toFixed(1)}`, planner: `생활비 −${lv * 2}%`,
+    mic: `품질 +${pct(F.micQuality)}%`, cam: `품질 +${pct(F.camQuality)}%`, light: `노래 +${pct(F.lightSong)}%`, chair: `체력 소모 −${pct(F.chairStamina)}%`,
+    pc: `품질 +${pct(F.pcQuality)}% · 유입 +${pct(F.pcFollow)}%`, pad: `게임 +${pct(F.padGame)}%`, audio: `노래 +${pct(F.audioSong)}%`,
+    bed: `수면 ⚡+${lv * F.bedSleep}`, kitchen: `매일 💜+${(lv * F.kitchenMental).toFixed(1)}`, shoes: `현생 감소 −${pct(F.shoesDecay)}%`, alarm: `매일 🏠+${(lv * F.alarmLife).toFixed(1)}`, planner: `생활비 −${pct(F.plannerCost)}%`,
   };
   return v[id] ?? '';
 }
 // 방송 품질 보정 (구 아이템 보정 대체)
 export function gearQuality(s: GameState, topic: string) {
-  let q = glv(s, 'mic') * 0.006 + glv(s, 'cam') * 0.004 + glv(s, 'pc') * 0.004;
-  if (topic === 'song') q += glv(s, 'light') * 0.006 + glv(s, 'audio') * 0.01 + persona(s).songBonus;
-  else q += glv(s, 'light') * 0.002;
-  if (topic === 'game') q += glv(s, 'pad') * 0.01;
-  q += (s.crew?.designer ?? 0) * 0.004;
+  let q = glv(s, 'mic') * GEAR_FX.micQuality + glv(s, 'cam') * GEAR_FX.camQuality + glv(s, 'pc') * GEAR_FX.pcQuality;
+  if (topic === 'song') q += glv(s, 'light') * GEAR_FX.lightSong + glv(s, 'audio') * GEAR_FX.audioSong + persona(s).songBonus;
+  else q += glv(s, 'light') * GEAR_FX.lightOther;
+  if (topic === 'game') q += glv(s, 'pad') * GEAR_FX.padGame;
+  q += clv(s, 'designer') * CREW_FX.designerQuality;
   q += bonus(s, 'quality');
   return q;
 }
@@ -160,28 +138,6 @@ export function gearQuality(s: GameState, topic: string) {
 // =====================================================================
 // 팬카드 가챠 · 응원단
 // =====================================================================
-export type Rarity = 'N' | 'R' | 'SR' | 'SSR';
-export type BonusKind = 'xp' | 'hearts' | 'follow' | 'money' | 'hype' | 'mental' | 'quality';
-export const CARD_DEF: Record<string, { r: Rarity; kind: BonusKind; title: string }> = {
-  dawn: { r: 'N', kind: 'hearts', title: '잠수 응원' },
-  corner: { r: 'N', kind: 'follow', title: '클립 탐험가' },
-  lastbus: { r: 'N', kind: 'xp', title: '시리즈 정주행' },
-  raid2: { r: 'N', kind: 'money', title: '초코 후원' },
-  gyul: { r: 'R', kind: 'xp', title: '첫 번째 시청자' },
-  savecat: { r: 'R', kind: 'hype', title: '선택지 장인' },
-  lowdo: { r: 'R', kind: 'quality', title: '낮은 키 마니아' },
-  night: { r: 'R', kind: 'mental', title: '야근 동지' },
-  raid1: { r: 'SR', kind: 'follow', title: '별똥별 레이더' },
-  clipper: { r: 'SR', kind: 'follow', title: '전설의 컷장인' },
-  piano: { r: 'SR', kind: 'quality', title: '건반 위의 토끼' },
-  raid3: { r: 'SSR', kind: 'hype', title: '리리네 대장 고양이' },
-};
-export const CARD_IDS = Object.keys(CARD_DEF);
-export const RARITY_COLOR: Record<Rarity, string> = { N: '#9AA0B5', R: '#4FA3FF', SR: '#B66BFF', SSR: '#FFB020' };
-const RARITY_BASE: Record<Rarity, number> = { N: 0.03, R: 0.05, SR: 0.08, SSR: 0.12 };
-const LV_NEED = [0, 1, 3, 6, 10]; // 누적 중복 수 → 레벨
-export const CARD_MAX = 5;
-export const BONUS_LABEL: Record<BonusKind, string> = { xp: 'EXP', hearts: '하트', follow: '팔로워', money: '후원', hype: '텐션', mental: '멘탈', quality: '품질' };
 export function cardBonus(id: string, lv: number) {
   const d = CARD_DEF[id];
   return RARITY_BASE[d.r] * (1 + 0.25 * (lv - 1));
@@ -200,17 +156,15 @@ export function bonus(s: GameState, kind: BonusKind) {
   return kind === 'quality' ? b * 0.5 : b;
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
-const RATES: [Rarity, number][] = [['SSR', 0.035], ['SR', 0.135], ['R', 0.33], ['N', 0.5]];
 function rollRarity(min?: Rarity): Rarity {
   const x = Math.random();
   let acc = 0;
-  for (const [r, p] of RATES) {
+  for (const [r, p] of FAN_CARD_RATES) {
     acc += p;
     if (x < acc) return min === 'SR' && (r === 'R' || r === 'N') ? 'SR' : r;
   }
   return min ?? 'N';
 }
-export const PULL_STAR = 150;
 export function canPull(s: GameState, n: 1 | 10) {
   return s.tickets >= n || s.stars >= PULL_STAR * n * (n === 10 ? 0.9 : 1);
 }
@@ -261,19 +215,10 @@ export function cardName(id: string) {
 // =====================================================================
 // 동료
 // =====================================================================
-export interface CrewDef { id: string; name: string; role: string; icon: string; eff: string; join: string; line: string }
-export const CREW: CrewDef[] = [
-  { id: 'manager', name: '한별', role: '매니저', icon: 'comp_manager', eff: '후원 +4% · 생활비 −2% · 방치 하트 +15% (레벨당)', join: '2장 시작 시 합류', line: '스케줄은 제가 챙길게요. 방송에만 집중해요!' },
-  { id: 'mod', name: '방패', role: '모더레이터', icon: 'comp_mod', eff: '악플 자동 차단 +8% (레벨당)', join: '3장 시작 시 합류', line: '악플은 저한테 맡기세요. 쾅!' },
-  { id: 'editor', name: '컷장인', role: '편집자', icon: 'comp_editor', eff: '자동 클립 · 팔로워 +2% (레벨당)', join: '편집자 제안 수락', line: '오늘 하이라이트, 벌써 잘라 놨어요.' },
-  { id: 'designer', name: '하루', role: '디자이너', icon: 'comp_designer', eff: '품질 +0.4% · 텐션 +2% (레벨당)', join: '신의상 공개 후 합류', line: '새 의상, 제가 제일 예쁘게 만들어 줄게요.' },
-];
-export const CREW_BY_ID: Record<string, CrewDef> = Object.fromEntries(CREW.map((c) => [c.id, c]));
-export const CREW_MAX = 10;
 export const clv = (s: GameState, id: string) => s.crew?.[id] ?? 0;
 export function crewCost(s: GameState, id: string) {
   const lv = clv(s, id);
-  return { p: Math.ceil(6 * Math.pow(1.38, lv)), hearts: Math.round(80 * Math.pow(lv + 1, 1.7)) };
+  return { p: Math.ceil(CREW_COST.pBase * Math.pow(CREW_COST.pGrowth, lv)), hearts: Math.round(CREW_COST.heartBase * Math.pow(lv + 1, CREW_COST.heartExp)) };
 }
 export function canCrewUp(s: GameState, id: string) {
   const lv = clv(s, id);
@@ -526,7 +471,7 @@ export function rollDice(s: GameState) {
 // 애교 탭 (클리커) · 방치 하트
 // =====================================================================
 export function tapPower(s: GameState) {
-  return Math.max(1, Math.round((1 + s.lv / 25 + glv(s, 'cam') * 0.3) * (1 + bonus(s, 'hearts'))));
+  return Math.max(1, Math.round((1 + s.lv / 25 + glv(s, 'cam') * GEAR_FX.camTap) * (1 + bonus(s, 'hearts'))));
 }
 export function tapChar(s: GameState) {
   const gain = tapPower(s);
@@ -548,7 +493,7 @@ export function tapChar(s: GameState) {
 export const IDLE_CAP_MS = 8 * 3600 * 1000;
 export function idleRate(s: GameState) {
   // 분당 하트
-  return (1 + Math.sqrt(s.followers) / 6) * (1 + clv(s, 'manager') * 0.15);
+  return (1 + Math.sqrt(s.followers) / 6) * (1 + clv(s, 'manager') * CREW_FX.managerIdle);
 }
 export function idleHearts(s: GameState, now = Date.now()) {
   const ms = Math.min(IDLE_CAP_MS, Math.max(0, now - (s.idleAt || now)));

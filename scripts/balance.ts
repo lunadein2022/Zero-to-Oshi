@@ -6,11 +6,14 @@ import {
 } from '../src/game/engine';
 import { CHAPTERS } from '../src/game/data';
 import { regulars, buyModel } from '../src/game/engine';
-import { GEAR, canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, CREW, LV_GATE } from '../src/game/progress';
+import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, LV_GATE } from '../src/game/progress';
+import { CREW } from '../src/data/crew';
+import { GEAR } from '../src/data/gear';
 import { DEFAULT_META } from '../src/game/store';
 import type { GameState, Skill } from '../src/game/types';
 
-import { CARD_DEF as CD, upgradeGear as upgradeGearX } from '../src/game/progress';
+import { CARD_DEF as CD } from '../src/data/fans';
+import { upgradeGear as upgradeGearX } from '../src/game/progress';
 function run(seed: number, fav: Skill, careless = false) {
   const meta = structuredClone(DEFAULT_META);
   const s: GameState = newGame({ name: '덤덤', outfit: 'luna', favorite: fav, reason: 'x' });

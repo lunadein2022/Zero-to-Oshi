@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { FAN_BY_ID } from '../game/data';
+import { CREW } from '../data/crew';
+import { BONUS_LABEL, CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, PULL_STAR, RARITY_COLOR } from '../data/fans';
+import { GEAR, GEAR_MAX } from '../data/gear';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
-  BONUS_LABEL, CARD_DEF, CARD_IDS, CARD_MAX, CREW, GEAR, GEAR_MAX, PULL_STAR, RARITY_COLOR, bonus, canCrewUp, canPull, canUpgrade, cardBonus,
-  cardNextNeed, clv, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type BonusKind, type PullResult,
+  bonus, canCrewUp, canPull, canUpgrade, cardBonus,
+  cardNextNeed, clv, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
 } from '../game/progress';
-import type { GameState } from '../game/types';
+import type { BonusKind, GameState } from '../game/types';
 import { Ico, Sheet, asset, short } from './common';
 import type { Act } from './Sheets';
 import { sfx } from './sound';

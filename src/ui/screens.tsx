@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
-import { CHAR_BY_ID } from '../game/chars';
-import { BAD_ENDINGS, FAN_BY_ID, SKILL_LABEL } from '../game/data';
+import { CHAR_BY_ID } from '../data/characters';
+import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
+import { BAD_ENDINGS, SKILL_LABEL } from '../game/data';
 import { chapterInfo, finaleScript, nextLvNeed, regulars, streamCount } from '../game/engine';
 import { persona } from '../game/persona';
-import { CARD_DEF, RARITY_COLOR, tierName, xpNeed } from '../game/progress';
+import { tierName, xpNeed } from '../game/progress';
 import { broadcastPower, fanRarity } from '../game/realtime';
 import type { BadEndId, GameState, Meta, Skill, Snapshot, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';

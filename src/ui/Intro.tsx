@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHARACTERS } from '../game/chars';
+import { CHARACTERS } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
-import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../game/persona';
+import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../data/personas';
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
 import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
 import { sfx } from './sound';

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { COS, COS_BY_ID, COS_COST, equipKey, PLATFORMS, SLOT_ICON, SLOT_LABEL, cosPull, drawerItems, equipCos, perception, snsStats, type Slot } from '../game/closet';
+import { COS, COS_BY_ID, COS_COST, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
+import { RARITY_COLOR } from '../data/fans';
+import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsStats } from '../game/closet';
 import type { GameState } from '../game/types';
-import { RARITY_COLOR } from '../game/progress';
 import { asset, short } from './common';
 import type { Act } from './Sheets';
 import { sfx } from './sound';

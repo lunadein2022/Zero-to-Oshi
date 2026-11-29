@@ -345,3 +345,7 @@ export interface Settings {
   sound: boolean;
   voice?: boolean;
 }
+
+// 등급 · 보너스 종류 (팬카드·코스튬 공용)
+export type Rarity = 'N' | 'R' | 'SR' | 'SSR';
+export type BonusKind = 'xp' | 'hearts' | 'follow' | 'money' | 'hype' | 'mental' | 'quality';

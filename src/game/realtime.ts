@@ -1,5 +1,7 @@
 // v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
-import { ANON_NAMES, TOPIC_SKILL } from './data';
+import { CREW_FX } from '../data/crew';
+import { ANON_NAMES } from '../data/fans';
+import { TOPIC_SKILL } from './data';
 import { CROWD_LINES, FAN_LINES, ccvAt } from './engine';
 import { chance, pick, rand, randInt } from './store';
 import { persona, toneLine } from './persona';
@@ -93,7 +95,7 @@ function fx(L: LiveState, text: string, good: boolean, kind?: string) {
 }
 function hypeMul(s: GameState, _L?: LiveState) {
   const b = bonus(s, 'hype');
-  return persona(s).hypeMul * (1 + clv(s, 'designer') * 0.02 + b);
+  return persona(s).hypeMul * (1 + clv(s, 'designer') * CREW_FX.designerHype + b);
 }
 function hit(s: GameState, L: LiveState, c: ChatLine) {
   c.reacted = 1;
@@ -177,7 +179,7 @@ export function tickRealtime(s: GameState, L: LiveState, dt: number) {
     const age = L.t - c.t;
     if (c.mood === 'troll' && age > 0.8 && clv(s, 'mod') && !c.modChecked) {
       c.modChecked = true;
-      if (rand(s) < clv(s, 'mod') * 0.08 + 0.1) { hit(s, L, c); fx(L, '🛡️ 모더 차단!', true, 'troll'); continue; }
+      if (rand(s) < clv(s, 'mod') * CREW_FX.modBlock + CREW_FX.modBase) { hit(s, L, c); fx(L, '🛡️ 모더 차단!', true, 'troll'); continue; }
     }
     if (L.auto && age > 1.2) {
       if (chance(s, 0.62)) hit(s, L, c);

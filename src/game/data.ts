@@ -1,34 +1,8 @@
-import type { BadEndId, NamedFan, Skill, Topic } from './types';
+import type { BadEndId, Skill, Topic } from './types';
 
 export const TOPIC_LABEL: Record<Topic, string> = { talk: '잡담', game: '게임', song: '노래' };
 export const SKILL_LABEL: Record<Skill, string> = { talk: '진행', game: '게임 실력', song: '보컬' };
 export const TOPIC_SKILL: Record<Topic, Skill> = { talk: 'talk', game: 'game', song: 'song' };
-
-// 첫 주의 가상 시청자 6명 + 레이드 손님 + 이후 합류하는 이름 있는 팬
-export const NAMED_FANS: NamedFan[] = [
-  { id: 'gyul', name: '귤껍질', color: '#F2A65A', shape: '●', likes: 'talk', chatty: 0.6, desc: '잡담 선호. 한마디 거들고 사라지기도 한다. 당신의 첫 방문자.' },
-  { id: 'dawn', name: '새벽연필', color: '#8FB8DE', shape: '✦', likes: 'any', chatty: 0.1, desc: '작업 중 켜 두는 잠수 시청자. 채팅은 드물다.' },
-  { id: 'savecat', name: '세이브냥', color: '#7ED6A5', shape: '▲', likes: 'game', chatty: 0.6, desc: '게임 선택지에 먼저 반응한다.' },
-  { id: 'lowdo', name: '낮은도', color: '#C792EA', shape: '♥', likes: 'song', chatty: 0.35, desc: '노래·편곡을 좋아한다. 낮은 키여도 완곡이면 인정.' },
-  { id: 'corner', name: '모서리', color: '#E8E36B', shape: '◆', likes: 'any', chatty: 0.35, desc: '클립을 보고 찾아오는 탐색형.' },
-  { id: 'lastbus', name: '막차', color: '#F07A8C', shape: '■', likes: 'game', chatty: 0.35, desc: '같은 시리즈를 나눠 보는 시청자.' },
-  { id: 'raid1', name: '지나가던별', color: '#B5E1F5', shape: '★', likes: 'any', chatty: 0.6, desc: '5일차 레이드로 들어온 손님.' },
-  { id: 'raid2', name: '초코칩', color: '#C49A6C', shape: '●', likes: 'talk', chatty: 0.35, desc: '5일차 레이드로 들어온 손님.' },
-  { id: 'raid3', name: '리리네고양이', color: '#FFB6D9', shape: '✚', likes: 'song', chatty: 0.35, desc: '동기 모모세 리리의 팬. 레이드로 처음 왔다.' },
-  { id: 'clipper', name: '컷장인', color: '#9AD0C2', shape: '◆', likes: 'any', chatty: 0.35, desc: '클립을 몰래 만들어 올리는 팬. 훗날 편집자가 될지도.' },
-  { id: 'night', name: '야간근무자', color: '#A0A4D9', shape: '■', likes: 'talk', chatty: 0.35, desc: '야근하며 켜 두는 직장인. 현생 얘기에 약하다.' },
-  { id: 'piano', name: '건반토끼', color: '#F5C2E7', shape: '♥', likes: 'song', chatty: 0.35, desc: '피아노 커버를 해 주는 팬.' },
-];
-
-export const FAN_BY_ID: Record<string, NamedFan> = Object.fromEntries(NAMED_FANS.map((f) => [f.id, f]));
-export const FIRST_WEEK_FANS = ['gyul', 'dawn', 'savecat', 'lowdo', 'corner', 'lastbus'];
-export const LATER_FANS = ['clipper', 'night', 'piano'];
-
-export const ANON_NAMES = [
-  '보라빛고양이', '퇴근하고싶다', '마계주민', '안경닦이', '라벤더라떼', '새벽세시', '감자칩', '은하수산책',
-  '무명팬1호', '리스너A', '도토리묵', '체크무늬', '고양이발바닥', '오늘도출근', '먹구름', '별사탕', '정주행러',
-  '알고리즘이끌고옴', '눈팅전문', '구독중', '방구석음악가', '라면물맞추기', '파란펭귄', '퇴마사견습', '하트눈신봉자',
-];
 
 // ===== 장(챕터) =====
 export interface Chapter {
@@ -85,17 +59,6 @@ export const BAD_ENDINGS: Record<BadEndId, { title: string; body: string; cause:
     lesson: '화날 때 하는 대응은 대부분 기록으로 남는다. 한 박자 쉬고, 사과는 짧고 진심으로.',
     immuneText: '그때의 은퇴 공지가 떠올랐다. 당신은 키보드에서 손을 떼고, 짧고 진심 어린 사과문 한 줄만 올렸다.',
   },
-};
-
-// ===== 세팅 아이템 =====
-export const ITEMS: Record<string, { name: string; cost: number; desc: string; chapter: number }> = {
-  mic: { name: '마이크 프리셋', cost: 4, desc: '음량 사고 즉시 복구. 방송 품질 +', chapter: 1 },
-  facekey: { name: '표정 단축키', cost: 5, desc: '돌발 상황에서 의도한 표정으로 전환', chapter: 1 },
-  light: { name: '무대 조명', cost: 6, desc: '기념 무대 배경 전환. 노래 방송 품질 +', chapter: 1 },
-  overlay: { name: '방송 오버레이', cost: 12, desc: '처음 온 사람이 머무는 비율 +', chapter: 2 },
-  pad: { name: '게임 패드·캡처보드', cost: 15, desc: '게임 방송 품질 +', chapter: 2 },
-  interface: { name: '오디오 인터페이스', cost: 20, desc: '노래 방송 품질 ++', chapter: 3 },
-  model2: { name: '신의상 의뢰금', cost: 60, desc: '4장 신의상 공개에 필요', chapter: 4 },
 };
 
 export const ROOM_ART: Record<string, string> = {

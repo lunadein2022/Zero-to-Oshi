@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { FAN_BY_ID } from '../game/data';
+import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
 import {
-  ACT_CHESTS, CARD_DEF, DICE_FACES, LOGIN_REWARDS, MISSIONS, RARITY_COLOR, STAMP_REWARDS, claimAct, claimAll, claimLogin, claimMail, claimMission,
+  ACT_CHESTS, DICE_FACES, LOGIN_REWARDS, MISSIONS, STAMP_REWARDS, claimAct, claimAll, claimLogin, claimMail, claimMission,
   loginReward, missionState, rollDice, type PullResult, type Scope,
 } from '../game/progress';
 import type { GameState, Reward } from '../game/types';

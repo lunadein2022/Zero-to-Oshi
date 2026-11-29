@@ -1,7 +1,10 @@
 import { CARDS } from './cards';
 import {
-  ANON_NAMES, BAD_ENDINGS, CHAPTERS, FAN_BY_ID, FIRST_WEEK_FANS, ITEMS, TOPIC_LABEL, TOPIC_SKILL, WEEKLY_COST,
+  BAD_ENDINGS, CHAPTERS, TOPIC_LABEL, TOPIC_SKILL, WEEKLY_COST,
 } from './data';
+import { CREW_FX } from '../data/crew';
+import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
+import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
 import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
 import { chance, pick, rand, randInt } from './store';
 import { bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
@@ -606,14 +609,14 @@ export function finishLive(s: GameState): LogEntry | null {
     f.promiseKept = false;
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
-  if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + clv(s, 'editor') * 0.02 + glv(s, 'pc') * 0.01));
+  if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + clv(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
   if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
   if (L.challenge) newF = chOk ? Math.round(newF * 1.5) + 2 : Math.round(newF * 0.8);
   s.followers = Math.max(0, s.followers + newF);
   // 재화
   s.donated = (s.donated ?? 0) + L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
   const tipsP = 8 + s.chapter * 2 + Math.floor(peak * 0.14 * qFinal);
-  const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * 0.04 + bonus(s, 'money'))) : 0;
+  const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0;
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? 10 : 0) + (miniBonus(L));
   s.p += tipsP + bonusP;
   if (L.challenge && !chOk) s.mental = clamp(s.mental - 8);
@@ -621,7 +624,7 @@ export function finishLive(s: GameState): LogEntry | null {
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
   const cost = { talk: 12, game: 15, song: 17 }[L.topic];
-  s.stamina = clamp(s.stamina - Math.round(cost * persona(s).staminaCostMul * (1 - glv(s, 'chair') * 0.03)));
+  s.stamina = clamp(s.stamina - Math.round(cost * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina)));
   s.mental = clamp(s.mental + (peak === 0 ? -3 : qFinal > 0.9 ? 5 : 2) + Math.round(bonus(s, 'mental') * 20));
   // v3 성장 보상
   const gMul = { S: 1.6, A: 1.3, B: 1, C: 0.8 }[grade];
@@ -739,18 +742,18 @@ export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp:
   const allnight = s.flags.includes('allnight');
   s.flags = s.flags.filter((f) => f !== 'allnight');
   // 수면
-  const sleep = allnight ? 4 : 30 + glv(s, 'bed');
+  const sleep = allnight ? 4 : 30 + glv(s, 'bed') * GEAR_FX.bedSleep;
   s.stamina = clamp(s.stamina + sleep);
   if (!allnight && s.stamina > 40) s.mental = clamp(s.mental + 2);
   report.push(allnight ? '밤을 새웠다. 체력 +4' : `푹 잤다. 체력 +${sleep}`);
   // 현생 자연 감소
-  const decay = (s.fullTime ? 3 : 4) * (1 - glv(s, 'shoes') * 0.03);
-  s.life = clamp(s.life - Math.round(decay) + Math.floor(glv(s, 'alarm') * 0.3 + rand(s) * 0.99 * (glv(s, 'alarm') > 0 ? 1 : 0)));
-  if (glv(s, 'kitchen')) s.mental = clamp(s.mental + Math.round(glv(s, 'kitchen') * 0.4));
+  const decay = (s.fullTime ? 3 : 4) * (1 - glv(s, 'shoes') * GEAR_FX.shoesDecay);
+  s.life = clamp(s.life - Math.round(decay) + Math.floor(glv(s, 'alarm') * GEAR_FX.alarmLife + rand(s) * 0.99 * (glv(s, 'alarm') > 0 ? 1 : 0)));
+  if (glv(s, 'kitchen')) s.mental = clamp(s.mental + Math.round(glv(s, 'kitchen') * GEAR_FX.kitchenMental));
   s.controversy = clamp(s.controversy - 3);
   if (s.forcedRest) s.forcedRest = false;
   // 주간 생활비
-  const weekly = Math.round((WEEKLY_COST * persona(s).costMul * (1 - glv(s, 'planner') * 0.02 - clv(s, 'manager') * 0.02)) / 1000) * 1000;
+  const weekly = Math.round((WEEKLY_COST * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
   if (s.day % 7 === 0) {
     s.money -= weekly;
     if (s.money < 0) {
@@ -872,7 +875,7 @@ export const dayOfWeek = (day: number) => ['월', '화', '수', '목', '금', '�
 export function noticeOf(n: Notice) { return n; }
 
 // 신의상 의뢰 (4장)
-export const MODEL_COST = 60;
+export { MODEL_COST };
 function miniBonus(L: LiveState) { return Math.min(10, Math.floor((L.quality ?? 0) / 2)); }
 export function buyModel(s: GameState) {
   if (s.chapter < 4 || s.items.includes('model2') || s.p < MODEL_COST) return false;

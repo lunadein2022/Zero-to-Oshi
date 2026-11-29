@@ -1,4 +1,6 @@
-import type { Outfit, Skill } from './types';
+// 플레이 캐릭터 6명. 이름·칭호·특기·테마색·목소리 높이·첫 대사.
+// 새 캐릭터를 추가하면 public/assets 의 avatar_<id>_*.webp 와 public/voice/<id>_*.mp3 도 함께 넣어야 한다.
+import type { Outfit, Skill } from '../game/types';
 
 export interface CharDef {
   id: Outfit;

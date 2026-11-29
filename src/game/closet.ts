@@ -1,35 +1,5 @@
-import type { GameState } from './types';
-import type { BonusKind } from './progress';
-export type Slot = 'mic' | 'bg' | 'look';
-export type Rar = 'N' | 'R' | 'SR' | 'SSR';
-export interface CosDef { id: string; slot: Slot; name: string; r: Rar; icon: string; desc: string; kind: BonusKind; val: number; art?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
-export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '의상·헤어' };
-export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗' };
-export const COS: CosDef[] = [
-  { id: 'mic0', slot: 'mic', name: '동네 콘덴서', r: 'N', icon: '🎙️', desc: '그래도 소리는 잘 들려요.', kind: 'quality', val: 2 },
-  { id: 'mic1', slot: 'mic', name: '핑크 리본 마이크', r: 'R', icon: '🎀', desc: '목소리가 말랑해져요.', kind: 'hearts', val: 5 },
-  { id: 'mic2', slot: 'mic', name: '스튜디오 암 마이크', r: 'SR', icon: '🎚️', desc: '방송 품질이 확 올라요.', kind: 'quality', val: 8 },
-  { id: 'mic3', slot: 'mic', name: '황금 별 마이크', r: 'SSR', icon: '🌟', desc: '후원이 자꾸 터져요.', kind: 'money', val: 15 },
-  { id: 'bg0', slot: 'bg', name: '내 자취방', r: 'N', icon: '🛏️', desc: '기본 방송 배경.', kind: 'mental', val: 2, art: 'bg_room0' },
-  { id: 'bg1', slot: 'bg', name: '아늑한 방송실', r: 'R', icon: '🛋️', desc: '멘탈 회복이 빨라져요.', kind: 'mental', val: 5, art: 'bg_room1' },
-  { id: 'bg2', slot: 'bg', name: '네온 스튜디오', r: 'SR', icon: '💡', desc: '텐션이 오르기 쉬워요.', kind: 'hype', val: 8, art: 'bg_studio' },
-  { id: 'bg3', slot: 'bg', name: '꿈의 무대', r: 'SSR', icon: '🎪', desc: '팔로워가 크게 늘어요.', kind: 'follow', val: 15, art: 'bg_stage' },
-  { id: 'look_luna_a', slot: 'look', char: 'luna', look: 'a', name: '사이버 후디 룩', r: 'SR', icon: '🧥', desc: '테크웨어 후디! EXP 획득량 증가.', kind: 'xp', val: 8 },
-  { id: 'look_luna_b', slot: 'look', char: 'luna', look: 'b', name: '라벤더 레이스 룩', r: 'R', icon: '🌷', desc: '청초한 롱헤어. 하트가 더 모여요.', kind: 'hearts', val: 5 },
-  { id: 'look_momo_a', slot: 'look', char: 'momo', look: 'a', name: '별빛 무대의상', r: 'SSR', icon: '⭐', desc: '아이돌 무대의상! 팔로워 대폭 증가.', kind: 'follow', val: 14 },
-  { id: 'look_momo_b', slot: 'look', char: 'momo', look: 'b', name: '딸기 번헤어 룩', r: 'R', icon: '🍓', desc: '말랑한 번헤어. 하트 증가.', kind: 'hearts', val: 5 },
-  { id: 'look_mint_a', slot: 'look', char: 'mint', look: 'a', name: '바시티 재킷 룩', r: 'SR', icon: '🧢', desc: '스포티 재킷. 텐션이 쉽게 올라요.', kind: 'hype', val: 8 },
-  { id: 'look_mint_b', slot: 'look', char: 'mint', look: 'b', name: '땋은머리 테크 룩', r: 'R', icon: '🎧', desc: '깔끔한 땋은머리. 방송 품질 증가.', kind: 'quality', val: 5 },
-  { id: 'look_duke_a', slot: 'look', char: 'duke', look: 'a', name: '설원의 모피 코트', r: 'SSR', icon: '❄️', desc: '대공의 위엄! 후원이 터져요.', kind: 'money', val: 15 },
-  { id: 'look_duke_b', slot: 'look', char: 'duke', look: 'b', name: '서리 기사 룩', r: 'R', icon: '🗡️', desc: '낮게 묶은 머리. EXP 증가.', kind: 'xp', val: 5 },
-  { id: 'look_butler_a', slot: 'look', char: 'butler', look: 'a', name: '캐주얼 니트 룩', r: 'SR', icon: '🧶', desc: '편안한 니트. 멘탈 회복.', kind: 'mental', val: 8 },
-  { id: 'look_butler_b', slot: 'look', char: 'butler', look: 'b', name: '올백 정장 룩', r: 'R', icon: '🎩', desc: '올백 헤어. 팔로워 증가.', kind: 'follow', val: 5 },
-  { id: 'look_undine_a', slot: 'look', char: 'undine', look: 'a', name: '물빛 여름 의상', r: 'SSR', icon: '🌊', desc: '청량한 여름 의상. 팔로워 대폭 증가.', kind: 'follow', val: 14 },
-  { id: 'look_undine_b', slot: 'look', char: 'undine', look: 'b', name: '물방울 땋은머리', r: 'R', icon: '💧', desc: '긴 머리+물방울핀. 멘탈 회복.', kind: 'mental', val: 5 },
-];
-export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));
-export const COS_COST = 30; // 하트 기준 (별 대체 불가)
-const RW: [Rar, number][] = [['SSR', 0.04], ['SR', 0.16], ['R', 0.36], ['N', 0.44]];
+import { COS, COS_BY_ID, COS_COST, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
+import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
@@ -43,8 +13,8 @@ export function cosPull(s: GameState, n: 1 | 10) {
   s.wardrobe ??= {}; s.equip ??= {};
   const out: { id: string; isNew: boolean }[] = [];
   for (let i = 0; i < n; i++) {
-    let x = Math.random(); let r: Rar = 'N';
-    for (const [rr, p] of RW) { if (x < p) { r = rr; break; } x -= p; }
+    let x = Math.random(); let r: Rarity = 'N';
+    for (const [rr, p] of COS_RATES) { if (x < p) { r = rr; break; } x -= p; }
     const pool = COS.filter((c) => c.r === r);
     const d = pool[Math.floor(Math.random() * pool.length)];
     const isNew = !s.wardrobe[d.id];

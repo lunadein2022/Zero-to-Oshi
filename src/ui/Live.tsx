@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
-import { COS_BY_ID } from '../game/closet';
-import { CHAR_BY_ID } from '../game/chars';
+import { CHAR_BY_ID } from '../data/characters';
+import { COS_BY_ID } from '../data/cosmetics';
 import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
 import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, gradeOf, reactChat, useSkill } from '../game/realtime';
