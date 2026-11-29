@@ -49,7 +49,9 @@ const TUT_LIVE = TUT.length; // 10: 라이브 안내
 const TUT_DONE = 99;
 
 export default function App() {
-  const gRef = useRef<GameState | null>(loadGame());
+  // 세이브는 처음 한 번만 읽는다 (useRef(loadGame()) 은 매 렌더마다 읽게 된다)
+  const [initialGame] = useState(loadGame);
+  const gRef = useRef<GameState | null>(initialGame);
   const [, setVer] = useState(0);
   const [meta, setMetaState] = useState<Meta>(loadMeta);
   const metaRef = useRef(meta);
