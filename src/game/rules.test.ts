@@ -1,15 +1,15 @@
 // 게임 규칙 테스트: pnpm test
 import { describe, expect, it } from 'vitest';
 import { COS_BY_ID } from '../data/cosmetics';
-import { CHALLENGE, WEEKLY_COST } from '../data/rules';
+import { CHALLENGE, CRISIS, CRISIS_RULES, WEEKLY_COST } from '../data/rules';
 import { cosPull } from './closet';
+import { checkCrisis, crisisBlocks, freeRecover, repayWithStars, resolveCrisisIfDue, shortenCost, shortenCrisis } from './crisis';
 import {
-  advanceLive, chapterGoal, checkBadNow, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
+  advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
 } from './engine';
 import { LV_GATE, bonus, pull, rollDice } from './progress';
 import { applyMiniResult } from './realtime';
-import { DEFAULT_META } from './store';
-import type { GameState, Meta } from './types';
+import type { GameState } from './types';
 
 const game = (over: Partial<GameState> = {}) => {
   const s = newGame({ name: '테스트', outfit: 'luna', favorite: 'talk', reason: 'x' });
@@ -17,7 +17,6 @@ const game = (over: Partial<GameState> = {}) => {
   s.noticeQueue = [];
   return Object.assign(s, over);
 };
-const meta = (over: Partial<Meta> = {}): Meta => ({ ...structuredClone(DEFAULT_META), ...over });
 // 첫 주 고정 사건을 건너뛰고 2장 이후 방송처럼 만든다
 const veteran = (s: GameState) => {
   s.chapter = 3;
@@ -34,24 +33,95 @@ const runLive = (s: GameState) => {
   return finishLive(s)!;
 };
 
-describe('배드엔딩', () => {
+const HOUR = 3600 * 1000;
+const T0 = 1_700_000_000_000;
+
+describe('위기 (엔딩 없음)', () => {
   const cases: [string, Partial<GameState>][] = [
     ['burnout', { mental: 0 }],
     ['collapse', { stamina: 0 }],
-    ['broke', { unpaidWeeks: 2 }],
+    ['broke', { unpaidWeeks: 2, money: -10000 }],
     ['reallife', { life: 0 }],
     ['scandal', { controversy: 100 }],
   ];
-  it.each(cases)('%s 조건이면 배드엔딩', (id, over) => {
+  it.each(cases)('%s 조건이면 엔딩이 아니라 위기', (id, over) => {
     const s = game(over);
-    expect(checkBadNow(s, meta())).toBe(id);
-    expect(s.ending).toEqual({ kind: 'bad', id });
-  });
-  it.each(cases)('%s 면역이면 엔딩 대신 소프트 랜딩', (id, over) => {
-    const s = game(over);
-    expect(checkBadNow(s, meta({ immune: [id as never] }))).toBeNull();
+    expect(checkCrisis(s, T0)).toBe(id);
     expect(s.ending).toBeNull();
-    expect(s.noticeQueue.some((n) => n.id === 'soft_' + id)).toBe(true);
+    expect(s.crisis?.id).toBe(id);
+    expect(s.noticeQueue.some((n) => n.id === 'crisis_' + id)).toBe(true);
+  });
+  it('위기 중 방송이 막히면 라이브를 시작할 수 없다', () => {
+    const s = game({ mental: 0, phase: 'studio' });
+    checkCrisis(s, T0);
+    expect(crisisBlocks(s, 'stream')).toBe(true);
+    startLive(s, 'talk');
+    expect(s.live).toBeNull();
+    expect(s.phase).toBe('studio');
+  });
+  it('대기형 위기는 시간이 지나면 풀리고 게이지가 돌아온다', () => {
+    const s = game({ mental: 0 });
+    checkCrisis(s, T0);
+    expect(resolveCrisisIfDue(s, T0 + (CRISIS.burnout.waitHours! - 0.1) * HOUR)).toBe(false);
+    expect(resolveCrisisIfDue(s, T0 + CRISIS.burnout.waitHours! * HOUR)).toBe(true);
+    expect(s.crisis).toBeNull();
+    expect(s.mental).toBe(CRISIS.burnout.restore!.value);
+  });
+  it('하트로 남은 시간을 절반으로 줄인다', () => {
+    const s = game({ stamina: 0 });
+    checkCrisis(s, T0);
+    s.hearts = 10_000;
+    const cost = shortenCost(s);
+    expect(shortenCrisis(s, T0)).toBe(true);
+    expect(s.hearts).toBe(10_000 - cost);
+    expect(s.crisis!.until).toBe(T0 + (CRISIS.collapse.waitHours! * HOUR) / 2);
+  });
+  it('7일 안에 같은 위기가 오면 1.5배', () => {
+    const s = game({ mental: 0 });
+    checkCrisis(s, T0);
+    resolveCrisisIfDue(s, T0 + 100 * HOUR);
+    s.mental = 0;
+    s.day += 3;
+    checkCrisis(s, T0);
+    expect(s.crisis!.mul).toBe(CRISIS_RULES.repeatMul);
+    expect(s.crisis!.until).toBe(T0 + CRISIS.burnout.waitHours! * HOUR * CRISIS_RULES.repeatMul);
+  });
+  it('현생 비상은 낮 현생 행동으로 풀린다', () => {
+    const s = game({ life: 0 });
+    checkCrisis(s, T0);
+    for (let i = 0; i < CRISIS.reallife.lifeActions!; i++) {
+      s.phase = 'day'; s.dayAction = null;
+      doDayAction(s, 'study');
+    }
+    expect(s.crisis).toBeNull();
+    expect(s.life).toBeGreaterThanOrEqual(CRISIS.reallife.restore!.value);
+  });
+  it('생활비 연체 중엔 꾸미기 뽑기·친구가 막히고, 빚을 갚으면 풀린다', () => {
+    const s = game({ unpaidWeeks: 2, money: -40000, hearts: 10_000, stars: 1000 });
+    checkCrisis(s, T0);
+    expect(cosPull(s, 1)).toBeNull();
+    expect(availableDayActions(s).some((a) => a.id === 'friend')).toBe(false);
+    expect(repayWithStars(s)).toBe(true);
+    expect(s.crisis).toBeNull();
+    expect(s.unpaidWeeks).toBe(0);
+  });
+  it('데뷔 편의 첫 위기는 한 번 무료로 바로 풀린다', () => {
+    const s = game({ mental: 0 });
+    checkCrisis(s, T0);
+    expect(freeRecover(s)).toBe(true);
+    expect(s.crisis).toBeNull();
+    s.mental = 0; s.day += 20;
+    checkCrisis(s, T0);
+    expect(freeRecover(s)).toBe(false);
+  });
+  it('대형 기념 라이브를 마쳐도 게임은 끝나지 않는다', () => {
+    const s = game({ chapter: 5 });
+    completeFinale(s);
+    expect(s.ending).toBeNull();
+    expect(s.finaleDone).toBe(true);
+    const day = s.day;
+    endDay(s);
+    expect(s.day).toBe(day + 1);
   });
 });
 
@@ -61,16 +131,17 @@ describe('생활비', () => {
     s.profile.persona = 'saver';
     const cost = weeklyCost(s);
     expect(cost).toBe(Math.round((WEEKLY_COST * 0.75) / 1000) * 1000);
-    endDay(s, meta());
+    endDay(s);
     expect(s.money).toBe(1_000_000 - cost);
   });
-  it('못 내면 미납 주수가 쌓이고 2주면 본가행', () => {
+  it('못 내면 미납 주수가 쌓이고 2주면 생활비 연체 위기', () => {
     const s = game({ day: 7, money: 0, mental: 80, stamina: 80, life: 80 });
-    endDay(s, meta());
+    endDay(s);
     expect(s.unpaidWeeks).toBe(1);
     s.day = 14;
-    endDay(s, meta());
-    expect(s.ending).toEqual({ kind: 'bad', id: 'broke' });
+    endDay(s);
+    expect(s.ending).toBeNull();
+    expect(s.crisis?.id).toBe('broke');
   });
 });
 

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, chapterGoal, weeklyCost, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
+import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
+import { CRISIS, CRISIS_RULES } from '../data/rules';
+import {
+  buyLifeAction, canFreeRecover, crisisBlocks, crisisLeftMs, freeRecover, lifeActionCost, repayWithStars, shortenCost, shortenCrisis,
+} from '../game/crisis';
 import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
 import { Avatar, Chips, Confetti, CountUp, Gauge, Ico, RewardRow, asset, short, useParticles, won } from './common';
@@ -168,6 +172,36 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
 }
 
 // ===================================================================
+// 위기 카드 (엔딩 대신): 무엇이 막혔고 어떻게 풀리는지, 회복 버튼
+// ===================================================================
+const hm = (ms: number) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
+const BLOCK_LABEL: Record<string, string> = { stream: '방송', evening: '저녁 활동(휴식 제외)', work: '알바', friend: '친구 만나기', sns: 'SNS 홍보', cosPull: '꾸미기 뽑기' };
+export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
+  const c = g.crisis;
+  if (!c) return null;
+  const d = CRISIS[c.id];
+  const left = crisisLeftMs(g);
+  const run = (fn: (s: GameState) => boolean, fail: string) => { let ok = false; act((s) => { ok = fn(s); }); if (ok) sfx.good(); else { sfx.miss(); toast(fail); } };
+  const how = left !== null ? `⏳ ${hm(left)} 뒤 자동 회복`
+    : c.actionsLeft !== undefined ? `🏠 낮 현생 행동 ${c.actionsLeft}번 더 하면 회복`
+    : `💸 빚 ${won(Math.max(0, -g.money))} 갚으면 회복 (알바 · 방송 수익)`;
+  return (
+    <div className="crisis-card" data-skin="panel">
+      <div className="cc-head"><span>{d.icon}</span><b>위기 · {d.name}</b>{c.mul > 1 && <em>재발 ×{c.mul}</em>}</div>
+      <p className="cc-how">{how}</p>
+      <p className="cc-block">막힘: {d.blocks.map((b) => BLOCK_LABEL[b]).join(' · ')}</p>
+      <div className="cc-btns">
+        {canFreeRecover(g) && <button className="btn primary small" onClick={() => run(freeRecover, '')}>🎁 처음이니까 무료 회복</button>}
+        {left !== null && <button className="btn small" onClick={() => run(shortenCrisis, '💖 하트가 부족해요')}>💖{shortenCost(g)} 시간 절반</button>}
+        {c.actionsLeft !== undefined && <button className="btn small" onClick={() => run(buyLifeAction, '💖 하트가 부족해요')}>💖{lifeActionCost(g)} 행동 1번 대신</button>}
+        {c.id === 'broke' && <button className="btn small" onClick={() => run(repayWithStars, '⭐ 스타가 부족해요')}>⭐{CRISIS_RULES.debtStars} → {won(CRISIS_RULES.debtWon)} 상환</button>}
+        <button className="btn small" disabled>💎 즉시 회복 · 결제 준비 중</button>
+      </div>
+    </div>
+  );
+}
+
+// ===================================================================
 // 페이즈 패널 (낮 · 방송 준비 · 저녁 · 밤)
 // ===================================================================
 export function PhasePanel({ g, onDay, onLive, onSkip, onFinale, onChallenge, onEvening, onSleep, msg }: {
@@ -230,8 +264,8 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge }: { g: GameStat
       </div>
       <div className="studio-btns">
         <button className="btn ghost small" onClick={onSkip}>😴 휴방</button>
-        <button className="btn live big pulse" data-skin="btn_live" data-tut="onair" onClick={() => { sfx.live(); onLive(topic); }} disabled={g.forcedRest}>
-          ● ON AIR <small>⚡−{{ talk: 12, game: 15, song: 17 }[topic]}</small>
+        <button className="btn live big pulse" data-skin="btn_live" data-tut="onair" onClick={() => { sfx.live(); onLive(topic); }} disabled={g.forcedRest || crisisBlocks(g, 'stream')}>
+          {crisisBlocks(g, 'stream') ? `${CRISIS[g.crisis!.id].icon} ${CRISIS[g.crisis!.id].name} 중` : '● ON AIR'} <small>⚡−{{ talk: 12, game: 15, song: 17 }[topic]}</small>
         </button>
       </div>
     </div>
@@ -248,7 +282,7 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: { ski
       <PanelHead icon="🌙" title="저녁 한 시간" sub="하나만!" />
       <div className="pp-grid">
         {EVENING_ACTIONS.map((x) => (
-          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" onClick={() => { sfx.tap(); setSel(x.id); }}>
+          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { sfx.tap(); setSel(x.id); }}>
             <span>{x.icon}</span><b>{x.name}</b>
           </button>
         ))}

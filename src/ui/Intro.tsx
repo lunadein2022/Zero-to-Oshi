@@ -59,7 +59,7 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
         )}
         {save && <button className="btn big" data-skin="btn_secondary" onClick={() => { sfx.tap(); onNew(); }}>✨ 새로 데뷔</button>}
         <div className="title-row">
-          <button className="btn small" data-skin="btn_small" onClick={onEndings}>🏆 엔딩</button>
+          <button className="btn small" data-skin="btn_small" onClick={onEndings}>🏆 기록</button>
           <button className="btn small" data-skin="btn_small" onClick={onSettings}>⚙ 설정</button>
           {!installed && <button className="btn small" data-skin="btn_small" onClick={onInstall}>📲 앱 설치</button>}
         </div>

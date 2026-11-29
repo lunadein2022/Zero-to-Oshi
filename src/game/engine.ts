@@ -1,7 +1,8 @@
 import { CARDS } from './cards';
 import {
-  BAD_ENDINGS, CHAPTERS, TOPIC_LABEL, TOPIC_SKILL,
+  CHAPTERS, TOPIC_LABEL, TOPIC_SKILL,
 } from './data';
+import { checkCrisis, countLifeAction, crisisBlocks } from './crisis';
 import { CHALLENGE, WEEKLY_COST } from '../data/rules';
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
@@ -14,7 +15,7 @@ import {
   LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin,
 } from './progress';
 import type {
-  BadEndId, Profile, CardOption, ChatLine, EventCard, Expr, GameState, LiveState, LiveViewer, LogEntry, Meta, Notice,
+  Profile, CardOption, ChatLine, EventCard, Expr, GameState, LiveState, LiveViewer, LogEntry, Notice,
   Outfit, Skill, Snapshot, StatDelta, Topic,
 } from './types';
 
@@ -197,15 +198,16 @@ export function startDay(s: GameState) {
 
 export function availableDayActions(s: GameState) {
   if (s.forcedRest) return DAY_ACTIONS.filter((a) => a.id === 'sleep');
-  return DAY_ACTIONS.filter((a) => !a.available || a.available(s));
+  return DAY_ACTIONS.filter((a) => (!a.available || a.available(s)) && !(a.id === 'work' && crisisBlocks(s, 'work')) && !(a.id === 'friend' && crisisBlocks(s, 'friend')));
 }
 
 export function doDayAction(s: GameState, id: string) {
-  const a = DAY_ACTIONS.find((x) => x.id === id);
+  const a = availableDayActions(s).find((x) => x.id === id);
   if (!a || s.dayAction) return;
   applyDelta(s, a.effects);
   s.dayAction = id;
   s.phase = 'studio';
+  if (id !== 'sleep') countLifeAction(s); // 현생 비상: 현생 행동 횟수
 }
 
 export function resolveNoticeChoice(s: GameState, idx: number | null) {
@@ -328,6 +330,7 @@ export const FAN_LINES: Record<Topic, string[]> = {
 export const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
 
 export function startLive(s: GameState, topic: Topic) {
+  if (crisisBlocks(s, 'stream')) return;
   const no = streamCount(s) + 1;
   const ch1 = s.chapter === 1;
   const q = baseQuality(s, topic);
@@ -695,6 +698,13 @@ export function skipStream(s: GameState) {
 // =====================================================================
 export interface EveningArg { skill?: Skill; item?: string; clipTitle?: string; sceneIdx?: number }
 
+// 위기 중 막힌 저녁 활동 (번아웃: 휴식만, 자숙: SNS 홍보 금지)
+export function eveningAllowed(s: GameState, id: string) {
+  if (crisisBlocks(s, 'evening') && id !== 'rest') return false;
+  if (crisisBlocks(s, 'sns') && id === 'sns') return false;
+  return true;
+}
+
 export function todayScenes(s: GameState) {
   return s.live?.resolved.filter((r) => r.cardId !== 'promise') ?? [];
 }
@@ -702,7 +712,7 @@ export function todayScenes(s: GameState) {
 export function doEvening(s: GameState, id: string, arg: EveningArg = {}): string {
   if (s.eveningAction) return '';
   const a = EVENING_ACTIONS.find((x) => x.id === id);
-  if (!a) return '';
+  if (!a || !eveningAllowed(s, id)) return '';
   let msg = '';
   if (id === 'setup') {
     const gp = 8 + s.chapter * 4;
@@ -751,7 +761,7 @@ export function weeklyCost(s: GameState) {
 // =====================================================================
 // 하루 마무리 · 배드엔딩 판정 · 분기점
 // =====================================================================
-export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp: boolean; snapshot: Snapshot | null } {
+export function endDay(s: GameState): { report: string[]; chapterUp: boolean } {
   const report: string[] = [];
   const allnight = s.flags.includes('allnight');
   s.flags = s.flags.filter((f) => f !== 'allnight');
@@ -800,51 +810,17 @@ export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp:
     s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 강화 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
   }
   s.day++;
-  // 분기점 저장: 장 시작, 매주 시작
-  let snapshot: Snapshot | null = null;
-  const bad = checkBad(s);
-  if (bad) {
-    if (meta.immune.includes(bad)) softLand(s, bad);
-    else {
-      s.ending = { kind: 'bad', id: bad };
-      return { report, chapterUp, snapshot: null };
-    }
-  }
+  // 게이지가 바닥나면 엔딩 대신 위기 상태가 된다
+  checkCrisis(s);
   startDay(s);
-  if (chapterUp) snapshot = makeSnap(s, `ch${s.chapter}`, `${s.chapter}장 시작 · ${CHAPTERS[s.chapter - 1].title}`);
-  else if (s.day % 7 === 1) snapshot = makeSnap(s, `w${Math.ceil(s.day / 7)}`, `${Math.ceil(s.day / 7)}주차 시작`);
-  return { report, chapterUp, snapshot };
+  return { report, chapterUp };
 }
 
-export function checkBad(s: GameState): BadEndId | null {
-  if (s.mental <= 0) return 'burnout';
-  if (s.stamina <= 0) return 'collapse';
-  if (s.unpaidWeeks >= 2) return 'broke';
-  if (s.life <= 0) return 'reallife';
-  if (s.controversy >= 100) return 'scandal';
-  return null;
+// 즉시 판정 (라이브·저녁 직후 등). 위기에 들어갔으면 그 id
+export function checkCrisisNow(s: GameState) {
+  return checkCrisis(s);
 }
 
-// 즉시 판정 (라이브·저녁 직후). 면역이면 소프트 랜딩.
-export function checkBadNow(s: GameState, meta: Meta): BadEndId | null {
-  const bad = checkBad(s);
-  if (!bad) return null;
-  if (meta.immune.includes(bad)) { softLand(s, bad); return null; }
-  s.ending = { kind: 'bad', id: bad };
-  return bad;
-}
-
-function softLand(s: GameState, id: BadEndId) {
-  const e = BAD_ENDINGS[id];
-  if (id === 'burnout') s.mental = 35;
-  if (id === 'collapse') s.stamina = 35;
-  if (id === 'broke') { s.money = Math.max(s.money, 0) + 200000; s.unpaidWeeks = 0; }
-  if (id === 'reallife') s.life = 35;
-  if (id === 'scandal') s.controversy = 40;
-  s.forcedRest = id !== 'broke' && id !== 'scandal' ? true : s.forcedRest;
-  s.softLandings.push(`${s.day}일차 · ${e.title.replace('BAD END · ', '')} 회피`);
-  s.noticeQueue.push({ id: 'soft_' + id, title: '그때의 기억이 붙잡아 주었다', body: `${e.immuneText}\n\n(분기점에서 돌아온 경험 덕분에 이 배드엔딩은 더 이상 일어나지 않는다)`, art: 'end_bad' });
-}
 
 export function makeSnap(s: GameState, id: string, label: string): Snapshot {
   const copy: GameState = { ...structuredClone(s), live: null };
@@ -879,10 +855,10 @@ export function finaleScript(s: GameState, corners: string[]) {
   return { lines, title };
 }
 
+// 대형 기념 라이브 = 데뷔 편(튜토리얼) 완료. 게임은 끝나지 않고 계속된다
 export function completeFinale(s: GameState) {
   s.finaleDone = true;
   s.chapter = 6;
-  s.ending = { kind: 'true' };
 }
 
 export const dayOfWeek = (day: number) => ['월', '화', '수', '목', '금', '토', '일'][(day - 1) % 7];

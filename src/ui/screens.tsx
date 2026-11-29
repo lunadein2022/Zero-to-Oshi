@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
 import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
-import { BAD_ENDINGS, SKILL_LABEL } from '../game/data';
+import { SKILL_LABEL } from '../game/data';
+import { CRISIS } from '../data/rules';
 import { chapterGoal, chapterInfo, finaleScript, nextLvNeed, regulars, streamCount } from '../game/engine';
 import { persona } from '../game/persona';
 import { tierName, xpNeed } from '../game/progress';
 import { broadcastPower, fanRarity } from '../game/realtime';
-import type { BadEndId, GameState, Meta, Skill, Snapshot, Topic } from '../game/types';
+import type { GameState, Meta, Skill, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { sfx } from './sound';
@@ -184,20 +185,20 @@ export function CollectionScreen({ g }: { g: GameState }) {
 }
 
 export function EndingList({ meta }: { meta: Meta }) {
-  const all: { id: string; title: string; cause: string }[] = [
-    ...Object.entries(BAD_ENDINGS).map(([id, e]) => ({ id, title: e.title, cause: e.cause })),
-    { id: 'true', title: 'TRUE END · 하꼬에서 최애까지', cause: '대형 기념 라이브 성공' },
+  const all: { id: string; title: string; cause: string; icon: string }[] = [
+    ...Object.entries(CRISIS).map(([id, c]) => ({ id, title: `위기 · ${c.name}`, cause: c.cause, icon: c.icon })),
+    { id: 'true', title: '데뷔 편 완료 · 하꼬에서 최애까지', cause: '대형 기념 라이브 성공', icon: '✦' },
   ];
   return (
     <div className="list endings">
-      <p className="count">{all.filter((e) => meta.endingsSeen.includes(e.id)).length}/{all.length} · ⏪{meta.rewinds}</p>
+      <p className="muted">위기는 게임 오버가 아니에요. 겪고 극복한 기록이 여기 남아요.</p>
+      <p className="count">{all.filter((e) => meta.endingsSeen.includes(e.id)).length}/{all.length}</p>
       {all.map((e) => {
         const seen = meta.endingsSeen.includes(e.id);
         return (
           <div key={e.id} className={'ending-row' + (seen ? '' : ' locked') + (e.id === 'true' ? ' true' : '')} data-skin="tile">
             <img src={asset(e.id === 'true' ? 'end_true' : 'end_bad')} alt="" />
-            <div><b>{seen ? e.title : '???'}</b>{seen && <small>{e.cause}</small>}</div>
-            {seen && e.id !== 'true' && meta.immune.includes(e.id as BadEndId) && <em>면역</em>}
+            <div><b>{seen ? `${e.icon} ${e.title}` : '???'}</b>{seen && <small>{e.cause}</small>}</div>
           </div>
         );
       })}
@@ -205,14 +206,6 @@ export function EndingList({ meta }: { meta: Meta }) {
   );
 }
 
-export function SnapList({ snaps }: { snaps: Snapshot[] }) {
-  return (
-    <div className="list">
-      <p className="muted">배드엔딩을 만나면 여기 기록된 분기점으로 돌아가 이어서 할 수 있어요. (그 엔딩은 면역!)</p>
-      {snaps.length ? [...snaps].reverse().map((x) => <div key={x.id} className="ending-row" data-skin="tile"><span className="snap-ic">⏪</span><div><b>{x.label}</b><small>D{x.day}</small></div></div>) : <p className="muted center">아직 없음</p>}
-    </div>
-  );
-}
 
 // ===== 설정 =====
 export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInstall }: {
@@ -251,39 +244,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   );
 }
 
-// ===== 배드엔딩 =====
-export function BadEnding({ g, id, snaps, onRewind, onTitle }: { g: GameState; id: BadEndId; snaps: Snapshot[]; onRewind: (s: Snapshot) => void; onTitle: () => void }) {
-  const e = BAD_ENDINGS[id];
-  const [show, setShow] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setShow(true), 900); return () => clearTimeout(t); }, []);
-  const list = [...snaps].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
-  return (
-    <div className="screen ending bad">
-      <div className="end-art" style={{ backgroundImage: `url(${asset('end_bad')})` }} />
-      <Avatar outfit={g.outfit} expr="sad" className="end-avatar" />
-      <div className="end-body" data-skin="panel">
-        <small className="end-kind">BAD END</small>
-        <h1>{e.title}</h1>
-        <p className="end-cause">{g.name} · D{g.day} · {e.cause}</p>
-        <p className="end-lesson">💡 {e.lesson}</p>
-        {show && (
-          <div className="rewind">
-            <h3>⏪ 분기점으로 <small>이 엔딩은 면역!</small></h3>
-            {list.map((s) => (
-              <button key={s.id} className="btn snap" onClick={() => onRewind(s)}>
-                <b>{s.label}</b>
-                <small>D{s.day}</small>
-              </button>
-            ))}
-            <button className="btn ghost" onClick={onTitle}>타이틀로</button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ===== 피날레 · 트루엔딩 =====
+// ===== 피날레 · 데뷔 편 완료 =====
 export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: boolean; onDone: () => void; onBack: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [step, setStep] = useState(-1);
@@ -332,7 +293,8 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
   );
 }
 
-export function TrueEnding({ g, meta, onTitle }: { g: GameState; meta: Meta; onTitle: () => void }) {
+// 대형 기념 라이브를 마치면 한 번 보여 주는 데뷔 편(튜토리얼) 완료 연출. 게임은 계속된다
+export function DebutComplete({ g, onContinue }: { g: GameState; onContinue: () => void }) {
   const title = finaleScript(g, []).title;
   const ch = CHAR_BY_ID[g.outfit];
   return (
@@ -341,19 +303,19 @@ export function TrueEnding({ g, meta, onTitle }: { g: GameState; meta: Meta; onT
       <Confetti />
       <Avatar outfit={g.outfit} expr="heart" pose="aegyo" className="end-avatar" model2 />
       <div className="end-body" data-skin="panel">
-        <small className="end-kind">TRUE END</small>
+        <small className="end-kind">데뷔 편 완료</small>
         <h1>{title}</h1>
         <p className="end-cause">{g.name}{ch ? ` (${ch.title})` : ''} · Lv.{num(g.lv)} {tierName(g.lv)} · D{g.day}</p>
-        <p className="end-text">"고마워요. 저, 누군가의 최애가 됐네요."</p>
+        <p className="end-text">"고마워요. 저, 누군가의 최애가 됐네요. 그리고… 이제 시작이에요."</p>
         <div className="stat-grid">
           <div><span>👥 팔로워</span><b><CountUp value={g.followers} dur={1500} /></b></div>
           <div><span>👁 최고</span><b>{num(g.bestPeak.value)}</b></div>
           <div><span>📺 방송</span><b>{streamCount(g)}</b></div>
           <div><span>💌 단골</span><b>{regulars(g)}</b></div>
           <div><span>💰 수익</span><b>{short(g.money)}</b></div>
-          <div><span>⏪ 복귀</span><b>{meta.rewinds}</b></div>
+          <div><span>🛡 위기 극복</span><b>{(g.crisisLog ?? []).length}</b></div>
         </div>
-        <button className="btn primary big" data-skin="btn_primary" onClick={onTitle}>타이틀로</button>
+        <button className="btn primary big" data-skin="btn_primary" onClick={onContinue}>계속 방송하기 ▶</button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COS, COS_BY_ID, COS_COST, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
 import { BONUS_LABEL, RARITY_COLOR } from '../data/fans';
+import { crisisBlocks } from '../game/crisis';
 import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsStats } from '../game/closet';
 import type { GameState } from '../game/types';
 import { asset, short } from './common';
@@ -56,14 +57,16 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
     if (r) { sfx.perfect(); setGot(r); } else sfx.miss();
   };
   const list = COS.filter((c) => c.slot === slot);
+  const locked = crisisBlocks(g, 'cosPull');
   return (
     <div className="xpage">
       <div className="xhead ribbon">꾸미기 가챠</div>
       <div className="pullbar">
-        <button className="pbtn" onClick={() => run(1)}>1회<small>💖 {COS_COST}</small></button>
-        <button className="pbtn big" onClick={() => run(10)}>10회<small>💖 {Math.round(COS_COST * 9)}</small></button>
+        <button className="pbtn" disabled={locked} onClick={() => run(1)}>1회<small>💖 {COS_COST}</small></button>
+        <button className="pbtn big" disabled={locked} onClick={() => run(10)}>10회<small>💖 {Math.round(COS_COST * 9)}</small></button>
         <span className="mine">💖 {short(g.hearts)}</span>
       </div>
+      {locked && <p className="note">💸 생활비 연체 중에는 꾸미기 뽑기를 할 수 없어요. 빚을 갚으면 다시 열려요.</p>}
       {got && (
         <div className="got-strip">{got.map((x, i) => { const d = COS_BY_ID[x.id]; return <span key={i} style={{ borderColor: RARITY_COLOR[d.r] }}>{d.icon}<i>{d.r}</i>{x.isNew && <em>NEW</em>}</span>; })}</div>
       )}

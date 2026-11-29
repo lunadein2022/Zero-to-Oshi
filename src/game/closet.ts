@@ -1,4 +1,5 @@
 import { COS, COS_BY_ID, COS_COST, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
+import { crisisBlocks } from './crisis';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
@@ -13,6 +14,7 @@ export function cosBonus(s: GameState, kind: BonusKind) {
   return b;
 }
 export function cosPull(s: GameState, n: 1 | 10) {
+  if (crisisBlocks(s, 'cosPull')) return null; // 생활비 연체 중
   const cost = COS_COST * n * (n === 10 ? 0.9 : 1);
   if (s.hearts < cost) return null;
   s.hearts -= cost;

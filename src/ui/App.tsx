@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  checkBadNow, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, resolveNoticeChoice, rewindTo,
+  checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, finishLive, newGame, resolveNoticeChoice,
   skipStream, startLive,
 } from '../game/engine';
+import { resolveCrisisIfDue } from '../game/crisis';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
 import { IDLE_CAP_HOURS } from '../data/rules';
 import { CHAPTERS } from '../game/data';
 import { canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
-import { loadGame, loadMeta, loadSnaps, saveGame, saveMeta, saveSnaps, wipeAll } from '../game/store';
-import type { GameState, Meta, Reward, Snapshot } from '../game/types';
+import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
+import type { GameState, Meta, Reward } from '../game/types';
 import { AVATAR_FRAMES, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
-import { Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
+import { CrisisCard, Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
 import { CafePage, DrawerPage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
-  BadEnding, ChannelScreen, CollectionScreen, CutIn, EndingList, FandomModal, Finale, ReportModal, SettingsScreen, SnapList, TrueEnding,
+  ChannelScreen, CollectionScreen, CutIn, DebutComplete, EndingList, FandomModal, Finale, ReportModal, SettingsScreen,
 } from './screens';
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
@@ -56,7 +57,6 @@ export default function App() {
   const [meta, setMetaState] = useState<Meta>(loadMeta);
   const metaRef = useRef(meta);
   metaRef.current = meta;
-  const [snaps, setSnapsState] = useState<Snapshot[]>(loadSnaps);
   const [view, setView] = useState<View>('title');
   const [tab, setTab] = useState<TabKey>('home');
   const [side, setSide] = useState<SideKey | null>(null);
@@ -78,13 +78,13 @@ export default function App() {
   const reduce = meta.settings.reduceMotion;
 
   const setMeta = useCallback((m: Meta) => { setMetaState(m); saveMeta(m); }, []);
-  const setSnaps = (list: Snapshot[]) => { setSnapsState(list); saveSnaps(list); };
 
   const act = useCallback((fn: (s: GameState) => void, opts: { save?: boolean } = {}) => {
     const s = gRef.current;
     if (!s) return;
     fn(s);
-    if (s.phase !== 'live' && !s.ending) checkBadNow(s, metaRef.current);
+    // 위기: 풀릴 때가 됐으면 회복, 게이지가 바닥났으면 위기 진입 (라이브 중엔 방송이 끝난 뒤에)
+    if (s.phase !== 'live') { resolveCrisisIfDue(s); checkCrisisNow(s); }
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
@@ -144,12 +144,19 @@ export default function App() {
     saveGame(s);
   }, [mlog, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 겪은 위기와 데뷔 편 완료를 기록 목록(meta.endingsSeen)에 남긴다
+  const crisisId = g?.crisis?.id;
+  const debutDone = !!g?.finaleDone;
   useEffect(() => {
-    if (g?.ending) {
-      const id = g.ending.kind === 'true' ? 'true' : g.ending.id;
-      if (!meta.endingsSeen.includes(id)) setMeta({ ...meta, endingsSeen: [...meta.endingsSeen, id] });
-    }
-  }, [g?.ending]); // eslint-disable-line react-hooks/exhaustive-deps
+    const id = crisisId ?? (debutDone ? 'true' : null);
+    if (id && !meta.endingsSeen.includes(id)) setMeta({ ...meta, endingsSeen: [...meta.endingsSeen, id] });
+  }, [crisisId, debutDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 위기 중에는 남은 시간을 갱신하고, 시간이 다 되면 회복시킨다
+  useEffect(() => {
+    if (!crisisId) return;
+    const t = window.setInterval(() => act(() => {}), 15000);
+    return () => clearInterval(t);
+  }, [crisisId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { PRELOAD.forEach((n) => { const i = new Image(); i.src = asset(n); }); }, []);
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 
@@ -159,24 +166,9 @@ export default function App() {
     const s = newGame(o);
     gRef.current = s;
     saveGame(s);
-    setSnaps([makeSnap(s, 'start', '데뷔 직전')]);
     setTab('home');
     setView('game');
     setVer((v) => v + 1);
-  };
-  const rewind = (snap: Snapshot) => {
-    const s = gRef.current;
-    const bad = s?.ending?.kind === 'bad' ? s.ending.id : null;
-    const ns = rewindTo(snap);
-    gRef.current = ns;
-    saveGame(ns);
-    setMeta({ ...meta, rewinds: meta.rewinds + 1, immune: bad && !meta.immune.includes(bad) ? [...meta.immune, bad] : meta.immune });
-    setSnaps(snaps.filter((x) => x.createdAt <= snap.createdAt));
-    setTab('home');
-    setReport(null);
-    setEveningMsg(null);
-    setVer((v) => v + 1);
-    toast.show(`⏪ ${snap.label}`);
   };
   const sleep = () => {
     const s = gRef.current!;
@@ -184,10 +176,9 @@ export default function App() {
     const weekLogs = s.logs.filter((l) => l.day > s.day - 7);
     const week = weekEnd ? { streams: weekLogs.filter((l) => l.topic).length, gained: weekLogs.reduce((a, l) => a + l.newFollowers, 0), peak: Math.max(0, ...weekLogs.map((l) => l.peak)) } : null;
     let res: ReturnType<typeof endDay> | null = null;
-    act((x) => { res = endDay(x, metaRef.current); });
+    act((x) => { res = endDay(x); });
     const r = res as ReturnType<typeof endDay> | null;
-    if (r?.snapshot) setSnaps([...loadSnaps(), r.snapshot]);
-    if (r && !gRef.current?.ending) {
+    if (r) {
       setReport({ report: r.report, chapterUp: r.chapterUp, week });
       if (r.chapterUp) {
         const c = CHAPTERS[gRef.current!.chapter - 1];
@@ -216,10 +207,10 @@ export default function App() {
     return (
       <div className="app">
         <div className="screen outer" style={{ backgroundImage: `url(${asset('bg_title')})` }}>
-          <Sheet title={view === 'endings' ? '엔딩' : '설정'} onClose={() => setView('title')}>
+          <Sheet title={view === 'endings' ? '위기 · 기록' : '설정'} onClose={() => setView('title')}>
             {view === 'endings' ? <EndingList meta={meta} /> : (
               <SettingsScreen meta={meta} setMeta={setMeta} inGame={false} onTitle={() => setView('title')} onInstall={() => setInstall(true)}
-                onWipe={() => { wipeAll(); gRef.current = null; setSnapsState([]); setVer((v) => v + 1); toast.show('🗑 삭제 완료'); }} />
+                onWipe={() => { wipeAll(); gRef.current = null; setVer((v) => v + 1); toast.show('🗑 삭제 완료'); }} />
             )}
           </Sheet>
         </div>
@@ -230,17 +221,15 @@ export default function App() {
   }
 
   const s = g!;
-  if (s.ending?.kind === 'bad') {
-    return <div className="app"><BadEnding g={s} id={s.ending.id} snaps={snaps} onRewind={rewind} onTitle={() => setView('title')} />{toast.node}</div>;
-  }
-  if (s.ending?.kind === 'true') {
-    return <div className="app"><TrueEnding g={s} meta={meta} onTitle={() => setView('title')} /></div>;
+  // 데뷔 편(튜토리얼) 완료 연출: 한 번 보여 주고 계속 플레이
+  if (s.finaleDone && !s.flags.includes('debut_seen')) {
+    return <div className="app"><DebutComplete g={s} onContinue={() => act((x) => { x.flags.push('debut_seen'); })} /></div>;
   }
   if (s.phase === 'live' && s.live) {
     return (
       <div className="app">
         <LiveScreen g={s} meta={meta} setMeta={setMeta} act={act} tut={s.tut === TUT_LIVE} onTut={() => act((x) => { x.tut = TUT_DONE; })}
-          onFinish={() => act((x) => { finishLive(x); checkBadNow(x, metaRef.current); })} />
+          onFinish={() => act((x) => { finishLive(x); })} />
       </div>
     );
   }
@@ -301,6 +290,7 @@ export default function App() {
               onChest={(r) => got(r, '애교 게이지 MAX!')} />
             <SideIcons g={s} onOpen={openSide} />
             <div className="phase-dock">
+              <CrisisCard g={s} act={act} toast={toast.show} />
               <PhasePanel g={s}
                 onDay={(id) => { act((x) => doDayAction(x, id)); tutNext(8); }}
                 onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 9) x.tut = TUT_LIVE; }); }}
@@ -334,17 +324,16 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => setSide(null)} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '엔딩', snaps: '분기점', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
           {menu === 'book' && <CollectionScreen g={s} />}
           {menu === 'endings' && <EndingList meta={meta} />}
           {menu === 'drawer' && <DrawerPage g={s} />}
           {menu === 'cafe' && <CafePage g={s} />}
           {menu === 'closet' && <WardrobePage g={s} act={act} />}
-          {menu === 'snaps' && <SnapList snaps={snaps} />}
           {menu === 'settings' && (
             <SettingsScreen meta={meta} setMeta={setMeta} inGame onTitle={() => { setMenu(null); setView('title'); }} onInstall={() => setInstall(true)}
-              onWipe={() => { wipeAll(); gRef.current = null; setSnapsState([]); setMenu(null); setView('title'); setVer((v) => v + 1); }} />
+              onWipe={() => { wipeAll(); gRef.current = null; setMenu(null); setView('title'); setVer((v) => v + 1); }} />
           )}
         </Sheet>
       )}

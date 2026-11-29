@@ -219,13 +219,12 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 // ===================================================================
 // 메뉴
 // ===================================================================
-export type MenuKey = 'channel' | 'book' | 'endings' | 'snaps' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet';
+export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet';
 export function MenuPage({ onOpen }: { onOpen: (k: MenuKey) => void }) {
   const items: [MenuKey, string, string, string][] = [
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
     ['book', '추억 도감', 'prop_letter', '팬 · 클립 · 일지'],
-    ['endings', '엔딩', 'ic_chest', '모은 엔딩'],
-    ['snaps', '분기점', 'ic_calendar', '되돌아가기'],
+    ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],
     ['settings', '설정', 'ic_mission', '소리 · 모션'],
     ['drawer', '내 서랍', 'ic_chest', '아이템 · 설명'],
     ['cafe', '팬카페·SNS', 'ic_heart', '회원수 · 평판'],

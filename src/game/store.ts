@@ -1,5 +1,6 @@
 import type { GameState, Meta, Snapshot } from './types';
 import { initV3 } from './progress';
+import { enterCrisis } from './crisis';
 
 // ===== 저장된 난수 (mulberry32) =====
 export function rand(s: { rng: number }): number {
@@ -35,6 +36,7 @@ export function loadGame(): GameState | null {
     if (s.version === 2) { initV3(s); s.version = 3; }
     if (s.version === 3) initV3(s);
     noticeV310(s);
+    migrateEnding(s);
     if (s.version !== SAVE_VERSION) {
       localStorage.setItem(K_BACKUP, raw); // 예전 버전은 복사본 보존
       return null;
@@ -43,6 +45,15 @@ export function loadGame(): GameState | null {
   } catch {
     return null;
   }
+}
+
+// v3.11 엔딩 제거: 배드엔딩에서 멈춘 세이브는 위기 상태로, 트루엔딩 세이브는 데뷔 편 완료로 이어서 한다
+function migrateEnding(s: GameState) {
+  const e = s.ending;
+  if (!e) return;
+  s.ending = null;
+  if (e.kind === 'bad') enterCrisis(s, e.id);
+  else s.finaleDone = true;
 }
 
 // v3.10 규칙 변경 안내: 꾸미기를 가진 기존 세이브에 한 번만 띄운다 (세이브에 표시를 남긴다)

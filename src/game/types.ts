@@ -257,7 +257,9 @@ export interface GameState {
   softLandings: string[]; // 면역으로 넘긴 기록
   forcedRest: boolean;
   noticeQueue: Notice[];
-  ending: null | { kind: 'bad'; id: BadEndId } | { kind: 'true' };
+  ending: null | { kind: 'bad'; id: BadEndId } | { kind: 'true' }; // v3.11부터 쓰지 않음 (예전 세이브 변환용)
+  crisis?: Crisis | null; // 진행 중인 위기
+  crisisLog?: { id: BadEndId; day: number }[]; // 지금까지 겪은 위기
   finaleDone: boolean;
   milestones: string[];
   lastAux: string[];
@@ -351,3 +353,13 @@ export interface Settings {
 // 등급 · 보너스 종류 (팬카드·코스튬 공용)
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR';
 export type BonusKind = 'xp' | 'hearts' | 'follow' | 'money' | 'hype' | 'mental' | 'quality';
+
+// 위기 상태 (엔딩 대신)
+export interface Crisis {
+  id: BadEndId;
+  since: number; // 시작 시각(ms)
+  day: number; // 시작한 게임 일차
+  until?: number; // 실시간 대기로 풀리는 시각(ms)
+  actionsLeft?: number; // 남은 현생 행동 횟수
+  mul: number; // 반복 배율 (대기 시간 · 비용)
+}
