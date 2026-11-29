@@ -519,18 +519,18 @@ p.lead{font-size:34px;line-height:1.5;color:#c9d0ff;max-width:1100px;font-weight
 
 <script>
 (() => {
-  const A = '../assets/';
+  const A = '../assets/'; const IMG = window.__IMG || {}; const U = (n) => IMG[n] || A + n;
   const CH = [['luna','루나','수다 요정'],['momo','모모','노래하는 아이돌'],['mint','민트','게임 장인'],['duke','카일런','북부의 대공'],['butler','세바스','안경 집사'],['undine','리안','물의 정령']];
   // 표지 캐릭터 순환
   const cc = document.getElementById('coverChars');
-  CH.forEach((c, i) => { const im = new Image(); im.src = A + 'avatar_' + c[0] + '_happy.webp'; im.style.cssText = 'right:' + (i % 2 ? 40 : 300) + 'px;opacity:0;transform:translateY(40px) scale(.95)'; cc.appendChild(im); });
+  CH.forEach((c, i) => { const im = new Image(); im.src = U('avatar_' + c[0] + '_happy.webp'); im.style.cssText = 'right:' + (i % 2 ? 40 : 300) + 'px;opacity:0;transform:translateY(40px) scale(.95)'; cc.appendChild(im); });
   let ci = 0; const rot = () => { [...cc.children].forEach((im, i) => { const on = i === ci % CH.length || i === (ci + 1) % CH.length; im.style.opacity = on ? 1 : 0; im.style.transform = on ? 'none' : 'translateY(40px) scale(.95)'; im.style.right = (i === ci % CH.length ? 300 : -40) + 'px'; im.style.zIndex = i === ci % CH.length ? 2 : 1; }); ci += 2; };
   rot(); setInterval(rot, 2600);
   // 라인업
   const lu = document.getElementById('lineup');
-  CH.forEach((c, i) => { const f = document.createElement('figure'); f.className = 'a'; f.style.setProperty('--d', .45 + i * .14); f.innerHTML = '<img src="' + A + 'avatar_' + c[0] + '_happy.webp" alt=""><figcaption><b>' + c[1] + '</b>' + c[2] + '</figcaption>'; lu.appendChild(f); });
+  CH.forEach((c, i) => { const f = document.createElement('figure'); f.className = 'a'; f.style.setProperty('--d', .45 + i * .14); f.innerHTML = '<img src="' + U('avatar_' + c[0] + '_happy.webp') + '" alt=""><figcaption><b>' + c[1] + '</b>' + c[2] + '</figcaption>'; lu.appendChild(f); });
   const ec = document.getElementById('endChars');
-  CH.forEach((c) => { const im = new Image(); im.src = A + 'avatar_' + c[0] + '_happy.webp'; ec.appendChild(im); });
+  CH.forEach((c) => { const im = new Image(); im.src = U('avatar_' + c[0] + '_happy.webp'); ec.appendChild(im); });
 
   // ===== 3D 카메라 =====
   const stage = document.getElementById('stage'), world = document.getElementById('world'), dolly = document.getElementById('dolly'), flash = document.getElementById('flash');
