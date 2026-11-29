@@ -3,69 +3,31 @@ import { CHARACTERS } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
 import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../data/personas';
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
-import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
+import { Avatar, Ico, Modal, Sparkles, asset } from './common';
 import { sfx } from './sound';
 
 const TOPIC_ICON: Record<Skill, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
-// ===================================================================
-// 타이틀 — 캐릭터가 한 명씩 돌아가며 포즈·표정
-// ===================================================================
-const TITLE_SEQ: { expr: Expr; pose?: Pose; motion: string }[] = [
-  { expr: 'happy', motion: 'm-pop' },
-  { expr: 'wink', motion: 'm-bounce' },
-  { expr: 'neutral', pose: 'aegyo', motion: 'm-jump' },
-  { expr: 'laugh', motion: 'm-bounce' },
-  { expr: 'neutral', pose: 'cheer', motion: 'm-jump' },
-];
-export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed, reduce }: {
-  save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean; reduce: boolean;
+export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed }: {
+  save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean;
 }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (reduce) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 1500);
-    return () => clearInterval(id);
-  }, [reduce]);
-  const ci = Math.floor(tick / TITLE_SEQ.length) % CHARACTERS.length;
-  const c = CHARACTERS[ci];
-  const step = TITLE_SEQ[tick % TITLE_SEQ.length];
-  const pose = step.pose ?? (c.id === 'momo' && tick % TITLE_SEQ.length === 3 ? 'sing' : undefined);
   return (
-    <div className="screen title-screen" style={{ ['--cc' as string]: c.color }}>
-      <div className="title-bg" style={{ backgroundImage: `url(${asset('stage_title')})` }} />
-      <div className="title-glow" />
-      <StageFX color={c.color} hot />
-      {!reduce && <Sparkles n={24} />}
-      <div className="title-char" key={c.id}>
-        <Avatar outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
-        <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>
-      </div>
-      <div className="title-logo" data-skin="logo_title">
-        <div className="logo-en">
-          {'Zero'.split('').map((ch, i) => <span key={i} style={{ animationDelay: `${i * 0.08}s` }}>{ch}</span>)}
-          <i>to</i>
-          {'Oshi'.split('').map((ch, i) => <span key={i} style={{ animationDelay: `${0.4 + i * 0.08}s` }}>{ch}</span>)}
-        </div>
-        <div className="logo-ko">하꼬에서 최애까지</div>
-      </div>
-      <nav className="title-menu">
-        {save ? (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onContinue(); }}>
-            ▶ 이어하기 <small>{save.name} · Lv.{save.lv ?? 1} · D{save.day}</small>
-          </button>
-        ) : (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onNew(); }}>✨ 데뷔하기</button>
-        )}
-        {save && <button className="btn big" data-skin="btn_secondary" onClick={() => { sfx.tap(); onNew(); }}>✨ 새로 데뷔</button>}
-        <div className="title-row">
-          <button className="btn small" data-skin="btn_small" onClick={onEndings}>🏆 엔딩</button>
-          <button className="btn small" data-skin="btn_small" onClick={onSettings}>⚙ 설정</button>
-          {!installed && <button className="btn small" data-skin="btn_small" onClick={onInstall}>📲 앱 설치</button>}
+    <main className="screen record-cover" style={{ ['--cover-image' as string]: `url(${asset('broadcast_cover')})` }}>
+      <header className="cover-type">
+        <h1 aria-label="Zero to Oshi">Zero <i>to</i><br />Oshi<span>.</span></h1>
+        <p>하꼬에서 최애까지</p>
+      </header>
+      <nav className="cover-actions" aria-label="게임 시작">
+        <button className="cover-start" onClick={() => { sfx.tap(); if (save) onContinue(); else onNew(); }}>
+          <span>{save ? '이어하기' : '데뷔하기'}{save && <small>{save.name} · DAY {save.day}</small>}</span><b aria-hidden="true">↗</b>
+        </button>
+        <div className="cover-links">
+          {save && <button onClick={onNew}>새로 데뷔</button>}
+          <button onClick={onEndings}>엔딩</button><button onClick={onSettings}>설정</button>
+          {!installed && <button onClick={onInstall}>앱 설치</button>}
         </div>
       </nav>
-      <div className="title-dots">{CHARACTERS.map((x, i) => <i key={x.id} className={i === ci ? 'on' : ''} />)}</div>
-    </div>
+    </main>
   );
 }
 
