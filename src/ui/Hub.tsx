@@ -82,6 +82,8 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
 // ===================================================================
 export type SideKey = 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
 export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) => void }) {
+  const [open, setOpen] = useState(false);
+  const guided = g.tut === 1 ? 'mail' : g.tut === 7 ? 'dice' : null;
   const [, tick] = useState(0);
   useEffect(() => { const id = window.setInterval(() => tick((v) => v + 1), 15000); return () => clearInterval(id); }, []);
   const idle = idleHearts(g);
@@ -94,8 +96,9 @@ export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) =>
   ];
   return (
     <div className="side-icons">
-      {items.map((x) => (
-        <button key={x.k} className={'side' + (x.badge ? ' has' : '')} data-skin={x.skin} data-tut={'side-' + x.k} onClick={() => { sfx.tap(); onOpen(x.k); }}>
+      <button className="utility-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '닫기 ×' : '보상함'}</button>
+      {items.filter(x => open || x.k === guided).map((x) => (
+        <button key={x.k} className={'side' + (x.badge ? ' has' : '')} data-skin={x.skin} data-tut={'side-' + x.k} onClick={() => { sfx.tap(); setOpen(false); onOpen(x.k); }}>
           <span className="ico"><img src={asset(x.ic)} alt="" /></span>
           <small>{x.label}</small>
           {x.badge && <em className="dot-badge" data-skin="side_badge">{x.badge}</em>}
