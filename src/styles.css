@@ -1140,7 +1140,7 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .rv-info > small { font-size: 11px; color: var(--ink2); }
 .rv-stars { font-size: 13px; color: var(--gold2); letter-spacing: -1px; }
 .collab-screen { display: flex; flex-direction: column; color: #fff; }
-.collab-screen > * { position: relative; z-index: 2; }
+.collab-screen > :not(.live-bg):not(.mini-wrap) { position: relative; z-index: 2; }
 .collab-screen > .live-bg { position: absolute; z-index: 0; filter: brightness(.75) saturate(1.1); }
 .cb-top { display: flex; align-items: center; gap: 8px; padding: calc(var(--safe-t) + 10px) 12px 0; }
 .cb-tag { font: 14px var(--font); padding: 3px 10px; border-radius: 10px; background: rgba(20, 10, 40, .6); }
