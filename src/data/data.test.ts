@@ -6,6 +6,8 @@ import { CREW } from './crew';
 import { CARD_DEF, FAN_BY_ID, FAN_CARD_RATES } from './fans';
 import { GEAR, ITEMS } from './gear';
 import { PERSONA_LIST } from './personas';
+import { RIVALS } from './rivals';
+import { SUB_MILESTONES } from './career';
 
 const files = (glob: Record<string, unknown>) => new Set(Object.keys(glob).map((k) => k.split('/').pop()!));
 const assets = files(import.meta.glob('/public/assets/*.webp'));
@@ -51,6 +53,17 @@ describe('서로 가리키는 id', () => {
   it('id 가 겹치지 않는다', () => {
     expect(new Set(COS.map((c) => c.id)).size).toBe(COS.length);
     expect(new Set(GEAR.map((g) => g.id)).size).toBe(GEAR.length);
+  });
+});
+
+describe('커리어 · 합방', () => {
+  it('라이벌은 있는 캐릭터를 가리키고, 캐릭터마다 라이벌이 하나씩 있다', () => {
+    const ids = new Set(CHARACTERS.map((c) => c.id as string));
+    for (const r of RIVALS) expect(ids.has(r.char), r.id).toBe(true);
+    for (const c of CHARACTERS) expect(RIVALS.some((r) => r.char === c.id), c.id).toBe(true);
+  });
+  it('구독자 달성 기준은 오름차순', () => {
+    for (let i = 1; i < SUB_MILESTONES.length; i++) expect(SUB_MILESTONES[i].at).toBeGreaterThan(SUB_MILESTONES[i - 1].at);
   });
 });
 

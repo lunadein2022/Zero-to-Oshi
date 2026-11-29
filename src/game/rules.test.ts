@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { COS_BY_ID } from '../data/cosmetics';
 import { CHALLENGE, CRISIS, CRISIS_RULES, WEEKLY_COST } from '../data/rules';
 import { cosPull } from './closet';
+import { UPLOADS } from '../data/career';
+import { COLLAB } from '../data/rivals';
+import { platforms, uploadVideo } from './career';
+import { canCollab, finishCollab, quitCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { checkCrisis, crisisBlocks, freeRecover, repayWithStars, resolveCrisisIfDue, shortenCost, shortenCrisis } from './crisis';
 import {
-  advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
+  advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
 } from './engine';
-import { LV_GATE, bonus, pull, rollDice } from './progress';
+import { LV_GATE, bonus, pull, questList, rollDice } from './progress';
 import { applyMiniResult } from './realtime';
 import type { GameState } from './types';
 
@@ -229,5 +233,91 @@ describe('뽑기', () => {
     const t = rewindTo(snap);
     const b = { cards: pull(t, 10)!.map((r) => r.id), cos: cosPull(t, 10)!.map((r) => r.id), dice: rollDice(t) };
     expect(b).toEqual(a);
+  });
+});
+
+describe('커리어 1단계: 멀티 플랫폼', () => {
+  const debuted = () => { const s = veteran(game({ chapter: 5, followers: 30_000 })); completeFinale(s); s.phase = 'evening'; s.eveningAction = null; return s; };
+  it('데뷔 편을 마치기 전에는 업로드를 할 수 없다', () => {
+    const s = veteran(game({ phase: 'evening' }));
+    expect(doEvening(s, 'upload', { platform: 'yt' })).toBe('');
+    expect(s.platforms).toBeUndefined();
+  });
+  it('업로드하면 그 플랫폼 구독자·조회수·수익이 쌓인다', () => {
+    const s = debuted();
+    const money = s.money;
+    const msg = doEvening(s, 'upload', { platform: 'yt' });
+    expect(msg).toContain('업로드');
+    const yt = s.platforms!.yt;
+    expect(yt.uploads).toBe(1);
+    expect(yt.views).toBeGreaterThan(0);
+    expect(yt.subs).toBe(Math.round(yt.views * UPLOADS.yt.subRate));
+    expect(s.money).toBe(money + Math.round(yt.views * UPLOADS.yt.wonPerView));
+    expect(s.platforms!.tt.uploads).toBe(0);
+  });
+  it('구독자 1,000명을 넘으면 달성 보상', () => {
+    const s = debuted();
+    platforms(s).ig.subs = 990;
+    const t = s.tickets;
+    uploadVideo(s, 'ig');
+    expect(s.platforms!.ig.subs).toBeGreaterThanOrEqual(1000);
+    expect(s.tickets).toBe(t + 3);
+  });
+  it('데뷔 편 뒤에는 퀘스트 바가 커리어 퀘스트로 바뀐다', () => {
+    const s = debuted();
+    expect(questList(s)[0].text).toBe('첫 영상 업로드');
+    expect(questList(s)[0].ok(s, 0)).toBe(false);
+    uploadVideo(s, 'tt');
+    expect(questList(s)[0].ok(s, 0)).toBe(true);
+  });
+});
+
+describe('NPC 합방', () => {
+  const ready = () => { const s = veteran(game({ chapter: 5, followers: 30_000, stamina: 90, mental: 60 })); completeFinale(s); s.phase = 'studio'; return s; };
+  it('데뷔 편 중에는 합방을 시작할 수 없다', () => {
+    const s = veteran(game({ phase: 'studio' }));
+    expect(startCollab(s, 'momo')).toBe(false);
+  });
+  it('내 캐릭터는 라이벌 목록에 없다', () => {
+    const s = ready();
+    expect(rivalsFor(s).map((r) => r.char)).not.toContain(s.outfit);
+    expect(startCollab(s, 'luna')).toBe(false); // 내가 루나
+  });
+  it('3판 중 2판을 이기면 승리, 첫 승 보너스', () => {
+    const s = ready();
+    expect(startCollab(s, 'undine')).toBe(true);
+    expect(s.phase).toBe('collab');
+    for (let i = 0; i < 3; i++) recordRound(s, 100);
+    const res = finishCollab(s)!;
+    expect(res.win).toBe(true);
+    expect(res.firstWin).toBe(true);
+    expect(res.reward.tickets).toBe(COLLAB.firstWinTickets);
+    expect(res.reward.hearts).toBe(COLLAB.reward.hearts);
+    expect(s.collabWins).toBe(1);
+    expect(s.phase).toBe('evening');
+    expect(s.logs.at(-1)!.sceneTitle).toContain('합방');
+  });
+  it('지면 보상은 60%', () => {
+    const s = ready();
+    startCollab(s, 'duke');
+    for (let i = 0; i < 3; i++) recordRound(s, 0);
+    const res = finishCollab(s)!;
+    expect(res.win).toBe(false);
+    expect(res.reward.hearts).toBe(Math.round(COLLAB.reward.hearts! * COLLAB.loseMul));
+    expect(res.reward.tickets ?? 0).toBe(0);
+    expect(s.collabWins ?? 0).toBe(0);
+  });
+  it('라운드를 치른 뒤에는 그만둘 수 없다', () => {
+    const s = ready();
+    startCollab(s, 'mint');
+    recordRound(s, 10);
+    quitCollab(s);
+    expect(s.collab).not.toBeNull();
+  });
+  it('위기로 방송이 막히면 합방도 막힌다', () => {
+    const s = ready();
+    s.mental = 0;
+    checkCrisis(s, T0);
+    expect(canCollab(s)).toBe(false);
   });
 });

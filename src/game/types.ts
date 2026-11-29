@@ -6,6 +6,7 @@ export type Mood = 'lol' | 'love' | 'wow' | 'ask' | 'troll';
 export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart' | 'wink' | 'pout' | 'shy' | 'laugh';
 export type Pose = 'sing' | 'aegyo' | 'cheer';
 export type Phase =
+  | 'collab' // NPC 합방 (커리어 1단계)
   | 'day' // 낮(현생)
   | 'studio' // 방송 준비
   | 'live' // 라이브
@@ -259,6 +260,10 @@ export interface GameState {
   noticeQueue: Notice[];
   ending: null | { kind: 'bad'; id: BadEndId } | { kind: 'true' }; // v3.11부터 쓰지 않음 (예전 세이브 변환용)
   crisis?: Crisis | null; // 진행 중인 위기
+  platforms?: Record<'yt' | 'tt' | 'ig', PlatformStat>; // 커리어 1단계: 플랫폼별 채널
+  collab?: CollabState | null; // 진행 중인 NPC 합방
+  collabWins?: number;
+  rivalWins?: Record<string, number>; // 라이벌별 승리 수
   crisisLog?: { id: BadEndId; day: number }[]; // 지금까지 겪은 위기
   finaleDone: boolean;
   milestones: string[];
@@ -363,3 +368,8 @@ export interface Crisis {
   actionsLeft?: number; // 남은 현생 행동 횟수
   mul: number; // 반복 배율 (대기 시간 · 비용)
 }
+
+// 커리어 1단계: 플랫폼 채널
+export interface PlatformStat { subs: number; uploads: number; views: number; best: number }
+// NPC 합방 진행 상태 (앱을 닫았다 열어도 이어서 한다)
+export interface CollabState { rival: string; them: number[]; me: number[]; playing?: boolean } // playing: 라운드 진행 중 (끄고 다시 켜면 기권)

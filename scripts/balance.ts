@@ -8,6 +8,12 @@ import {
   skipStream, startLive, checkCrisisNow, eveningAllowed,
 } from '../src/game/engine';
 import { crisisBlocks, resolveCrisisIfDue } from '../src/game/crisis';
+import { completeFinale } from '../src/game/engine';
+import { finishCollab, recordRound, rivalsFor, startCollab } from '../src/game/collab';
+import { totalSubs } from '../src/game/career';
+import { PLATFORM_IDS } from '../src/data/career';
+
+const POST_DAYS = 60; // 데뷔 편 이후 커리어 1단계를 이만큼 더 플레이
 import { CHAPTERS } from '../src/game/data';
 import { regulars, buyModel } from '../src/game/engine';
 import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, LV_GATE } from '../src/game/progress';
@@ -27,6 +33,7 @@ function run(seed: number, fav: Skill, careless = false) {
   const lvAt: Record<number, number> = {};
   let gateWait = 0;
   let i = 0;
+  let collabs = 0;
   while (s.day < 400) {
     if (careless && s.crisisLog?.length) break; // 무리한 플레이는 첫 위기까지만 본다
     if (s.crisis?.until !== undefined) resolveCrisisIfDue(s, s.crisis.until); // 대기형 위기: 기다린 것으로 처리
@@ -67,9 +74,17 @@ function run(seed: number, fav: Skill, careless = false) {
       doDayAction(s, acts.includes(a) ? a : acts[0]);
     }
     if (s.phase === 'studio') {
-      if (s.milestones.includes('finale_ready')) { chDay[6] = s.day; break; }
+      if (s.milestones.includes('finale_ready') && !s.finaleDone) { chDay[6] = s.day; completeFinale(s); s.phase = 'studio'; }
+      if (s.finaleDone && s.day - chDay[6] >= POST_DAYS) break;
       if ((s.stamina < 25 && !careless) || crisisBlocks(s, 'stream')) skipStream(s);
-      else {
+      else if (s.finaleDone && s.day % 2 === 0) {
+        // NPC 합방: 상대를 돌아가며, 미니게임 점수는 40~95점 무작위
+        const rv = rivalsFor(s);
+        startCollab(s, rv[collabs++ % rv.length].id);
+        for (let k = 0; k < 3; k++) recordRound(s, 40 + Math.random() * 55);
+        finishCollab(s);
+        checkCrisisNow(s);
+      } else {
         startLive(s, s.day === 1 ? 'talk' : fav); if (s.live) s.live.auto = true;
         let g = 0;
         const miniK = Math.floor(Math.random() * 4); // 미니게임 C~S 등급
@@ -85,6 +100,7 @@ function run(seed: number, fav: Skill, careless = false) {
     }
     if (s.phase === 'evening') {
       if ((s.stamina < 35 && !careless) || !eveningAllowed(s, 'clip')) doEvening(s, 'rest');
+      else if (s.finaleDone) doEvening(s, 'upload', { platform: PLATFORM_IDS[s.day % 3] });
       else if (s.day % 4 === 0) doEvening(s, 'setup');
       else if (careless) doEvening(s, 'allnight');
       else doEvening(s, ['clip', 'practice', 'sns'][s.day % 3].replace(/^sns$/, eveningAllowed(s, 'sns') ? 'sns' : 'practice'), { skill: fav });
@@ -97,19 +113,21 @@ function run(seed: number, fav: Skill, careless = false) {
     endDay(s);
     if (s.chapter !== before) { chDay[s.chapter] = s.day; lvAt[s.chapter] = s.lv; }
   }
-  return { fav, crises: (s.crisisLog ?? []).map((c) => `${c.id}@D${c.day}`), day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.lv, lvAt, gateWait, gear: s.gear, crew: s.crew, cards: Object.keys(s.cards).length, cos: Object.keys(s.wardrobe).length };
+  return { fav, crises: (s.crisisLog ?? []).map((c) => `${c.id}@D${c.day}`), day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.lv, lvAt, gateWait, gear: s.gear, crew: s.crew, cards: Object.keys(s.cards).length, cos: Object.keys(s.wardrobe).length, career: s.finaleDone ? { quests: s.questCh === 6 ? s.quests : 0, subs: totalSubs(s), yt: s.platforms?.yt.subs ?? 0, wins: s.collabWins ?? 0, collabs } : null };
 }
 
 const fails: string[] = [];
 const DAY_MIN = 90, DAY_MAX = 220; // 정상 플레이 완주(대형 기념 라이브 준비) 기준 일수
+const CAREER_MIN = 2; // 데뷔 편 이후 POST_DAYS 일 동안 최소 커리어 퀘스트 수
 for (const fav of ['talk', 'game', 'song'] as Skill[]) {
   for (let k = 1; k <= 2; k++) {
     const r = run(1000 * k + fav.length, fav);
-    console.log(fav, JSON.stringify({ crises: r.crises, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, lvAt: r.lvAt, lv: r.lv, wait: r.gateWait, best: r.best, money: r.money, cos: r.cos }));
+    console.log(fav, JSON.stringify({ crises: r.crises, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, lvAt: r.lvAt, lv: r.lv, wait: r.gateWait, best: r.best, money: r.money, cos: r.cos, career: r.career }));
     if (k === 1 && fav === 'talk') console.log(JSON.stringify({ gear: r.gear, crew: r.crew, cards: r.cards }));
     if (r.crises.length) fails.push(`${fav}#${k}: 정상 플레이인데 위기 ${r.crises.join(', ')}`);
     else if (!r.chDay[6]) fails.push(`${fav}#${k}: ${r.day}일 안에 완주 못 함`);
     else if (r.chDay[6] < DAY_MIN || r.chDay[6] > DAY_MAX) fails.push(`${fav}#${k}: 완주 ${r.chDay[6]}일 (기준 ${DAY_MIN}~${DAY_MAX}일)`);
+    if (r.career && r.career.quests < CAREER_MIN) fails.push(`${fav}#${k}: 데뷔 편 이후 ${POST_DAYS}일 동안 커리어 퀘스트 ${r.career.quests}개 (기준 ${CAREER_MIN}개 이상)`);
   }
 }
 const careless = run(42, 'talk', true);

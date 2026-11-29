@@ -4,6 +4,8 @@ import {
   skipStream, startLive,
 } from '../game/engine';
 import { resolveCrisisIfDue } from '../game/crisis';
+import { finishCollab, type CollabResult } from '../game/collab';
+import { CollabPick, CollabResultModal, CollabScreen } from './Collab';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
@@ -71,6 +73,8 @@ export default function App() {
   const [gotR, setGotR] = useState<{ r: Reward; title: string } | null>(null);
   const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
   const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
+  const [collabPick, setCollabPick] = useState(false);
+  const [collabRes, setCollabRes] = useState<CollabResult | null>(null);
   const tutTaps = useRef(0);
   const toast = useToast();
   const g = gRef.current;
@@ -233,6 +237,13 @@ export default function App() {
       </div>
     );
   }
+  if (s.phase === 'collab' && s.collab) {
+    return (
+      <div className="app">
+        <CollabScreen g={s} act={act} reduce={reduce} onFinish={() => { let r: CollabResult | null = null; act((x) => { r = finishCollab(x); }); setCollabRes(r); }} />
+      </div>
+    );
+  }
   if (finale) {
     return (
       <div className="app">
@@ -297,6 +308,7 @@ export default function App() {
                 onSkip={() => act((x) => skipStream(x))}
                 onFinale={() => setFinale(true)}
                 onChallenge={(v) => act((x) => { x.challengeNext = v; })}
+                onCollab={() => setCollabPick(true)}
                 onEvening={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }}
                 onSleep={sleep} msg={eveningMsg} />
             </div>
@@ -319,6 +331,8 @@ export default function App() {
         {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => { x.phase = 'evening'; })} />}
       </div>
 
+      {collabPick && <CollabPick g={s} act={act} onClose={() => setCollabPick(false)} />}
+      {collabRes && <CollabResultModal g={s} res={collabRes} onClose={() => setCollabRes(null)} />}
       {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'attend' && <AttendSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => setSide(null)} />}

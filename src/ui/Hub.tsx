@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
 import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
+import { careerInfo, careerStage, platforms } from '../game/career';
+import { canCollab } from '../game/collab';
+import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
 import { CRISIS, CRISIS_RULES } from '../data/rules';
 import {
   buyLifeAction, canFreeRecover, crisisBlocks, crisisLeftMs, freeRecover, lifeActionCost, repayWithStars, shortenCost, shortenCrisis,
@@ -62,9 +65,10 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
   const regs = regulars(g);
   const ok = q ? q.ok(g, regs) : false;
   const chNo = Math.min(5, g.chapter);
+  const career = careerStage(g);
   return (
     <div className="questbar" data-skin="quest_bar">
-      <span className="qb-ch">{chNo}장</span>
+      <span className="qb-ch">{career ? `${careerInfo(g)?.icon} 커리어${career}` : `${chNo}장`}</span>
       <div className="qb-nodes">
         {list.map((_, i) => (
           <span key={i} className={'qn' + (i < pos ? ' done' : i === pos ? ' now' : '')} data-skin={i < pos ? 'quest_node_done' : i === pos ? 'quest_node_now' : 'quest_node_lock'}>
@@ -75,7 +79,7 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
       </div>
       <button className={'qb-text' + (ok ? ' ready' : '')} disabled={!ok}
         onClick={() => { let r: Reward | null = null; act((s) => { r = claimQuest(s, regulars(s)); }); got(r, '퀘스트 클리어!'); }}>
-        {q ? <><b>{q.text}</b>{ok ? <em>받기!</em> : <RewardRow r={q.reward} />}</> : <b>🎯 {chapterGoal(chNo)}</b>}
+        {q ? <><b>{q.text}</b>{ok ? <em>받기!</em> : <RewardRow r={q.reward} />}</> : <b>🎯 {career ? '다음 커리어 단계는 준비 중이에요' : chapterGoal(chNo)}</b>}
       </button>
     </div>
   );
@@ -204,12 +208,12 @@ export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (
 // ===================================================================
 // 페이즈 패널 (낮 · 방송 준비 · 저녁 · 밤)
 // ===================================================================
-export function PhasePanel({ g, onDay, onLive, onSkip, onFinale, onChallenge, onEvening, onSleep, msg }: {
-  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip: () => void; onFinale: () => void; onChallenge: (v: boolean) => void;
-  onEvening: (id: string, arg: { skill?: Skill; sceneIdx?: number }) => void; onSleep: () => void; msg: string | null;
+export function PhasePanel({ g, onDay, onLive, onSkip, onFinale, onChallenge, onCollab, onEvening, onSleep, msg }: {
+  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void;
+  onEvening: (id: string, arg: EveningPick) => void; onSleep: () => void; msg: string | null;
 }) {
   if (g.phase === 'day') return <DayPanel g={g} onDay={onDay} />;
-  if (g.phase === 'studio') return <StudioPanel key={g.day} g={g} onLive={onLive} onSkip={onSkip} onFinale={onFinale} onChallenge={onChallenge} />;
+  if (g.phase === 'studio') return <StudioPanel key={g.day} g={g} onLive={onLive} onSkip={onSkip} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} />;
   if (g.phase === 'evening') return <EveningPanel key={g.day} g={g} onDo={onEvening} />;
   if (g.phase === 'night') return <NightPanel g={g} msg={msg} onSleep={onSleep} />;
   return null;
@@ -234,7 +238,7 @@ function DayPanel({ g, onDay }: { g: GameState; onDay: (id: string) => void }) {
     </div>
   );
 }
-function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge }: { g: GameState; onLive: (t: Topic) => void; onSkip: () => void; onFinale: () => void; onChallenge: (v: boolean) => void }) {
+function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g: GameState; onLive: (t: Topic) => void; onSkip: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void }) {
   const topics = topicsAvailable(g);
   const [topic, setTopic] = useState<Topic>(g.promise?.topic && topics.includes(g.promise.topic) ? g.promise.topic : topics.includes(g.favorite) ? g.favorite : topics[0]);
   const q = baseQuality(g, topic);
@@ -245,7 +249,8 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge }: { g: GameStat
   return (
     <div className="phase-panel studio" data-skin="panel">
       <PanelHead icon="🎙️" title={`#${no} 방송 준비`} sub={stamped ? '출석 완료' : `📺 오늘 방송 출석! 연속 ${g.stampDay === g.day - 1 ? g.streak : 0}일`} />
-      {ready && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
+      {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
+      {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { sfx.tap(); onCollab(); }}>🤝 NPC 합방 <small>리듬 · 슈팅 · 타자 3판 2선승</small></button>}
       <div className="topic-pick">
         {(['talk', 'game', 'song'] as Topic[]).map((t) => (
           <button key={t} className={'topic' + (topic === t ? ' on' : '')} data-skin="tile" disabled={!topics.includes(t)} onClick={() => { sfx.tap(); setTopic(t); }}>
@@ -271,17 +276,20 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge }: { g: GameStat
     </div>
   );
 }
-function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: { skill?: Skill; sceneIdx?: number }) => void }) {
+export type EveningPick = { skill?: Skill; sceneIdx?: number; platform?: PlatformId };
+function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: EveningPick) => void }) {
   const [sel, setSel] = useState<string | null>(null);
   const [skill, setSkill] = useState<Skill>((g.live?.topic as Skill) ?? g.favorite);
   const scenes = todayScenes(g);
   const [sceneIdx, setSceneIdx] = useState(0);
-  const a = EVENING_ACTIONS.find((x) => x.id === sel);
+  const [platform, setPlatform] = useState<PlatformId>('yt');
+  const list = EVENING_ACTIONS.filter((x) => !x.available || x.available(g));
+  const a = list.find((x) => x.id === sel);
   return (
     <div className="phase-panel evening" data-skin="panel">
       <PanelHead icon="🌙" title="저녁 한 시간" sub="하나만!" />
       <div className="pp-grid">
-        {EVENING_ACTIONS.map((x) => (
+        {list.map((x) => (
           <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { sfx.tap(); setSel(x.id); }}>
             <span>{x.icon}</span><b>{x.name}</b>
           </button>
@@ -293,10 +301,13 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: { ski
           {(sel === 'practice' || sel === 'allnight') && (
             <div className="mini-pick">{(['talk', 'game', 'song'] as Skill[]).map((k) => <button key={k} className={skill === k ? 'on' : ''} onClick={() => setSkill(k)}>{TOPIC_ICON[k]}{SKILL_LABEL[k]}</button>)}</div>
           )}
+          {sel === 'upload' && (
+            <div className="mini-pick">{PLATFORM_IDS.map((id) => <button key={id} className={platform === id ? 'on' : ''} onClick={() => setPlatform(id)}>{UPLOADS[id].icon}{UPLOADS[id].content}<small> ⚡−{UPLOADS[id].stamina} · 구독 {short(platforms(g)[id].subs)}</small></button>)}</div>
+          )}
           {(sel === 'clip' || sel === 'allnight') && scenes.length > 1 && (
             <div className="mini-pick">{scenes.slice(0, 3).map((_sc, i) => <button key={i} className={sceneIdx === i ? 'on' : ''} onClick={() => setSceneIdx(i)}>🎬{i + 1}</button>)}</div>
           )}
-          <button className="btn primary" data-skin="btn_primary" onClick={() => { sfx.tap(); onDo(sel!, { skill, sceneIdx }); }}>{a.icon} 하기</button>
+          <button className="btn primary" data-skin="btn_primary" onClick={() => { sfx.tap(); onDo(sel!, { skill, sceneIdx, platform }); }}>{a.icon} 하기</button>
         </div>
       ) : <p className="pp-hint">활동을 골라요 · 🎁 굿즈 부업은 🎟️·💖 획득!</p>}
     </div>

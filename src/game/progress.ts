@@ -7,6 +7,8 @@ import { persona } from './persona';
 import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
+import { CAREER1_QUESTS } from '../data/career';
+import { careerGoalDone } from './career';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
@@ -386,11 +388,14 @@ export const QUESTS: Record<number, Quest[]> = {
     Q('팔로워 20,000명', (s) => s.followers >= 20000, { tickets: 10, hearts: 2000 }),
   ],
 };
+// 데뷔 편(1~5장)은 장별 퀘스트, 이후(6 = 커리어 1단계)는 커리어 퀘스트
+const questKey = (s: GameState) => (s.chapter >= 6 ? 6 : Math.min(5, s.chapter));
+const CAREER_QUEST_LIST: Quest[] = CAREER1_QUESTS.map((q) => Q(q.text, (s) => careerGoalDone(s, q.goal), q.reward));
 export function questList(s: GameState) {
-  return QUESTS[Math.min(5, s.chapter)] ?? [];
+  return questKey(s) === 6 ? CAREER_QUEST_LIST : QUESTS[questKey(s)] ?? [];
 }
 export function questPos(s: GameState) {
-  if (s.questCh !== Math.min(5, s.chapter)) { s.questCh = Math.min(5, s.chapter); s.quests = 0; }
+  if (s.questCh !== questKey(s)) { s.questCh = questKey(s); s.quests = 0; }
   return s.quests;
 }
 export function claimQuest(s: GameState, regs: number) {
@@ -399,7 +404,7 @@ export function claimQuest(s: GameState, regs: number) {
   if (!q || !q.ok(s, regs)) return null;
   s.quests++;
   grant(s, q.reward);
-  addXp(s, 30 * s.chapter);
+  addXp(s, 30 * Math.min(6, s.chapter));
   return q.reward;
 }
 

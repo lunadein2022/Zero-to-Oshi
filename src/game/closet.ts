@@ -61,6 +61,8 @@ export const PLATFORMS: Platform[] = [
   { id: 'tt', name: 'TikTok', icon: '🎵', minLv: 35, color: '#2BD3C8' },
 ];
 export function snsStats(s: GameState, pid: string) {
+  const real = s.platforms?.[pid as 'yt' | 'tt' | 'ig'];
+  if (real) return real.subs; // 커리어 1단계부터는 실제 업로드로 쌓인 구독자
   const f = s.followers;
   const k = { cafe: 0.35, x: 0.6, yt: 1.2, ig: 0.9, tt: 2.4 }[pid] ?? 0.5;
   const base = Math.round(f * k + (s.donated ?? 0) / 8000 + s.lv * 2);

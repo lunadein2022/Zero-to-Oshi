@@ -85,6 +85,12 @@ export const EVENING_ACTIONS: Action[] = [
     effects: {},
   },
   {
+    id: 'upload', name: '영상 업로드', icon: '📹', tag: '커리어',
+    desc: '유튜브 편집 영상 · 틱톡 쇼츠 · 인스타 릴스 중 하나를 올린다. 플랫폼마다 구독자가 따로 쌓인다.',
+    effects: {},
+    available: (s) => !!s.finaleDone,
+  },
+  {
     id: 'allnight', name: '밤샘 작업', icon: '🌙', tag: '위험',
     desc: '클립 편집과 연습을 한꺼번에. 대신 잠은 포기.',
     effects: { stamina: -24, mental: -6 },

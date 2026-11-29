@@ -3,6 +3,8 @@ import {
   CHAPTERS, TOPIC_LABEL, TOPIC_SKILL,
 } from './data';
 import { checkCrisis, countLifeAction, crisisBlocks } from './crisis';
+import { uploadVideo } from './career';
+import { UPLOADS, type PlatformId } from '../data/career';
 import { CHALLENGE, WEEKLY_COST } from '../data/rules';
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
@@ -696,7 +698,7 @@ export function skipStream(s: GameState) {
 // =====================================================================
 // 저녁
 // =====================================================================
-export interface EveningArg { skill?: Skill; item?: string; clipTitle?: string; sceneIdx?: number }
+export interface EveningArg { skill?: Skill; item?: string; clipTitle?: string; sceneIdx?: number; platform?: PlatformId }
 
 // 위기 중 막힌 저녁 활동 (번아웃: 휴식만, 자숙: SNS 홍보 금지)
 export function eveningAllowed(s: GameState, id: string) {
@@ -712,7 +714,7 @@ export function todayScenes(s: GameState) {
 export function doEvening(s: GameState, id: string, arg: EveningArg = {}): string {
   if (s.eveningAction) return '';
   const a = EVENING_ACTIONS.find((x) => x.id === id);
-  if (!a || !eveningAllowed(s, id)) return '';
+  if (!a || !eveningAllowed(s, id) || (a.available && !a.available(s))) return '';
   let msg = '';
   if (id === 'setup') {
     const gp = 8 + s.chapter * 4;
@@ -738,6 +740,12 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
     const n = s.stamina > 50 ? 2 : 1;
     const up = addExp(s, k as Skill, n);
     msg += (msg ? ' ' : '') + `${{ talk: '진행', game: '게임', song: '보컬' }[k as Skill]} 경험 +${n}${up ? ' — 레벨 업!' : ''}`;
+  }
+  if (id === 'upload') {
+    const r = uploadVideo(s, arg.platform ?? 'yt');
+    const d = UPLOADS[r.platform];
+    msg = `${d.icon} ${d.content} 업로드! 조회수 ${r.views.toLocaleString()} · 구독자 +${r.subs.toLocaleString()} · ₩${r.won.toLocaleString()}`;
+    if (r.milestone) msg += ` · ${r.milestone}`;
   }
   if (id === 'rest') { s.breather = 1; msg = '따뜻한 차 한 잔. 다음 방송에서 숨 고르기 1회.'; }
   if (id === 'sns') { s.pendingSnsBoost = 2 + s.followers * 0.012; msg = '예고 영상을 올렸다. 다음 방송에 새 얼굴이 올지도.'; }
