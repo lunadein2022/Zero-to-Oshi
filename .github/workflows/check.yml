@@ -1,0 +1,23 @@
+name: Check
+
+# 작업 브랜치 push 와 PR 마다 타입체크 · 규칙 테스트 · 밸런스 시뮬레이션을 돌린다.
+# (main 배포는 deploy.yml 이 맡는다)
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile=false
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm balance

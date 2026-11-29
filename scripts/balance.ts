@@ -1,5 +1,7 @@
 // 자동 플레이 봇으로 장 진행 속도와 배드엔딩 빈도를 확인한다.
-// 실행: npx esbuild scripts/balance.ts --bundle --platform=node --outfile=/tmp/bal.cjs && node /tmp/bal.cjs
+// 실행: pnpm balance
+// 봇은 장비·동료 강화, 팬카드 뽑기, 꾸미기 뽑기·장착, 라이브 미니게임까지 한다.
+// 기준을 벗어나면(배드엔딩, 너무 빠르거나 느린 완주, 무리한 플레이가 무사함) 종료 코드 1로 끝난다.
 import {
   advanceLive, availableDayActions, doDayAction, doEvening, endDay, finishLive, newGame, resolveCard, resolveNoticeChoice,
   skipStream, startLive, checkBadNow,
@@ -10,6 +12,9 @@ import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCos
 import { CREW } from '../src/data/crew';
 import { GEAR } from '../src/data/gear';
 import { DEFAULT_META } from '../src/game/store';
+import { cosPull } from '../src/game/closet';
+import { applyMiniResult } from '../src/game/realtime';
+import { COS, COS_COST, type CosDef } from '../src/data/cosmetics';
 import type { GameState, Skill } from '../src/game/types';
 
 import { CARD_DEF as CD } from '../src/data/fans';
@@ -43,6 +48,12 @@ function run(seed: number, fav: Skill, careless = false) {
         if (s.chapter >= 4 && !s.items.includes('model2')) break;
         if (cand) upgradeGearX(s, cand.id); else if (cr) crewUp(s, cr.id); else break;
       }
+      // 꾸미기: 하트가 넉넉하면 10연차, 칸마다 가장 높은 등급 장착 (룩은 플레이 중인 캐릭터 것만)
+      while (s.hearts > 3000 + COS_COST * 9) cosPull(s, 10);
+      const RK = { N: 0, R: 1, SR: 2, SSR: 3 } as Record<string, number>;
+      const best = (f: (c: CosDef) => boolean) => COS.filter((c) => s.wardrobe[c.id] && f(c)).sort((a, b) => RK[b.r] - RK[a.r])[0];
+      s.equip.mic = best((c) => c.slot === 'mic')?.id; s.equip.bg = best((c) => c.slot === 'bg')?.id;
+      s.equip['look_' + s.outfit] = best((c) => c.slot === 'look' && c.char === s.outfit)?.id;
       const acts = availableDayActions(s).map((a) => a.id);
       let a = 'walk';
       if (!s.fullTime && s.money < 220000) a = 'work';
@@ -59,8 +70,10 @@ function run(seed: number, fav: Skill, careless = false) {
       else {
         startLive(s, s.day === 1 ? 'talk' : fav); if (s.live) s.live.auto = true;
         let g = 0;
+        const miniK = Math.floor(Math.random() * 4); // 미니게임 C~S 등급
         while (s.live && !s.live.finished && g++ < 1000) {
           advanceLive(s, 1);
+          if (s.live.t >= 20 && s.live.miniK === undefined && !careless) applyMiniResult(s, miniK);
           if (s.live.pendingCard) resolveCard(s, 0);
         }
         finishLive(s);
@@ -82,14 +95,23 @@ function run(seed: number, fav: Skill, careless = false) {
     endDay(s, meta);
     if (s.chapter !== before) { chDay[s.chapter] = s.day; lvAt[s.chapter] = s.lv; }
   }
-  return { fav, end: s.ending, day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.lv, lvAt, gateWait, gear: s.gear, crew: s.crew, cards: Object.keys(s.cards).length };
+  return { fav, end: s.ending, day: s.day, ch: s.chapter, followers: s.followers, chDay, money: s.money, best: s.bestPeak.value, lv: s.lv, lvAt, gateWait, gear: s.gear, crew: s.crew, cards: Object.keys(s.cards).length, cos: Object.keys(s.wardrobe).length };
 }
 
+const fails: string[] = [];
+const DAY_MIN = 90, DAY_MAX = 220; // 정상 플레이 완주(대형 기념 라이브 준비) 기준 일수
 for (const fav of ['talk', 'game', 'song'] as Skill[]) {
   for (let k = 1; k <= 2; k++) {
     const r = run(1000 * k + fav.length, fav);
-    console.log(fav, JSON.stringify({ end: r.end, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, lvAt: r.lvAt, lv: r.lv, wait: r.gateWait, best: r.best, money: r.money }));
+    console.log(fav, JSON.stringify({ end: r.end, day: r.day, ch: r.ch, f: r.followers, chDay: r.chDay, lvAt: r.lvAt, lv: r.lv, wait: r.gateWait, best: r.best, money: r.money, cos: r.cos }));
     if (k === 1 && fav === 'talk') console.log(JSON.stringify({ gear: r.gear, crew: r.crew, cards: r.cards }));
+    if (r.end) fails.push(`${fav}#${k}: 정상 플레이인데 배드엔딩 ${JSON.stringify(r.end)}`);
+    else if (!r.chDay[6]) fails.push(`${fav}#${k}: ${r.day}일 안에 완주 못 함`);
+    else if (r.chDay[6] < DAY_MIN || r.chDay[6] > DAY_MAX) fails.push(`${fav}#${k}: 완주 ${r.chDay[6]}일 (기준 ${DAY_MIN}~${DAY_MAX}일)`);
   }
 }
-console.log('careless', JSON.stringify(run(42, 'talk', true).end), run(42, 'talk', true).day);
+const careless = run(42, 'talk', true);
+console.log('careless', JSON.stringify(careless.end), careless.day);
+if (!careless.end) fails.push('무리한 플레이(밤샘·휴식 없음)인데 배드엔딩이 안 남');
+if (fails.length) { console.error('\n밸런스 기준 벗어남:\n- ' + fails.join('\n- ')); process.exitCode = 1; }
+else console.log('\n밸런스 기준 통과');

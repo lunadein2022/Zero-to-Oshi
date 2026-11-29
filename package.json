@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "balance": "esbuild scripts/balance.ts --bundle --platform=node --outfile=node_modules/.bal.cjs --log-level=error && node node_modules/.bal.cjs"
+    "balance": "esbuild scripts/balance.ts --bundle --platform=node --outfile=node_modules/.bal.cjs --log-level=error && node node_modules/.bal.cjs",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm balance"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -19,9 +21,10 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.21.5",
     "typescript": "~5.6.3",
     "vite": "^5.4.11",
-    "esbuild": "^0.21.5"
+    "vitest": "2.1.9"
   },
   "packageManager": "pnpm@11.25.0"
 }
