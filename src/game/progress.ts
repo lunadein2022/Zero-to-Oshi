@@ -4,6 +4,7 @@ import { CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, FAN_CARD_RATES, LV_NEED, PULL_
 import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_MAX } from '../data/gear';
 import { IDLE_CAP_HOURS } from '../data/rules';
 import { persona } from './persona';
+import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
 
@@ -157,8 +158,8 @@ export function bonus(s: GameState, kind: BonusKind) {
   return kind === 'quality' ? b * 0.5 : b;
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
-function rollRarity(min?: Rarity): Rarity {
-  const x = Math.random();
+function rollRarity(s: GameState, min?: Rarity): Rarity {
+  const x = rand(s);
   let acc = 0;
   for (const [r, p] of FAN_CARD_RATES) {
     acc += p;
@@ -179,11 +180,11 @@ export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
   const out: PullResult[] = [];
   for (let i = 0; i < n; i++) {
     s.pulls = (s.pulls ?? 0) + 1;
-    let r = rollRarity(n === 10 && i === n - 1 && !out.some((o) => o.r === 'SR' || o.r === 'SSR') ? 'SR' : undefined);
+    let r = rollRarity(s, n === 10 && i === n - 1 && !out.some((o) => o.r === 'SR' || o.r === 'SSR') ? 'SR' : undefined);
     if (s.pulls % 50 === 0) r = 'SSR'; // 천장
     if (s.pulls === 1) r = 'R'; // 첫 뽑기는 손맛
     const ids = CARD_IDS.filter((id) => CARD_DEF[id].r === r);
-    const id = ids[Math.floor(Math.random() * ids.length)];
+    const id = ids[Math.floor(rand(s) * ids.length)];
     const c = s.cards[id];
     if (!c) {
       s.cards[id] = { lv: 1, n: 0 };
@@ -461,7 +462,7 @@ export function canDice(s: GameState) {
 }
 export function rollDice(s: GameState) {
   if (!canDice(s)) return null;
-  const face = Math.floor(Math.random() * 6);
+  const face = Math.floor(rand(s) * 6);
   s.diceDay = s.day;
   DICE_FACES[face].apply(s);
   track(s, 'dice', 1);
@@ -485,7 +486,7 @@ export function tapChar(s: GameState) {
     chest = true;
     s.hearts += 60 + s.lv * 2;
     s.stars += 20;
-    if (Math.random() < 0.25) s.tickets += 1;
+    if (rand(s) < 0.25) s.tickets += 1;
   }
   if (s.tapsToday <= 120) addXp(s, 1);
   track(s, 'tap', 1);

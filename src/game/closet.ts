@@ -1,4 +1,5 @@
 import { COS, COS_BY_ID, COS_COST, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
+import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
 export function cosBonus(s: GameState, kind: BonusKind) {
@@ -18,10 +19,10 @@ export function cosPull(s: GameState, n: 1 | 10) {
   s.wardrobe ??= {}; s.equip ??= {};
   const out: { id: string; isNew: boolean }[] = [];
   for (let i = 0; i < n; i++) {
-    let x = Math.random(); let r: Rarity = 'N';
+    let x = rand(s); let r: Rarity = 'N';
     for (const [rr, p] of COS_RATES) { if (x < p) { r = rr; break; } x -= p; }
     const pool = COS.filter((c) => c.r === r);
-    const d = pool[Math.floor(Math.random() * pool.length)];
+    const d = pool[Math.floor(rand(s) * pool.length)];
     const isNew = !s.wardrobe[d.id];
     s.wardrobe[d.id] = (s.wardrobe[d.id] ?? 0) + 1;
     if (isNew && !s.equip[equipKey(d)]) s.equip[equipKey(d)] = d.id;
