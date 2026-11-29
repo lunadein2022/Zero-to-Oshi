@@ -1150,3 +1150,14 @@ html, body, #root { background-color: #c5d4ff; }
 .sp-name b { font-size: 28px; color: #fff; -webkit-text-stroke: 2px #7a3b00; text-shadow: 0 3px 0 #7a3b00; }
 .sp-name i { font-style: normal; font: 14px var(--font); padding: 2px 10px; border-radius: 99px; background: #ff4d6d; color: #fff; border: 2px solid #fff; }
 .sp-tap { position: absolute; bottom: calc(var(--safe-b) + 36px); font: 14px var(--font); color: #fff; animation: pulse 1s ease-in-out infinite; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+/* ===== v3.9 화면 프레임: 상태바 띠 + 하단 탭바 =====
+   - 위: 상태바(시계·배터리) 자리는 어두운 띠로 두고, 게임 화면은 그 아래에서 시작한다.
+   - 아래: 탭바 배경은 화면 맨 아래까지 칠하고, 아이콘·글자는 홈 인디케이터 영역의 절반만큼 올린다.
+   - --sat / --sab 는 기기 안전영역. 안쪽 화면들은 --safe-t(=0) / --safe-b 만 쓴다. */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --band: #1d1830;
+}
+html, body, #root { background: linear-gradient(var(--band) 0 50%, #b9ccff 50% 100%) !important; }
+.app { top: var(--sat); --safe-t: 0px; --safe-b: calc(var(--sab) * .5); }

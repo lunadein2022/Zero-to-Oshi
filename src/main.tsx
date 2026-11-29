@@ -21,17 +21,23 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 const setVh = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
 setVh();
 window.addEventListener('resize', setVh);
-// 홈 화면 앱(standalone)에서 창이 화면보다 짧으면 그만큼 아래로 늘려서 하단 띠를 없앤다
+// 홈 화면 앱(standalone)에서 창이 화면보다 짧으면 그만큼 아래로 늘려서 하단 띠를 없앤다.
+// 앱이 막 켜질 때 iOS가 높이를 잠깐 다르게 알려줄 수 있으므로, 한 번만 재지 않고
+// 크기 변화 · 화면 복귀 때마다 다시 잰다. 60px보다 큰 차이(키보드 등)는 보정하지 않는다.
 const fillBottom = () => {
   const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
-  const gap = standalone ? Math.max(0, Math.min(60, Math.round(screen.height - window.innerHeight))) : 0;
+  const d = Math.round(screen.height - window.innerHeight);
+  const gap = standalone && d > 0 && d <= 60 ? d : 0;
   document.documentElement.style.setProperty('--gap-b', `${gap}px`);
 };
+let fillT = 0;
+const refill = () => { window.clearTimeout(fillT); fillT = window.setTimeout(fillBottom, 150); };
 fillBottom();
-// 일시적인 resize(키보드·오버레이 등)로 값이 흔들려 화면 아래가 잘리지 않도록 가로폭이 바뀔 때만 다시 계산
-let lastW = innerWidth;
-window.addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; window.setTimeout(fillBottom, 300); } });
-window.addEventListener('orientationchange', () => window.setTimeout(fillBottom, 400));
+[300, 1000, 2500].forEach((ms) => window.setTimeout(fillBottom, ms));
+window.addEventListener('resize', refill);
+window.addEventListener('orientationchange', refill);
+window.addEventListener('pageshow', refill);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refill(); });
 
 keepStorage();
 createRoot(document.getElementById('root')!).render(
