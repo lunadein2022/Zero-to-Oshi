@@ -1,6 +1,6 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v3.8';
+const VERSION = 'zto-v3.9';
 const CORE = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.pathname.includes('/pitch/')) return; // 제안서 페이지는 서비스워커 관여 안 함
   // HTML: 네트워크 우선 (새 버전 반영), 실패 시 캐시
   if (req.mode === 'navigate' || req.destination === 'document') {
     e.respondWith(
