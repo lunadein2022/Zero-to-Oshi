@@ -3,7 +3,7 @@ import { FINALE_CORNERS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
 import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
 import { BAD_ENDINGS, SKILL_LABEL } from '../game/data';
-import { chapterInfo, finaleScript, nextLvNeed, regulars, streamCount } from '../game/engine';
+import { chapterGoal, chapterInfo, finaleScript, nextLvNeed, regulars, streamCount } from '../game/engine';
 import { persona } from '../game/persona';
 import { tierName, xpNeed } from '../game/progress';
 import { broadcastPower, fanRarity } from '../game/realtime';
@@ -114,7 +114,7 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
           </div>
         );
       })}
-      <p className="goal">🎯 {ch.goal}</p>
+      <p className="goal">🎯 {chapterGoal(ch.no)}</p>
       <p className="fandom">💜 팬덤 <b>{g.fandomName ?? '미정'}</b> {!g.fandomName && g.chapter >= 2 && <button className="btn tiny" onClick={onFandom}>정하기</button>}</p>
       <div className="tags">{g.tags.slice(0, 8).map((t) => <span key={t} className="tag">#{t}</span>)}</div>
     </div>

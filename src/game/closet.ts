@@ -3,7 +3,12 @@ import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
-  for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.kind === kind) b += d.val; }
+  for (const id of Object.values(s.equip ?? {})) {
+    const d = id && COS_BY_ID[id];
+    if (!d || d.kind !== kind) continue;
+    if (d.slot === 'look' && d.char !== s.outfit) continue; // 다른 캐릭터 룩은 보너스 없음
+    b += d.val / 100; // val 은 퍼센트(15 = +15%)
+  }
   return b;
 }
 export function cosPull(s: GameState, n: 1 | 10) {
@@ -38,7 +43,7 @@ export function drawerItems(s: GameState): DrawerItem[] {
     { id: 'hearts', icon: '💖', name: '하트', n: s.hearts, desc: '캐릭터를 쓰다듬거나 방송하면 모여요. 꾸미기 뽑기와 동료 육성에 써요.' },
     { id: 'stars', icon: '⭐', name: '스타', n: s.stars, desc: '응원단 카드 뽑기에 쓰는 재화예요.' },
     { id: 'tickets', icon: '🎟️', name: '뽑기권', n: s.tickets, desc: '카드 뽑기 1회권. 미션과 출석으로 얻어요.' },
-    { id: 'money', icon: '💴', name: '용돈', n: s.money, desc: '현생을 버티는 돈. 월세와 장비에 쓰여요.' },
+    { id: 'money', icon: '💴', name: '용돈', n: s.money, desc: '현생을 버티는 돈. 매주 생활비와 친구 만나기·장보기 같은 현생 활동에 쓰여요. 장비 강화는 🎟️P와 하트로 해요.' },
     { id: 'tip', icon: '💰', name: '누적 후원', n: s.donated ?? 0, desc: '지금까지 받은 후원 총액(₩)이에요.' },
   ];
   for (const c of COS) if (s.wardrobe?.[c.id]) o.push({ id: c.id, icon: c.icon, name: c.name, n: s.wardrobe[c.id], desc: `[${SLOT_LABEL[c.slot]} · ${c.r}] ${c.desc}` });

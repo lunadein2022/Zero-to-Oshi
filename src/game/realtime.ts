@@ -64,7 +64,7 @@ export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveView
   for (let i = 0; i < trolls; i++) chats.push({ t: 10 + rand(s) * 58, who: pick(s, TROLL_NAMES), color: '#9a96a8', shape: '·', text: pick(s, MOOD_LINES.troll), mood: 'troll' });
   // 후원
   const peak = Math.max(...crowdCurve) + viewers.length;
-  const tips = no <= 1 ? 0 : Math.min(5, Math.round(peak * 0.015) + (chance(s, 0.5) ? 1 : 0));
+  const tips = no <= 1 || !s.monetized ? 0 : Math.min(5, Math.round(peak * 0.015) + (chance(s, 0.5) ? 1 : 0));
   const present = viewers.filter((v) => !v.id.startsWith('raid'));
   for (let i = 0; i < tips; i++) {
     const v = present.length && chance(s, 0.6) ? pick(s, present) : null;
@@ -165,6 +165,20 @@ export function useSkill(s: GameState, acc: number): 'perfect' | 'good' | 'miss'
   const shown = L.chats.slice(0, L.shownChats);
   L.chats = [...shown, ...L.chats.slice(L.shownChats).sort((a, b) => a.t - b.t)];
   return res;
+}
+// 라이브 중 미니게임 결과. k: S=3, A=2, B=1, C=0
+export const MINI_QUALITY = 0.05; // 등급 1당 방송 품질 +5%
+export const MINI_P = 2; // 등급 1당 방종 P 보너스
+export function applyMiniResult(s: GameState, k: number) {
+  const L = s.live;
+  if (!L || L.miniK !== undefined) return;
+  L.miniK = k;
+  L.hype = clamp(L.hype + 10 + k * 10);
+  L.score += 150 + k * 250;
+  L.hits += k * 2;
+  L.combo += k;
+  L.maxCombo = Math.max(L.maxCombo, L.combo);
+  L.quality = Math.min(2.5, L.quality + k * MINI_QUALITY);
 }
 export function tickRealtime(s: GameState, L: LiveState, dt: number) {
   if (L.hype === undefined || dt <= 0) return;

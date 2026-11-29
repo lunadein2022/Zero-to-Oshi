@@ -5,7 +5,7 @@ export type Slot = 'mic' | 'bg' | 'look';
 export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
 export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '의상·헤어' };
 export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗' };
-// slot: 장착 칸, r: 등급, kind/val: 장착 보너스 종류와 크기, art: 배경 그림, char/look: 캐릭터별 룩(a/b 그림)
+// slot: 장착 칸, r: 등급, kind/val: 장착 보너스 종류와 크기(val 은 퍼센트, 15 = +15%. 룩은 그 캐릭터로 플레이할 때만 적용), art: 배경 그림, char/look: 캐릭터별 룩(a/b 그림)
 export const COS: CosDef[] = [
   { id: 'mic0', slot: 'mic', name: '동네 콘덴서', r: 'N', icon: '🎙️', desc: '그래도 소리는 잘 들려요.', kind: 'quality', val: 2 },
   { id: 'mic1', slot: 'mic', name: '핑크 리본 마이크', r: 'R', icon: '🎀', desc: '목소리가 말랑해져요.', kind: 'hearts', val: 5 },

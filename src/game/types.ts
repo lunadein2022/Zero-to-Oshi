@@ -141,6 +141,7 @@ export interface LiveState {
   thanks: number;
   perfects: number;
   peakSeen: number;
+  miniK?: number; // 미니게임 결과 (S=3, A=2, B=1, C=0, 안 했으면 없음)
   fx: { id: number; t: number; text: string; good: boolean; kind?: string }[];
 }
 
@@ -162,6 +163,7 @@ export interface LogEntry {
   raid?: boolean;
   p: number;
   won: number;
+  tipsWon?: number; // 그중 채팅 후원 합계
   grade?: 'S' | 'A' | 'B' | 'C';
   maxCombo?: number;
   xp?: number;

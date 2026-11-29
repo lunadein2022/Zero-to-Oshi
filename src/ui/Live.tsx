@@ -4,7 +4,7 @@ import { CHAR_BY_ID } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
-import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, gradeOf, reactChat, useSkill } from '../game/realtime';
+import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, gradeOf, reactChat, useSkill } from '../game/realtime';
 import type { ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
 import { Avatar, Chips, Confetti, CountUp, Sparkles, StageFX, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
@@ -228,7 +228,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const finishMini = (r: MiniResult) => {
     setMini(false); setMiniDone(r);
     const k = r.grade === 'S' ? 3 : r.grade === 'A' ? 2 : r.grade === 'B' ? 1 : 0;
-    act((s) => { if (!s.live) return; s.live.hype = Math.min(100, s.live.hype + 10 + k * 10); s.live.score += 150 + k * 250; s.live.hits += k * 2; s.live.combo += k; s.live.maxCombo = Math.max(s.live.maxCombo, s.live.combo); s.live.quality += k; });
+    act((s) => applyMiniResult(s, k));
     if (k >= 2) { sfx.perfect(); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { sfx.good(); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
     pushAlert('follow', `🎮 도전 ${r.grade}! 텐션 +${10 + k * 10}`);
   };

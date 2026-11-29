@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHAPTERS, ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
+import { ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
+import { availableDayActions, baseQuality, chapterGoal, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
 import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
@@ -71,7 +71,7 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
       </div>
       <button className={'qb-text' + (ok ? ' ready' : '')} disabled={!ok}
         onClick={() => { let r: Reward | null = null; act((s) => { r = claimQuest(s, regulars(s)); }); got(r, '퀘스트 클리어!'); }}>
-        {q ? <><b>{q.text}</b>{ok ? <em>받기!</em> : <RewardRow r={q.reward} />}</> : <b>🎯 {CHAPTERS[chNo - 1]?.goal}</b>}
+        {q ? <><b>{q.text}</b>{ok ? <em>받기!</em> : <RewardRow r={q.reward} />}</> : <b>🎯 {chapterGoal(chNo)}</b>}
       </button>
     </div>
   );
@@ -309,6 +309,7 @@ export function RecapOverlay({ g, onNext, reduce }: { g: GameState; onNext: () =
           <div><span><Ico n="ic_heart" /> 하트</span><b className="pos">+<CountUp value={log.hearts ?? 0} /></b></div>
           <div><span>🎟️ P</span><b>+<CountUp value={log.p} /></b></div>
         </div>
+        {log.won > 0 && <div className="stamp-line">💰 오늘 수익 <b>{won(log.won)}</b>{log.tipsWon ? ` (후원 ${won(log.tipsWon)} 포함)` : ''}</div>}
         {log.streak ? <div className="stamp-line">📺 방송 출석 도장 쾅! <b>연속 {log.streak}일</b></div> : null}
         <div className="scene-card">“{log.scene}”</div>
         <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); onNext(); }}>🌙 저녁으로</button>

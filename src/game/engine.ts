@@ -7,7 +7,7 @@ import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
 import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
 import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
 import { chance, pick, rand, randInt } from './store';
-import { bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
+import { MINI_P, bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
 import { persona } from './persona';
 import {
   LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin,
@@ -84,6 +84,12 @@ export function lifeLabel(s: GameState) {
 }
 export function chapterInfo(s: GameState) {
   return CHAPTERS[Math.min(s.chapter, 5) - 1];
+}
+// 장 목표 문구 (팔로워·마일스톤 + 다음 장으로 넘어가는 데 필요한 레벨)
+export function chapterGoal(no: number) {
+  const c = CHAPTERS[Math.min(no, 5) - 1];
+  const lv = LV_GATE[Math.min(no, 5)] ?? 0;
+  return lv > 0 ? `${c.goal} · Lv.${lv} 이상` : c.goal;
 }
 export function roomFor(s: GameState) {
   if (s.chapter >= 6) return 'stage';
@@ -614,9 +620,11 @@ export function finishLive(s: GameState): LogEntry | null {
   if (L.challenge) newF = chOk ? Math.round(newF * 1.5) + 2 : Math.round(newF * 0.8);
   s.followers = Math.max(0, s.followers + newF);
   // 재화
-  s.donated = (s.donated ?? 0) + L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
+  // 채팅에 뜬 후원은 금액 그대로 들어오고, 그 외 수익(구독·광고)은 시청 규모로 계산한다
+  const tipsWon = L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
+  s.donated = (s.donated ?? 0) + tipsWon;
   const tipsP = 8 + s.chapter * 2 + Math.floor(peak * 0.14 * qFinal);
-  const won = s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0;
+  const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? 10 : 0) + (miniBonus(L));
   s.p += tipsP + bonusP;
   if (L.challenge && !chOk) s.mental = clamp(s.mental - 8);
@@ -649,7 +657,7 @@ export function finishLive(s: GameState): LogEntry | null {
     day: s.day, chapter: s.chapter, topic: L.topic, peak, unique, revisit, newFollowers: newF,
     scene: main?.memory ?? (peak === 0 ? '아무도 없는 방에서 끝까지 방송했다' : '평범하게, 그래도 끝까지 방송했다'),
     sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
-    tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
+    tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
   };
   const GR = ['C', 'B', 'A', 'S'];
   if (!s.bestGrade || GR.indexOf(grade) > GR.indexOf(s.bestGrade)) s.bestGrade = grade;
@@ -774,7 +782,7 @@ export function endDay(s: GameState, meta: Meta): { report: string[]; chapterUp:
       const nc = CHAPTERS[s.chapter - 1];
       if (s.chapter === 2) joinCrew(s, 'manager');
       if (s.chapter === 3) joinCrew(s, 'mod');
-      s.noticeQueue.push({ id: 'chapter' + s.chapter, title: `${s.chapter}장 · ${nc.title}`, body: `${nc.sub}\n\n목표: ${nc.goal}`, art: nc.room === 'studio' ? 'bg_studio' : `bg_${nc.room}` });
+      s.noticeQueue.push({ id: 'chapter' + s.chapter, title: `${s.chapter}장 · ${nc.title}`, body: `${nc.sub}\n\n목표: ${chapterGoal(s.chapter)}`, art: nc.room === 'studio' ? 'bg_studio' : `bg_${nc.room}` });
     } else if (!s.milestones.includes('finale_ready')) {
       s.milestones.push('finale_ready');
       s.noticeQueue.push({ id: 'finale', title: '대형 기념 라이브 개최 확정!', body: '모든 준비가 끝났다. 다음 방송 준비 화면에서 "대형 기념 라이브"를 열 수 있다.\n첫날의 하꼬 방에서 여기까지. 이제 마지막 무대다.', art: 'bg_stage' });
@@ -876,7 +884,7 @@ export function noticeOf(n: Notice) { return n; }
 
 // 신의상 의뢰 (4장)
 export { MODEL_COST };
-function miniBonus(L: LiveState) { return Math.min(10, Math.floor((L.quality ?? 0) / 2)); }
+function miniBonus(L: LiveState) { return (L.miniK ?? 0) * MINI_P; }
 export function buyModel(s: GameState) {
   if (s.chapter < 4 || s.items.includes('model2') || s.p < MODEL_COST) return false;
   s.p -= MODEL_COST;
