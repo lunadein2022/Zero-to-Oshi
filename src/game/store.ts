@@ -34,6 +34,7 @@ export function loadGame(): GameState | null {
     if (s.version === 1) migrate1(s);
     if (s.version === 2) { initV3(s); s.version = 3; }
     if (s.version === 3) initV3(s);
+    noticeV310(s);
     if (s.version !== SAVE_VERSION) {
       localStorage.setItem(K_BACKUP, raw); // 예전 버전은 복사본 보존
       return null;
@@ -42,6 +43,16 @@ export function loadGame(): GameState | null {
   } catch {
     return null;
   }
+}
+
+// v3.10 규칙 변경 안내: 꾸미기를 가진 기존 세이브에 한 번만 띄운다 (세이브에 표시를 남긴다)
+function noticeV310(s: GameState) {
+  if (s.flags.includes('notice_v310') || !Object.keys(s.wardrobe ?? {}).length) return;
+  s.flags.push('notice_v310');
+  s.noticeQueue.push({
+    id: 'v310_cos', title: '꾸미기 효과 조정 안내', art: 'prop_gift',
+    body: '꾸미기(마이크·배경·룩) 효과가 설명보다 훨씬 크게 적용되던 오류를 고쳤어요.\n이제 목록에 적힌 % 만큼만 올라가고, 룩 보너스는 그 캐릭터로 플레이할 때만 적용돼요.\n\n그 대신 방송 중 채팅에 뜬 후원 금액은 이제 그대로 수익에 들어와요.',
+  });
 }
 
 function migrate1(s: GameState) {

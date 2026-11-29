@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { COS, COS_BY_ID, COS_COST, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
-import { RARITY_COLOR } from '../data/fans';
+import { BONUS_LABEL, RARITY_COLOR } from '../data/fans';
 import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsStats } from '../game/closet';
 import type { GameState } from '../game/types';
 import { asset, short } from './common';
@@ -77,13 +77,13 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
               style={{ ['--rc' as string]: RARITY_COLOR[c.r], backgroundImage: c.art ? `linear-gradient(rgba(20,10,40,.55),rgba(20,10,40,.75)),url(${asset(c.art)})` : undefined }}>
               {c.slot === 'look' ? <img className="cthumb" src={asset(`avatar_${c.char}_${c.look}_neutral`)} alt="" style={{ filter: n ? 'none' : 'brightness(0)' }} /> : <span className="ci">{n ? c.icon : '❔'}</span>}
               <b>{n ? c.name : '???'}</b><i className="r">{c.r}</i>
-              <small>{n ? c.desc : '뽑기에서 만나요'}</small>
+              <small>{n ? `${c.desc} · ${BONUS_LABEL[c.kind]} +${c.val}%` : '뽑기에서 만나요'}</small>
               {n > 0 && <em>{on ? '장착중' : `x${n}`}</em>}
             </button>
           );
         })}
       </div>
-      <p className="note">의상·헤어는 해당 캐릭터에게 실제로 입혀져요! 캐릭터마다 룩 2종씩.</p>
+      <p className="note">의상·헤어는 해당 캐릭터에게 실제로 입혀져요! 캐릭터마다 룩 2종씩. 룩 보너스는 그 캐릭터로 플레이할 때만 적용돼요.</p>
       {onBack && <button className="pbtn" onClick={onBack}>닫기</button>}
     </div>
   );
