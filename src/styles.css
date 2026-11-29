@@ -1162,3 +1162,17 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .cb-panel .btn { width: 100%; }
 .cb-line { font: 14px var(--font); text-align: center; }
 .collab-result { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+
+/* ===== 관리자 도구 (?admin=1) ===== */
+.admin-fab { position: absolute; left: 8px; bottom: calc(var(--tab-h) + var(--safe-b) + 92px); z-index: 90; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; background: #2b2a55; color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0, 0, 0, .3); opacity: .85; }
+.sheet.admin .sheet-body { gap: 6px; }
+.sheet.admin h4 { margin: 10px 0 2px; font: 15px var(--font); color: var(--ink); }
+.sheet.admin h4 small { display: block; font: 11px var(--body); color: var(--ink2); }
+.adm-now { padding: 6px 10px; border-radius: 10px; background: #2b2a55; color: #fff; font-size: 12px; }
+.adm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm-row .btn.small { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.adm-gauge span { min-width: 84px; font-size: 13px; } .adm-gauge b { font-family: var(--font); }
+.adm-in { width: 84px; height: 34px; padding: 0 8px; border-radius: 10px; border: 2px solid #c9b6ff; } .adm-in.wide { flex: 1; min-width: 140px; }
+.adm-slot { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: #fff; border: 2px solid #eee6ff; }
+.adm-slot span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .adm-slot b { font: 14px var(--font); } .adm-slot small { font-size: 11px; color: var(--ink2); }
+.adm-off { margin-top: 10px; font-size: 11px; color: var(--ink2); }

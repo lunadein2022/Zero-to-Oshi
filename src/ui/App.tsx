@@ -6,6 +6,9 @@ import {
 import { resolveCrisisIfDue } from '../game/crisis';
 import { finishCollab, type CollabResult } from '../game/collab';
 import { CollabPick, CollabResultModal, CollabScreen } from './Collab';
+import { AdminButton, AdminPanel } from './Admin';
+import { adminEnabled } from '../game/admin';
+import { initV3 } from '../game/progress';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
@@ -74,6 +77,8 @@ export default function App() {
   const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
   const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
   const [collabPick, setCollabPick] = useState(false);
+  const [admin] = useState(adminEnabled);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [collabRes, setCollabRes] = useState<CollabResult | null>(null);
   const tutTaps = useRef(0);
   const toast = useToast();
@@ -92,6 +97,8 @@ export default function App() {
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
+  // 관리자 도구: 세이브 통째로 바꾸기 (단계별 세이브 · 슬롯 불러오기)
+  const replaceGame = (ns: GameState) => { initV3(ns); gRef.current = ns; saveGame(ns); setAdminOpen(false); setTab('home'); setReport(null); setEveningMsg(null); setVer((v) => v + 1); };
   const tutAt = (n: number) => gRef.current?.tut === n;
   const tutNext = (n: number) => {
     if (tutAt(n)) act((s) => {
@@ -384,6 +391,8 @@ export default function App() {
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
       {lvup && !cutin && <LevelUp lv={lvup.lv} tier={lvup.tier} onDone={() => setLvup(null)} />}
       {tutVisible && tutStep && <Guide target={tutStep.target} text={tutStep.text} onSkip={() => act((x) => { x.tut = TUT_DONE; })} />}
+      {admin && <AdminButton onOpen={() => setAdminOpen(true)} />}
+      {admin && adminOpen && <AdminPanel g={s} act={act} replace={replaceGame} toast={toast.show} onClose={() => setAdminOpen(false)} />}
       {toast.node}
     </div>
   );

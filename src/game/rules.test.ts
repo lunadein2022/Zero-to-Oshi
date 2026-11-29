@@ -4,6 +4,7 @@ import { COS_BY_ID } from '../data/cosmetics';
 import { CHALLENGE, CRISIS, CRISIS_RULES, WEEKLY_COST } from '../data/rules';
 import { cosPull } from './closet';
 import { UPLOADS } from '../data/career';
+import { clearCrisis, fastForward, forceCrisis, levelTo, presetSave } from './admin';
 import { COLLAB } from '../data/rivals';
 import { platforms, uploadVideo } from './career';
 import { canCollab, finishCollab, quitCollab, recordRound, rivalsFor, startCollab } from './collab';
@@ -319,5 +320,36 @@ describe('NPC 합방', () => {
     s.mental = 0;
     checkCrisis(s, T0);
     expect(canCollab(s)).toBe(false);
+  });
+});
+
+describe('관리자 도구', () => {
+  it('자동 진행은 하루씩 실제로 플레이한다', () => {
+    const s = game({ tut: 99 });
+    const r = fastForward(s, 7);
+    expect(r.days).toBe(7);
+    expect(s.day).toBe(8);
+    expect(s.logs.filter((l) => l.topic).length).toBeGreaterThan(0);
+  });
+  it('단계별 세이브: 3장 시작까지 자동 진행', () => {
+    const s = presetSave(game(), 3);
+    expect(s.chapter).toBe(3);
+    expect(s.ending).toBeNull();
+  });
+  it('위기를 만들고 바로 끝낼 수 있다', () => {
+    const s = game();
+    forceCrisis(s, 'scandal');
+    expect(s.crisis?.id).toBe('scandal');
+    clearCrisis(s);
+    expect(s.crisis).toBeNull();
+    forceCrisis(s, 'broke');
+    expect(s.crisis?.id).toBe('broke');
+    clearCrisis(s);
+    expect(s.crisis).toBeNull();
+  });
+  it('레벨 맞추기', () => {
+    const s = game();
+    levelTo(s, 150);
+    expect(s.lv).toBe(150);
   });
 });
