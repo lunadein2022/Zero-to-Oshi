@@ -152,3 +152,12 @@
 
 .mk-pcoin { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font: 22px/1 'Jua'; font-style: normal; color: #fff; background: radial-gradient(circle at 35% 30%, #c9b6ff, #7c5ce0); box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 1.5px #7c5ce0; }
 .mk-banner:nth-child(2) { background-position: 50% 12%; background-size: 115%; }
+
+/* 색 방식 비교: 강조색(--acc)이 선택된 탭 · 주제 · 퀘스트 현재 칸에 쓰인다 */
+.th-twilight .mk-nav-i.on { background: linear-gradient(90deg, #4f86ff, #8b7bff 55%, #ff7eb6); text-shadow: 0 2px 0 #3a3aa8; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .9), 0 4px 10px rgba(110, 110, 255, .35); }
+.th-char .mk-nav-i.on { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 45%, #fff), var(--acc)); text-shadow: 0 2px 0 color-mix(in srgb, var(--acc) 55%, #1a1030); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .9), 0 4px 10px color-mix(in srgb, var(--acc) 40%, transparent); }
+.th-twilight .mk-topic.on, .th-char .mk-topic.on { background: linear-gradient(#fff, color-mix(in srgb, var(--acc) 10%, #fff)); box-shadow: 0 0 0 4px var(--acc), 0 0 14px color-mix(in srgb, var(--acc) 50%, transparent); }
+.th-twilight .mk-quest .nodes i.now, .th-char .mk-quest .nodes i.now { background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 30%, #fff); }
+.th-twilight .mk-say, .th-char .mk-say { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 35%, #fff); }
+.th-twilight .mk-face em { background: linear-gradient(90deg, #4f86ff, #ff7eb6); }
+.th-char .mk-face em { background: var(--acc); }

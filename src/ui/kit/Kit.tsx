@@ -53,18 +53,19 @@ export function RibbonTail({ color = 'pink', flip, width = 130 }: { color?: 'pin
   );
 }
 
-type GemColor = 'pink' | 'blue' | 'violet';
+type GemColor = 'pink' | 'blue' | 'violet' | 'twilight' | 'char';
 /**
  * 메인 보석 버튼: 금테 · 흰 안쪽 테 · 광택 · 반짝이.
  * crown: 위에 날개 별 장식, ribbons: 양옆 리본, play: 오른쪽 ▶
  */
-export function GemButton({ children, color = 'pink', icon, size = 'l', crown, ribbons, play, onClick, disabled, className = '' }: {
+export function GemButton({ children, color = 'pink', icon, size = 'l', crown, ribbons, play, onClick, disabled, className = '', charColor }: {
   children: ReactNode; color?: GemColor; icon?: IconName; size?: 'l' | 'm' | 's'; crown?: boolean; ribbons?: boolean; play?: boolean;
-  onClick?: () => void; disabled?: boolean; className?: string;
+  onClick?: () => void; disabled?: boolean; className?: string; charColor?: string; // color='char' 일 때 캐릭터 테마색
 }) {
+  const rib: [('pink' | 'lavender' | 'blue'), ('pink' | 'lavender' | 'blue')] = color === 'pink' ? ['pink', 'lavender'] : color === 'twilight' ? ['blue', 'pink'] : ['blue', 'lavender'];
   return (
-    <button className={`kit-gem c-${color} s-${size} ${className}`} onClick={onClick} disabled={disabled}>
-      {ribbons && <><RibbonTail color="pink" width={size === 'l' ? 190 : 140} /><RibbonTail color="lavender" flip width={size === 'l' ? 190 : 140} /></>}
+    <button className={`kit-gem c-${color} s-${size} ${className}`} onClick={onClick} disabled={disabled} style={charColor ? { ['--cc' as string]: charColor } : undefined}>
+      {ribbons && <><RibbonTail color={rib[0]} width={size === 'l' ? 190 : 140} /><RibbonTail color={rib[1]} flip width={size === 'l' ? 190 : 140} /></>}
       {size === 'l' && <><Sparkle size={32} color="#fff1b0" delay={0.4} style={{ position: 'absolute', left: -22, top: '50%', marginTop: -16, zIndex: 4 }} /><Sparkle size={32} color="#fff1b0" delay={1.6} style={{ position: 'absolute', right: -22, top: '50%', marginTop: -16, zIndex: 4 }} /><Sparkle size={16} color="#fff" delay={2.4} style={{ position: 'absolute', right: '30%', top: -14, zIndex: 4 }} /></>}
       <span className="kg-rim">
         <span className="kg-body">

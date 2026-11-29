@@ -10,12 +10,12 @@ const M = (n: string) => `${import.meta.env.BASE_URL}mock/${n}.webp`;
 export type MockId = 'title' | 'home' | 'live' | 'attend' | 'gacha';
 
 /** 화면 크기에 맞춰 1748×804 무대를 줄여 보여 준다 */
-function Stage({ children, bg, blur }: { children: ReactNode; bg: string; blur?: boolean }) {
+function Stage({ children, bg, blur, theme, accent, char }: { children: ReactNode; bg: string; blur?: boolean; theme?: string; accent?: string; char?: string }) {
   const [k, setK] = useState(1);
   useEffect(() => { const f = () => setK(Math.min(innerWidth / 1748, innerHeight / 804)); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   return (
     <div className="mk-wrap">
-      <div className="mk-stage" style={{ transform: `scale(${k})` }}>
+      <div className={'mk-stage' + (theme ? ' th-' + theme : '')} data-char={char} style={{ transform: `scale(${k})`, ['--acc' as string]: accent ?? '#ff6f9f' }}>
         <div className={'mk-bg' + (blur ? ' blur' : '')} style={{ backgroundImage: `url(${bg})` }} />
         {children}
         <i className="mk-island" title="다이내믹 아일랜드 위치" />
@@ -29,10 +29,11 @@ function Cur({ img, icon, v, plus }: { img?: string; icon?: 'coin' | 'heart' | '
   return <span className="mk-cur">{img ? <ImgIcon n={img} s={40} /> : icon === 'pcoin' ? <i className="mk-pcoin">P</i> : <Icon name={icon!} size={38} />}<b>{v}</b>{plus && <i className="mk-plus"><Icon name="plus" size={16} color="#8a74e6" /></i>}</span>;
 }
 function Profile() {
+  const ch = new URLSearchParams(location.search).get('char') ?? 'luna';
   return (
     <div className="mk-prof">
-      <span className="mk-face" style={{ backgroundImage: `url(${A('avatar_luna_happy')})` }}><em>12</em></span>
-      <div><b>루나 <Sparkle size={16} color="#ffb3d1" /></b><small>하꼬 개인세 · D9 화</small><span className="mk-xp"><i style={{ width: '62%' }} /></span></div>
+      <span className="mk-face" style={{ backgroundImage: `url(${A(`avatar_${ch}_happy`)})` }}><em>12</em></span>
+      <div><b>{CHAR_INFO[ch]?.name ?? '루나'} <Sparkle size={16} color="#ffb3d1" /></b><small>하꼬 개인세 · D9 화</small><span className="mk-xp"><i style={{ width: '62%' }} /></span></div>
     </div>
   );
 }
@@ -102,16 +103,27 @@ function TitleMock() {
 }
 
 // ===== 2. 홈 · 방송 준비 =====
+// ?mock=home&char=duke&theme=twilight|char|pink 로 캐릭터와 색 방식을 바꿔 본다
+const CHAR_INFO: Record<string, { name: string; color: string; line: string }> = {
+  luna: { name: '루나', color: '#9B7FE0', line: '오늘도 수다 떨러 왔어요~!' }, momo: { name: '모모', color: '#FF6FA8', line: '모모의 노래, 들어줄래?' },
+  mint: { name: '민트', color: '#2EC4A6', line: '한 판만 더! 진짜 한 판만!' }, duke: { name: '카일런', color: '#4C7DBF', line: '…왔는가. 조용히 경청하도록.' },
+  butler: { name: '세바스', color: '#A0394B', line: '어서 오십시오, 주인님.' }, undine: { name: '리안', color: '#2BB5C9', line: '안녕… 같이 물결 타자.' },
+};
 function HomeMock() {
+  const q = new URLSearchParams(location.search);
+  const ch = q.get('char') ?? 'luna';
+  const theme = (q.get('theme') ?? 'pink') as 'pink' | 'twilight' | 'char';
+  const info = CHAR_INFO[ch] ?? CHAR_INFO.luna;
+  const accent = theme === 'char' ? info.color : theme === 'twilight' ? '#6f7dff' : '#ff6f9f';
   return (
-    <Stage bg={A('bg_room0')} blur>
+    <Stage bg={A('bg_room0')} blur theme={theme} accent={accent} char={ch}>
       <TopBar />
       <div className="mk-left">
         <Gauges />
         <div className="mk-quest"><span className="ch">1장</span><span className="nodes"><i className="done">✔</i><i className="now">2</i><i>3</i><i>4</i><i>★</i></span><b>방송 3회 완주</b><span className="rw"><ImgIcon n="ic_star" s={26} />100 <ImgIcon n="ic_heart" s={26} />200</span></div>
-        <div className="mk-say">"오늘도 수다 떨러 왔어요~!"</div>
+        <div className="mk-say">"{info.line}"</div>
       </div>
-      <img className="mk-char" src={A('avatar_luna_happy')} alt="" />
+      <img className="mk-char" src={A(`avatar_${ch}_happy`)} alt="" />
       <SideIcons />
       <NavIllust active="home" />
       <div className="mk-phase">
@@ -124,7 +136,7 @@ function HomeMock() {
         </div>
         <div className="mk-phase-btns">
           <SoftButton icon="moon">휴방</SoftButton>
-          <GemButton icon="onair" crown ribbons play>ON AIR</GemButton>
+          <GemButton icon="onair" crown ribbons play color={theme} charColor={theme === 'char' ? info.color : undefined}>ON AIR</GemButton>
         </div>
       </div>
     </Stage>

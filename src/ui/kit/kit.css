@@ -10,6 +10,9 @@
 .kit-gem.s-s { --h: 64px; --fs: 28px; }
 .kit-gem.c-pink { --g1: #ffc2d6; --g2: #ff6f9f; --g3: #ef3a72; --ts: #c22a5e; --glow: rgba(255, 90, 140, .45); }
 .kit-gem.c-blue { --g1: #c6dcff; --g2: #6f97ff; --g3: #3b5ee6; --ts: #2b46b2; --glow: rgba(80, 120, 255, .4); }
+.kit-gem.c-twilight { --g1: #d6e4ff; --g2: #7d8cff; --g3: #5a5fe0; --ts: #3a3aa8; --glow: rgba(120, 110, 255, .4); }
+.kit-gem.c-twilight .kg-body { background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%, rgba(40, 20, 90, .12)), linear-gradient(90deg, #4f86ff 0%, #8b7bff 50%, #ff7eb6 100%); }
+.kit-gem.c-char { --g1: color-mix(in srgb, var(--cc) 35%, #fff); --g2: var(--cc); --g3: color-mix(in srgb, var(--cc) 72%, #1a1030); --ts: color-mix(in srgb, var(--cc) 55%, #1a1030); --glow: color-mix(in srgb, var(--cc) 45%, transparent); }
 .kit-gem.c-violet { --g1: #e2d4ff; --g2: #9b7fe0; --g3: #6d4fd0; --ts: #4a2fa8; --glow: rgba(140, 100, 230, .4); }
 .kg-rim { position: relative; display: flex; padding: 5px; border-radius: 999px;
   background: linear-gradient(180deg, #fffdf0 0%, #f9dc8c 18%, #e7b04c 38%, #fff4c8 50%, #d79c34 70%, #f3cf78 88%, #fff2c4 100%);
