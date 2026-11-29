@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { keepStorage } from './game/store';
 import App from './ui/App';
 import KitShowcase from './ui/kit/Showcase';
+import MockScreen, { type MockId } from './ui/kit/Mock';
 import './styles.css';
 
 // 안드로이드 설치 프롬프트 보관 (홈 화면 추가 버튼에서 사용)
@@ -41,11 +42,13 @@ window.addEventListener('pageshow', refill);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refill(); });
 
 keepStorage();
-// ?kit : 일러스트 버튼 키트 모아 보기 (개발용)
-const showKit = new URLSearchParams(location.search).has('kit');
+// ?kit : 일러스트 버튼 키트 모아 보기, ?mock=title|home|live|attend|gacha : 가로 화면 시안 (개발용)
+const qs = new URLSearchParams(location.search);
+const showKit = qs.has('kit');
+const mockId = qs.get('mock') as MockId | null;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {showKit ? <KitShowcase /> : <App />}
+    {mockId ? <MockScreen id={mockId} /> : showKit ? <KitShowcase /> : <App />}
   </StrictMode>,
 );
 // ?debug=1 : 하단 흰 띠 진단용 오버레이 (실기기에서 높이 값을 확인)

@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 
 export type IconName =
   | 'cap' | 'note' | 'hand' | 'onair' | 'home' | 'sprout' | 'fans' | 'menu' | 'gear' | 'headphones'
-  | 'gift' | 'notice' | 'person' | 'diamond' | 'coin' | 'heart' | 'mail' | 'bell' | 'play' | 'chat' | 'x' | 'plus';
+  | 'gift' | 'notice' | 'person' | 'diamond' | 'coin' | 'heart' | 'mail' | 'bell' | 'play' | 'chat' | 'x' | 'plus' | 'trophy' | 'download' | 'moon';
 
 const OUT = '#3d2a66'; // 선 색 (짙은 보라)
 
@@ -130,6 +130,30 @@ const ICONS: Record<IconName, (c: string) => ReactElement> = {
     <g>
       <path d="M6 10h36a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-9 8v-8H6a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#8a6cf0" />
       <circle cx="15" cy="22" r="2.6" fill="#fff" /><circle cx="24" cy="22" r="2.6" fill="#fff" /><circle cx="33" cy="22" r="2.6" fill="#fff" />
+    </g>
+  ),
+  // 금 트로피 (기록)
+  trophy: () => (
+    <g stroke="#c98d24" strokeWidth="2.2" strokeLinejoin="round">
+      <path d="M14 7h20v10c0 8-4 13-10 13S14 25 14 17z" fill="#ffd35c" />
+      <path d="M14 10H7c0 7 3 11 8 11M34 10h7c0 7-3 11-8 11" fill="none" />
+      <path d="M20 30h8v5h4v6H16v-6h4z" fill="#f6b93b" />
+      <path d="M19 12v7" stroke="#fff6cf" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
+  // 폰 + 내려받기 (앱 설치)
+  download: () => (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <rect x="12" y="4" width="24" height="40" rx="5" fill="#eef3ff" stroke="#6f97ff" strokeWidth="3" />
+      <path d="M24 13v14M18 22l6 6 6-6" fill="none" stroke="#ff4f86" strokeWidth="3.2" />
+      <path d="M20 37h8" stroke="#6f97ff" strokeWidth="3" />
+    </g>
+  ),
+  // 초승달 + 별 (휴방)
+  moon: () => (
+    <g>
+      <path d="M30 6a18 18 0 1 0 12 30A15 15 0 0 1 30 6z" fill="#ffd96b" stroke="#e0a43a" strokeWidth="2" />
+      <path d="M12 12l1.5 3 3.2.4-2.4 2.2.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.4-2.2 3.2-.4z" fill="#b9a6ff" />
     </g>
   ),
   x: (c) => <path d="M14 14l20 20M34 14L14 34" stroke={c} strokeWidth="5" strokeLinecap="round" />,
