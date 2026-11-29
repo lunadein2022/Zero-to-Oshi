@@ -62,13 +62,13 @@ html.reduce .kg-sweep, html.reduce .twinkle, html.reduce .kc-glint, html.reduce 
 .ks-text { position: relative; font-size: 34px; color: #3d2a66; white-space: nowrap; }
 
 /* 둥근 아이콘 버튼 */
-.kit-round { width: 88px; height: 88px; border-radius: 50%; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2b2a55;
-  background: radial-gradient(circle at 50% 30%, #fff, #f3f0ff); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 6px 14px rgba(60, 40, 120, .22); font-size: 16px; }
+.kit-round { width: 100px; height: 100px; border-radius: 50%; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2b2a55;
+  background: radial-gradient(circle at 50% 30%, #fff, #f3f0ff); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 6px 14px rgba(60, 40, 120, .22); font-size: 22px; }
 
 /* 흰 알약 버튼 */
-.kit-pill { display: inline-flex; align-items: center; gap: 10px; height: 64px; padding: 0 26px 0 18px; border-radius: 999px; color: #2b2a55; font-size: 22px;
+.kit-pill { display: inline-flex; align-items: center; gap: 10px; height: 88px; padding: 0 26px 0 18px; border-radius: 999px; color: #2b2a55; font-size: 22px;
   background: linear-gradient(180deg, #fff, #f6f2ff); box-shadow: 0 0 0 2px rgba(255, 255, 255, .95), 0 6px 14px rgba(60, 40, 120, .22); }
-.kit-pill.stacked { flex-direction: column; justify-content: center; gap: 2px; width: 118px; height: 104px; padding: 0; border-radius: 34px; font-size: 19px; }
+.kit-pill.stacked { flex-direction: column; justify-content: center; gap: 2px; width: 124px; height: 110px; padding: 0; border-radius: 34px; font-size: 22px; }
 
 /* 하단 메뉴 바 */
 .kit-nav { display: flex; align-items: center; height: 92px; padding: 0 10px; border-radius: 46px; background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(246, 242, 255, .95)); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 8px 20px rgba(60, 40, 120, .2); }
@@ -84,7 +84,7 @@ html.reduce .kg-sweep, html.reduce .twinkle, html.reduce .kc-glint, html.reduce 
 .kc-plus { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #d9ceff; }
 
 /* 닫기 */
-.kit-close { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #ffc0d6, 0 4px 10px rgba(255, 80, 140, .25); }
+.kit-close { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #ffc0d6, 0 4px 10px rgba(255, 80, 140, .25); }
 
 /* LIVE · 시청자 */
 .kit-live { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 14px; border-radius: 23px; color: #fff; font: 26px 'Jua', sans-serif;

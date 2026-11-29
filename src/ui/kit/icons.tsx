@@ -3,7 +3,8 @@ import type { ReactElement } from 'react';
 
 export type IconName =
   | 'cap' | 'note' | 'hand' | 'onair' | 'home' | 'sprout' | 'fans' | 'menu' | 'gear' | 'headphones'
-  | 'gift' | 'notice' | 'person' | 'diamond' | 'coin' | 'heart' | 'mail' | 'bell' | 'play' | 'chat' | 'x' | 'plus' | 'trophy' | 'download' | 'moon';
+  | 'gift' | 'notice' | 'person' | 'diamond' | 'coin' | 'heart' | 'mail' | 'bell' | 'play' | 'chat' | 'x' | 'plus' | 'trophy' | 'download' | 'moon'
+  | 'bolt' | 'mind' | 'house' | 'pad' | 'mic' | 'laugh' | 'wow' | 'shield' | 'star' | 'ff' | 'auto' | 'chart' | 'scroll' | 'fire';
 
 const OUT = '#3d2a66'; // 선 색 (짙은 보라)
 
@@ -154,6 +155,93 @@ const ICONS: Record<IconName, (c: string) => ReactElement> = {
     <g>
       <path d="M30 6a18 18 0 1 0 12 30A15 15 0 0 1 30 6z" fill="#ffd96b" stroke="#e0a43a" strokeWidth="2" />
       <path d="M12 12l1.5 3 3.2.4-2.4 2.2.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.4-2.2 3.2-.4z" fill="#b9a6ff" />
+    </g>
+  ),
+  // 번개 (체력)
+  bolt: () => <path d="M27 3L9 27h12l-4 18 20-26H25z" fill="#ffd35c" stroke="#e09a1f" strokeWidth="2.5" strokeLinejoin="round" />,
+  // 보라 하트 + 반짝 (멘탈)
+  mind: () => (
+    <g>
+      <path d="M24 42S5 30 5 17C5 10 10 6 15.5 6c3.8 0 6.8 2.2 8.5 5 1.7-2.8 4.7-5 8.5-5C38 6 43 10 43 17c0 13-19 25-19 25z" fill="#a98bf0" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M13 15c1-3 3-4 5-4" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" fill="none" opacity=".85" />
+      <path d="M33 19l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#fff" />
+    </g>
+  ),
+  // 집 (현생)
+  house: () => (
+    <g strokeLinejoin="round">
+      <path d="M5 23L24 6l19 17" fill="none" stroke="#2ec4a6" strokeWidth="4" strokeLinecap="round" />
+      <path d="M10 21v20h28V21L24 9z" fill="#b8f2e2" stroke="#2ec4a6" strokeWidth="2.6" />
+      <rect x="20" y="28" width="8" height="13" rx="2" fill="#ff9ec4" />
+    </g>
+  ),
+  // 게임패드 (게임)
+  pad: () => (
+    <g>
+      <path d="M13 14h22c6 0 9 5 10 12s-1 12-5 12c-3 0-5-3-7-6H15c-2 3-4 6-7 6-4 0-6-5-5-12s4-12 10-12z" fill="#6f97ff" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M15 20v8M11 24h8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="32" cy="21" r="2.4" fill="#ffd35c" /><circle cx="36" cy="26" r="2.4" fill="#ff7eb6" />
+    </g>
+  ),
+  // 마이크 (노래)
+  mic: () => (
+    <g>
+      <rect x="15" y="3" width="18" height="26" rx="9" fill="#ff9ec4" stroke="#fff" strokeWidth="2.5" />
+      <path d="M19 9h10M19 14h10M19 19h10" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
+      <path d="M10 23c0 8 6 13 14 13s14-5 14-13M24 36v8M16 44h16" fill="none" stroke="#8a6cf0" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
+  // 웃는 얼굴 (ㅋㅋ)
+  laugh: () => (
+    <g>
+      <circle cx="24" cy="24" r="19" fill="#ffd96b" stroke="#e0a43a" strokeWidth="2.5" />
+      <path d="M14 19l5 2.5-5 2.5M34 19l-5 2.5 5 2.5" fill="none" stroke="#5a3a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 29h20c-1 6-5 9-10 9s-9-3-10-9z" fill="#c4385e" />
+    </g>
+  ),
+  // 큰 반짝 (와!)
+  wow: () => (
+    <g>
+      <path d="M22 4c1.2 9 5 13.5 15 15-10 1.5-13.8 6-15 15-1.2-9-5-13.5-15-15 10-1.5 13.8-6 15-15z" fill="#c3adff" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M38 28c.6 4 2.4 6 6 6.5-3.6.5-5.4 2.5-6 6.5-.6-4-2.4-6-6-6.5 3.6-.5 5.4-2.5 6-6.5z" fill="#ffd35c" />
+    </g>
+  ),
+  // 방패 (차단)
+  shield: () => (
+    <g>
+      <path d="M24 4l17 6v12c0 11-7 18-17 22C14 40 7 33 7 22V10z" fill="#c9d6ea" stroke="#7b8db0" strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M24 10v28c-7-3-11-8-11-16v-8z" fill="#fff" opacity=".6" />
+    </g>
+  ),
+  // 별 (점수 · 컨디션)
+  star: () => <path d="M24 4l5.8 12 13.2 1.8-9.6 9.2 2.4 13.1L24 33.8 12.2 40.1l2.4-13.1L5 17.8 18.2 16z" fill="#ffc93c" stroke="#e09a1f" strokeWidth="2.2" strokeLinejoin="round" />,
+  // 빨리 감기 (배속)
+  ff: (c) => <path d="M6 10l17 14L6 38zM24 10l17 14-17 14z" fill={c} stroke={c} strokeWidth="2" strokeLinejoin="round" />,
+  // 둥근 화살표 (자동)
+  auto: (c) => (
+    <g fill="none" stroke={c} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M39 20A16 16 0 0 0 10 16M9 28a16 16 0 0 0 29 4" />
+      <path d="M10 7v9h9M38 41v-9h-9" />
+    </g>
+  ),
+  // 막대 그래프 (확률)
+  chart: () => (
+    <g>
+      <rect x="6" y="26" width="9" height="16" rx="2" fill="#ff9ec4" /><rect x="19.5" y="16" width="9" height="26" rx="2" fill="#a98bf0" /><rect x="33" y="7" width="9" height="35" rx="2" fill="#6f97ff" />
+    </g>
+  ),
+  // 두루마리 (기록)
+  scroll: () => (
+    <g strokeLinejoin="round">
+      <rect x="10" y="7" width="28" height="34" rx="4" fill="#fff4dc" stroke="#d6a24a" strokeWidth="2.5" />
+      <path d="M16 16h16M16 23h16M16 30h10" stroke="#d6a24a" strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+  ),
+  // 불꽃 (콤보 · 논란)
+  fire: () => (
+    <g>
+      <path d="M24 44c-9 0-15-6-15-14 0-9 8-13 8-22 5 3 8 8 8 13 2-2 3-5 3-8 6 4 11 10 11 17 0 8-6 14-15 14z" fill="#ff7a59" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M24 40c-4 0-7-3-7-7 0-4 4-6 5-10 4 3 9 6 9 10 0 4-3 7-7 7z" fill="#ffd35c" />
     </g>
   ),
   x: (c) => <path d="M14 14l20 20M34 14L14 34" stroke={c} strokeWidth="5" strokeLinecap="round" />,

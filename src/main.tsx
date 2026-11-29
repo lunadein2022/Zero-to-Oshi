@@ -42,7 +42,7 @@ window.addEventListener('pageshow', refill);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refill(); });
 
 keepStorage();
-// ?kit : 일러스트 버튼 키트 모아 보기, ?mock=title|home|live|attend|gacha : 가로 화면 시안 (개발용)
+// ?kit : 일러스트 버튼 키트 모아 보기, ?mock=title|home|live|attend|gacha|palette (&char=&theme=&hit=1) : 가로 화면 시안 (개발용)
 const qs = new URLSearchParams(location.search);
 const showKit = qs.has('kit');
 const mockId = qs.get('mock') as MockId | null;
