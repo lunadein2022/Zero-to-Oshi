@@ -25,8 +25,9 @@
   .hub > .questbar { position: absolute; z-index: 6; left: calc(var(--safe-l) + 8px); width: calc(100% - var(--pane-w) - var(--safe-l) - 34px); max-width: 460px; top: calc(var(--hud-h) + 4px); margin: 0; }
   .hub > .tap-host { position: absolute; z-index: 2; left: var(--safe-l); width: calc(100% - var(--pane-w) - var(--safe-l) - 8px); top: calc(var(--hud-h) + 40px); bottom: var(--tab-h); min-height: 0; }
   .hub .hub-avatar { height: 112%; margin-bottom: -8%; }
-  .hub > .side-icons { top: auto !important; right: auto; left: calc(var(--safe-l) + 8px); bottom: calc(var(--tab-h) + 6px); flex-direction: row; gap: 5px; }
-  .side-icons .side { width: 50px; height: 50px; }
+  .hub > .side-icons { top: auto !important; right: auto; left: calc(var(--safe-l) + 46px); /* 애교 게이지(왼쪽 세로 막대) 옆 */ bottom: calc(var(--tab-h) + 6px); flex-direction: row; gap: 5px; }
+  .side-icons .side { width: 58px; height: 56px; }
+  .side-icons .side .dot-badge { top: -8px; right: -8px; }
   .side-icons .side .ico { width: 28px; height: 28px; }
 
   /* 오른쪽 패널: 방송 준비(phase-dock) · 강화 · 뽑기 · 동료 · 메뉴 페이지 */

@@ -175,12 +175,14 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
 }
 
 // ===== 리듬 미니게임 곡 (src/data/songs.ts 악보를 그 자리에서 합성) =====
-/** 곡을 지금부터 seconds 초 동안 연주한다. 돌려준 함수를 부르면 멈춘다. BGM 은 그동안 작게 줄인다 */
+/** 곡을 지금부터 seconds 초 동안 연주한다. 돌려준 함수를 부르면 멈춘다. BGM 은 그동안 0 으로 끈다 */
 export function playSong(song: Song, seconds: number): () => void {
   const c = enabled ? ac() : null;
-  const prevVol = bgmEl?.volume;
-  if (bgmEl) fade(bgmEl, 0.06, 300);
-  const restore = () => { if (bgmEl && prevVol !== undefined) fade(bgmEl, prevVol, 500); };
+  // 곡이 나오는 동안 배경음악은 완전히 끈다(0), 끝나면 원래 크기로 되돌린다
+  const el = bgmEl, prevVol = el?.volume;
+  let restored = false;
+  if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
+  const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 500); } };
   if (!c || !master) return restore;
   const out = c.createGain();
   out.gain.value = 0.9;

@@ -55,7 +55,7 @@
 .ls-line .mood em { font-size: .8em; }
 
 /* 알림 · 후원 컷인 · 자막 (왼쪽 아래, 채팅을 가리지 않음) */
-.ls-pop-area { position: absolute; z-index: 6; left: var(--sl); bottom: 25%; width: 59%; display: flex; flex-direction: column; align-items: flex-start; gap: .4em; pointer-events: none; }
+.ls-pop-area { position: absolute; z-index: 6; left: var(--sl); bottom: max(25%, calc(max(1%, var(--sb)) + 110px)); /* 반응 버튼 위 */ width: 59%; display: flex; flex-direction: column; align-items: flex-start; gap: .4em; pointer-events: none; }
 .ls-b .ls-pop-area { bottom: 44%; }
 .ls-pop { position: relative; max-width: 100%; padding: .65em .9em; border-left: 4px solid #d4a7ff; border-radius: 5px; background: #221c35ee; box-shadow: 0 6px 24px #170e3438; }
 .ls-pop small, .ls-pop strong, .ls-pop span { display: block; }
@@ -68,7 +68,7 @@
 .ls-say b { display: block; color: #f3b8ed; font-size: .85em; } .ls-say.big { font-size: 1.15em; }
 
 /* 5. 조작: 반응 버튼 · 트레이 · 오른쪽 아래 */
-.ls-react { position: absolute; z-index: 7; left: var(--sl); bottom: max(8.3%, calc(var(--sb) + 4%)); width: min(62%, 680px); display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.ls-react { position: absolute; z-index: 7; left: var(--sl); bottom: calc(max(1%, var(--sb)) + 50px); /* 아래 트레이(44px) 위 */ width: min(62%, 680px); display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .ls-rx { position: relative; min-height: 44px; padding: 0; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
 .ls-rx img { width: 100%; height: auto; display: block; pointer-events: none; }
 .ls-rx:disabled { opacity: .45; }
@@ -107,7 +107,7 @@
 .lr .lead { display: flex; align-items: center; gap: 1em; margin-bottom: 1.5vh; }
 .lr .rank { display: grid; place-items: center; width: 1.34em; height: 1.34em; border: 1px solid #facfe4; background: #5e4266; transform: rotate(-6deg); font: italic 850 2.5em system-ui, sans-serif; color: #ffe0b3; }
 .lr label { display: block; color: #e2d7e8; font-size: .78em; }
-.lr .total { display: block; font: 750 2.5em/1 system-ui, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.lr .total { display: block; margin-top: .12em; font: 750 2.5em/1.08 system-ui, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .lr dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 1.2em; margin: 0; }
 .lr dl div { padding: 1.4vh 0; border-top: 1px solid #b6a5cd60; }
 .lr dt { font-size: .76em; color: #d7cde0; } .lr dd { margin: .22em 0 0; font: 700 1.21em system-ui, sans-serif; }

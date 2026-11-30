@@ -325,7 +325,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 .hud-day b { font-size: 16px; color: var(--pink); line-height: 1; }
 .hud-day span { font: 11px var(--font); color: var(--ink2); }
 .hud-cur { display: flex; gap: 3px; overflow: hidden; }
-.hud-cur .pill { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+.hud-cur .pill { flex: 1 1 auto; min-width: 0; justify-content: flex-start; } /* 글자 길이만큼 (금액이 잘리지 않게) */
 .hud-cur .pill b { overflow: hidden; text-overflow: ellipsis; }
 .hud-gauges { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 10px; background: linear-gradient(#4a3380, #3d2a66); border: 2px solid #fff; box-shadow: 0 0 0 1.5px #3d2a66; }
 .due, .contro { flex: none; font: 11px var(--font); padding: 1px 6px; border-radius: 7px; background: rgba(255, 255, 255, .85); color: var(--ink); }
@@ -368,7 +368,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 @keyframes wiggle { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-12deg) scale(1.1); } 86% { transform: rotate(10deg) scale(1.1); } 94% { transform: rotate(-4deg); } }
 
 /* 페이즈 패널 */
-.phase-dock { flex: none; padding: 0 8px 6px; }
+.phase-dock { flex: none; padding: 0 8px 26px; } /* 아래 탭바의 큰 홈 아이콘이 버튼을 덮지 않게 */
 /* 위기 카드 (엔딩 대신): 단계 패널 위에 붙는다 */
 .crisis-card { margin-bottom: 6px; padding: 8px 10px; border-radius: 16px; background: #fff4f5; border: 2.5px solid #fff; box-shadow: 0 0 0 2.5px var(--red), 0 4px 0 2px #a3203d; color: var(--ink); }
 .cc-head { display: flex; align-items: center; gap: 6px; }
@@ -644,7 +644,8 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 .att-day.big .rw-row { flex-direction: row; }
 .att-day.now { border-color: var(--pink); box-shadow: 0 0 0 2px var(--pink), 0 0 14px rgba(79, 134, 255, .5); animation: pulse 1.2s infinite; }
 .att-day.past { background: #f3f3f7; }
-.stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 34px var(--font); color: var(--pink); background: rgba(255, 255, 255, .55); animation: stamp .4s both; }
+/* 받은 날 표시: 글자를 덮지 않게 오른쪽 위 작은 도장 */
+.stamp { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 14px var(--font); color: #fff; background: var(--pink); box-shadow: 0 0 0 2px #fff; animation: stamp .4s both; }
 .stamp-card { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 16px; background: repeating-linear-gradient(45deg, #f5f8ff 0 8px, #fff 8px 16px); border: 2.5px dashed var(--pink2); }
 .st-cell { aspect-ratio: 1; border-radius: 50%; background: #fff; border: 2px solid #eee6ff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .st-cell .rw-row { flex-direction: column; gap: 0; }
@@ -1178,3 +1179,5 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .adm-off { margin-top: 10px; font-size: 11px; color: var(--ink2); }
 .ls-side-avatar { display: none; }
 .collab-screen.mini-on > :is(.cb-top, .cb-rounds, .cb-panel) { visibility: hidden; }
+/* 데뷔 화면: 캐릭터 감정 표시가 말풍선에 가리지 않게 아래로 */
+.debut-avatar .emote, .roll-avatar .emote { top: 30%; right: 16%; }

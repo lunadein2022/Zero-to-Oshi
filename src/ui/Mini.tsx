@@ -279,7 +279,7 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
     }
     for (const s of m.enemyShots) { s.x += (s.vx ?? 0) * dt; s.y += (s.vy ?? 30) * dt; }
     for (const h of m.heartsOnField) h.y += 16 * dt;
-    const burst = (x: number, y: number, text: string) => m.bursts.push({ id: ++serial.current, x, y, at: elapsed, text });
+    const burst = (x: number, y: number, text: string) => m.bursts.push({ id: ++serial.current, x: clamp(x, 8, 92), y: clamp(y, 8, 92), at: elapsed, text }); // 판 안쪽에만
     for (const e of m.enemies) {
       const b = m.bullets.find(b => b.y > -10 && Math.abs(b.x - e.x) < (e.kind === 2 ? 8 : 6.5) && Math.abs(b.y - e.y) < 4.5);
       if (!b) continue;
