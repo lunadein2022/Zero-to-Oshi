@@ -5,6 +5,14 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.30', date: '2026-11-30',
+    notes: [
+      '리듬 게임 타격음이 드럼(킥 · 스네어 · 하이햇)으로 바뀌었어요. 노래에 나오는 드럼을 따라가요',
+      '조금 일찍 쳐도 드럼은 노래 박자에 딱 맞춰 울려요',
+      '10콤보마다 심벌 쾅! MISS 소리는 작게',
+    ],
+  },
+  {
     version: '3.29', date: '2026-11-30',
     notes: [
       '방송인 레벨: 레벨이 1~100으로 바뀌었어요 (예전 Lv.1500 ≈ 지금 Lv.55). 레벨업마다 새 곡 · 채팅 · 이모트 · 응원단 칸이 열려요',
