@@ -158,11 +158,21 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   const [combo, setCombo] = useState(0);
   const [judgements, setJudgements] = useState<Judgement[]>([]);
   const [flash, setFlash] = useState<number[]>([-9, -9, -9, -9]);
-  const inputClock = useRef({ elapsed, wall: performance.now(), active });
-  inputClock.current = { elapsed, wall: performance.now(), active };
   const serial = useRef(0);
+  // 판정 시계 = 곡 시계: 첫 박이 실제로 들리는 순간(스피커 지연 포함)부터 잰다. 화면 그리기 주기와 상관없이 누른 순간의 시각을 쓴다
+  const songStart = useRef<number | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const songNow = () => (songStart.current === null ? -1 : Math.min(DURATION, (performance.now() - songStart.current) / 1000));
   // 곡: 플레이가 시작되는 순간부터 연주, 끝나거나 닫으면 멈춤
-  useEffect(() => { if (!active) return; emit('song:play', { songId: chart.song.id, seconds: DURATION + 0.5 }); return () => emit('song:stop', {}); }, [active, chart]);
+  useEffect(() => {
+    if (!active) return;
+    emit('song:play', { songId: chart.song.id, seconds: DURATION + 0.5, onStart: (t) => { songStart.current = t; } });
+    return () => emit('song:stop', {});
+  }, [active, chart]);
+  // 노트가 부드럽게 움직이도록 매 프레임 다시 그린다
+  const [, setFrame] = useState(0);
+  useEffect(() => { if (!active) return; let raf = 0; const step = () => { setFrame(f => f + 1); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [active]);
   const reportSong = useCallback(() => {
     const s = stats.current;
     onProgress(rhythmScore(s.perfect, s.great, notes.length, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · MISS ${s.miss} · 최대 ${s.best}콤보`);
@@ -178,9 +188,9 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     reportSong();
   }, [reportSong]);
   const tapLane = useCallback((lane: number) => {
-    const clock = inputClock.current;
-    if (!clock.active) return;
-    const now = Math.min(DURATION, clock.elapsed + (performance.now() - clock.wall) / 1000);
+    if (!activeRef.current) return;
+    const now = songNow();
+    if (now < 0) return;
     setFlash(f => f.map((v, i) => (i === lane ? now : v)));
     const closest = notes.filter(n => n.lane === lane && n.state === 'pending' && Math.abs(n.at - now) <= RHYTHM.great)
       .sort((a, b) => Math.abs(a.at - now) - Math.abs(b.at - now))[0];
@@ -188,7 +198,8 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   }, [judge, notes]);
   useEffect(() => {
     if (!active) return;
-    for (const note of notes) if (note.state === 'pending' && elapsed - note.at > RHYTHM.great) judge(note, 'miss', elapsed);
+    const now = songNow();
+    for (const note of notes) if (note.state === 'pending' && now - note.at > RHYTHM.great) judge(note, 'miss', now);
     reportSong();
   }, [active, elapsed, judge, notes, reportSong]);
   useEffect(() => {
@@ -203,15 +214,16 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다 (가로 화면에서도 노트가 오는 거리가 길다)
   const travel = RHYTHM.travel;
   const LINE = 93; // 트랙 위 판정선 위치(%)
+  const t = songNow();
   return <div className="mg-song-body">
     <div className="mg-song-title">♫ {chart.song.title} <small>{chart.name} 채보 · {chart.song.bpm} BPM · {notes.length}노트</small></div>
     {combo >= 2 && <div className="mg-combo" key={combo}><strong>{combo}</strong><span>COMBO</span></div>}
     <div className="mg-highway">
       <div className="mg-track" aria-hidden="true">
-        {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${elapsed - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`} />)}
+        {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${t - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`} />)}
         <div className="mg-judgement-line" style={{ top: `${LINE}%` }} />
-        {notes.filter(n => n.state === 'pending' && n.at - elapsed < travel && elapsed - n.at < RHYTHM.great + 0.02).map(n => <span key={n.id}
-          className={`mg-note mg-note-${n.lane}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${LINE - (n.at - elapsed) / travel * LINE}%` }} />)}
+        {t >= 0 && notes.filter(n => n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.great + 0.02).map(n => <span key={n.id}
+          className={`mg-note mg-note-${n.lane}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${LINE - (n.at - t) / travel * LINE}%` }} />)}
       </div>
       <div className="mg-tapzones">
         {[0, 1, 2, 3].map(lane => <button type="button" key={lane} className={`mg-tap mg-lane-${lane}`} aria-label={`${lane + 1}번 레인`} disabled={!active}
@@ -219,7 +231,7 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
           onClick={event => { if (event.detail === 0) tapLane(lane); }}>
           <span className="mg-lane-key">{['A', 'S', 'D', 'F'][lane]}</span>
         </button>)}
-        {judgements.filter(j => elapsed - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%` }}>{j.text}</span>)}
+        {judgements.filter(j => t - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%` }}>{j.text}</span>)}
       </div>
     </div>
   </div>;

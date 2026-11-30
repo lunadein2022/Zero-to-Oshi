@@ -177,18 +177,22 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
 
 // ===== 리듬 미니게임 곡 (src/data/songs.ts 악보를 그 자리에서 합성) =====
 /** 곡을 지금부터 seconds 초 동안 연주한다. 돌려준 함수를 부르면 멈춘다. BGM 은 그동안 0 으로 끈다 */
-export function playSong(song: Song, seconds: number): () => void {
+/** 곡을 연주하고 멈추는 함수를 돌려준다. onStart 로 첫 박이 실제로 들리는 시각(performance.now 기준 ms)을 알려 준다 */
+export function playSong(song: Song, seconds: number, onStart?: (startPerf: number) => void): () => void {
   const c = enabled ? ac() : null;
   // 곡이 나오는 동안 배경음악은 완전히 끈다(0), 끝나면 원래 크기로 되돌린다
   const el = bgmEl, prevVol = el?.volume;
   let restored = false;
   if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
   const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 500); } };
-  if (!c || !master) return restore;
+  if (!c || !master) { onStart?.(performance.now()); return restore; }
   const out = c.createGain();
   out.gain.value = 0.9;
   out.connect(master);
   const t0 = c.currentTime + 0.05;
+  // 소리가 스피커로 나오기까지의 지연(기기마다 다름)까지 더해 첫 박 시각을 알린다
+  const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+  onStart?.(performance.now() + (t0 - c.currentTime + lag) * 1000);
   const sec = stepSec(song);
   const steps = Math.ceil(seconds / sec);
   const osc = (type: OscillatorType, freq: number, at: number, dur: number, vol: number, slide?: number) => {

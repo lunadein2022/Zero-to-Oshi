@@ -5,6 +5,8 @@ import { SONGS, isFillBar, stepSec, type Song } from '../data/songs';
 
 /** 판정 · 속도 수치 (public/data/balance.json 의 rhythm) */
 export const RHYTHM = BALANCE.rhythm;
+/** 레인을 맡는 엄지: 0 왼쪽(레인 0·1), 1 오른쪽(레인 2·3) */
+export const hand = (lane: number) => (lane < 2 ? 0 : 1);
 export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
 export interface ChartNote { at: number; lane: number }
 export interface Chart { song: Song; variant: number; name: string; notes: ChartNote[] }
@@ -56,15 +58,21 @@ export function makeChart(songIndex: number, variant: number): Chart {
       if (e.kick && e.step % 8 === 0) add(e.mel !== null ? lane + 2 : Math.floor(rand() * 4)); // 강박의 킥만
     }
   }
-  // 같은 시각 최대 2개, 같은 레인은 laneGap 이상 띄운다
+  // 두 엄지로 칠 수 있게: 왼쪽 엄지 = 레인 0·1, 오른쪽 엄지 = 레인 2·3
+  //  - 동시 노트는 최대 2개, 반드시 양손에 하나씩 (한 엄지로 두 레인 동시는 불가능)
+  //  - 같은 엄지로 같은 레인 다시: handGap 이상, 옆 레인으로 옮기기: handSwitchGap 이상
+  //  - 같은 레인 노트 사이 laneGap 이상
   raw.sort((a, b) => a.at - b.at || a.lane - b.lane);
   const notes: ChartNote[] = [];
   const lastAt = [-9, -9, -9, -9];
+  const handLast: { at: number; lane: number }[] = [{ at: -9, lane: 0 }, { at: -9, lane: 2 }];
   for (const n of raw) {
     const same = notes.filter((x) => Math.abs(x.at - n.at) < 0.001);
-    if (same.length >= 2 || same.some((x) => x.lane === n.lane)) continue;
+    if (same.length >= 2 || same.some((x) => hand(x.lane) === hand(n.lane))) continue;
     if (n.at - lastAt[n.lane] < RHYTHM.laneGap) continue;
-    notes.push(n); lastAt[n.lane] = n.at;
+    const h = handLast[hand(n.lane)];
+    if (n.at - h.at < (h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap)) continue;
+    notes.push(n); lastAt[n.lane] = n.at; handLast[hand(n.lane)] = { at: n.at, lane: n.lane };
   }
   return { song, variant: v, name: CHART_NAMES[v], notes };
 }

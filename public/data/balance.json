@@ -298,17 +298,21 @@
     "_설명": {
       "duration": "미니게임 길이(초)",
       "travel": "노트가 멀리서 판정선까지 오는 시간",
-      "perfect": "PERFECT 판정(±초)",
+      "perfect": "PERFECT 판정(±초). 폰 터치 지연을 감안해 넉넉히",
       "great": "GREAT 판정(±초)",
-      "laneGap": "같은 레인 노트 최소 간격"
+      "laneGap": "같은 레인 노트 최소 간격",
+      "handGap": "같은 엄지(왼쪽 레인 1·2 / 오른쪽 레인 3·4)로 같은 레인을 다시 누르는 최소 간격(초)",
+      "handSwitchGap": "같은 엄지로 옆 레인으로 옮겨 누르는 최소 간격(초)"
     },
     "duration": 25,
     "firstNote": 0.9,
     "lastNote": 24.4,
     "travel": 1.6,
-    "perfect": 0.05,
-    "great": 0.11,
-    "laneGap": 0.12
+    "perfect": 0.07,
+    "great": 0.14,
+    "laneGap": 0.12,
+    "handGap": 0.16,
+    "handSwitchGap": 0.2
   },
   "puzzle": {
     "_설명": {

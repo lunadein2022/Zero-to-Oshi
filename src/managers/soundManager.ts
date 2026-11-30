@@ -50,7 +50,7 @@ export function startSoundManager() {
     on('sound', (e) => CUES[e.cue]?.(e.arg)),
     on('voice', (e) => say(e.char, e.key, e.minGap)),
     on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); }),
-    on('song:play', (e) => { stopSong?.(); const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds) : null; }),
+    on('song:play', (e) => { stopSong?.(); const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds, e.onStart) : null; if (!song) e.onStart?.(performance.now()); }),
     on('song:stop', () => { stopSong?.(); stopSong = null; }),
   ];
   return () => { window.removeEventListener('pointerdown', onPointerDown, true); offs.forEach((off) => off()); };

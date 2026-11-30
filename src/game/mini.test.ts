@@ -1,7 +1,7 @@
 // 미니게임 규칙: 리듬 채보 · 판정 · 점수, 글자 퍼즐
 import { describe, expect, it } from 'vitest';
 import { SONGS } from '../data/songs';
-import { CHART_NAMES, RHYTHM, judgeOffset, makeChart, randomChart, rhythmScore } from './rhythm';
+import { CHART_NAMES, RHYTHM, hand, judgeOffset, makeChart, randomChart, rhythmScore } from './rhythm';
 import { PHRASES, PUZZLE, letters, makePuzzle, puzzleScore } from './puzzle';
 
 const all = SONGS.flatMap((_, s) => CHART_NAMES.map((__, v) => makeChart(s, v)));
@@ -31,9 +31,19 @@ describe('리듬 채보', () => {
     const seen = new Set(Array.from({ length: 9 }, (_, i) => { const c = randomChart((i + 0.5) / 9); return `${c.song.id}-${c.variant}`; }));
     expect(seen.size).toBe(9);
   });
+  it.each(all.map((c) => [`${c.song.title} ${c.name}`, c] as const))('%s: 두 엄지로 칠 수 있다', (_, c) => {
+    const last = [{ at: -9, lane: 0 }, { at: -9, lane: 2 }];
+    for (const n of c.notes) {
+      const chord = c.notes.filter((x) => Math.abs(x.at - n.at) < 0.001);
+      if (chord.length === 2) expect(hand(chord[0].lane), '동시 노트는 양손에 하나씩').not.toBe(hand(chord[1].lane));
+      const h = last[hand(n.lane)];
+      expect(n.at - h.at, `${n.at}s 레인${n.lane}`).toBeGreaterThanOrEqual((h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap) - 1e-9);
+      last[hand(n.lane)] = { at: n.at, lane: n.lane };
+    }
+  });
   it('판정 창과 점수', () => {
-    expect(judgeOffset(0.03)).toBe('perfect');
-    expect(judgeOffset(-0.09)).toBe('great');
+    expect(judgeOffset(0.05)).toBe('perfect');
+    expect(judgeOffset(-0.12)).toBe('great');
     expect(judgeOffset(0.2)).toBeNull();
     expect(rhythmScore(100, 0, 100, 100)).toBe(100);
     expect(rhythmScore(0, 0, 100, 0)).toBe(0);
