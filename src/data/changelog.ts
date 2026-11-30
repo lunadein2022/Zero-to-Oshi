@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.33', date: '2026-12-01',
+    notes: [
+      '리듬 게임 무대가 새로워졌어요: 빛나는 네온 트랙 · 두 줄 판정선 · 빛나는 노트',
+      '롱노트 등장! 길게 누르는 동안 리본이 빛나고, 끝까지 누르면 꼬리도 PERFECT',
+      '칠 때마다 빛기둥 · 파동 · 반짝이가 터지고, 가운데에 PERFECT/GREAT 큰 글씨 (FAST/SLOW 표시)',
+      '콤보는 오른쪽에 크게 떠서 노트를 가리지 않아요',
+    ],
+  },
+  {
     version: '3.32', date: '2026-12-01',
     notes: [
       '리듬 싱크 자동 맞추기: 설정 → 🎧 리듬 싱크 → 자동으로 맞추기 (소리 듣고 14번 톡톡)',
