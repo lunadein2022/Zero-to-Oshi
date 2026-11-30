@@ -8,7 +8,7 @@ import { UPLOADS, type PlatformId } from '../data/career';
 import { CHALLENGE, RULES } from '../data/rules';
 import { BALANCE } from '../data/balance';
 import { CREW_FX } from '../data/crew';
-import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
+import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS, NEW_SUPPORTERS, SUPPORTER_LINES } from '../data/fans';
 import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
 import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
 import { chance, pick, rand, randInt } from './store';
@@ -385,6 +385,10 @@ export function startLive(s: GameState, topic: Topic) {
       if (!s.fans.clipper && s.clips.length >= 1) unmet.push('clipper');
       if (!s.fans.night && s.chapter >= 2 && chance(s, 0.3)) unmet.push('night');
       if (!s.fans.piano && topic === 'song' && s.chapter >= 3) unmet.push('piano');
+      if (!unmet.length || chance(s, 0.25)) {
+        const candidates = NEW_SUPPORTERS.filter(f => !s.fans[f.id] && (f.likes === 'any' || f.likes === topic));
+        if (candidates.length) unmet.push(pick(s, candidates).id);
+      }
       n = Math.min(unmet.length, chance(s, 0.4) ? 1 : 0);
     }
     for (let i = 0; i < n; i++) {
@@ -416,7 +420,7 @@ export function startLive(s: GameState, topic: Topic) {
       if (!chance(s, v.chatty)) continue;
       const t = Math.max(a, v.enter) + 1 + rand(s) * 10;
       if (t >= Math.min(b, v.exit) || t >= 72) continue;
-      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: recallLine(s, v.id, topic) ?? pick(s, FAN_LINES[topic]), fanId: v.id });
+      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: recallLine(s, v.id, topic) ?? (SUPPORTER_LINES[v.id] && chance(s, 0.4) ? SUPPORTER_LINES[v.id] : pick(s, FAN_LINES[topic])), fanId: v.id });
     }
   }
   // 서사 예약 대사
