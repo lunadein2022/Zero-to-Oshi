@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.23', date: '2026-11-30',
+    notes: [
+      '가로 화면을 두 엄지로 쓰기 편하게: 이동은 왼쪽 아래, 할 일 버튼은 오른쪽 아래',
+      '방송 반응 버튼을 양쪽 엄지로 나눴어요 (왼쪽 ㅋㅋ · 고마워 · 헐! / 오른쪽 대답 · 차단 · 필살기)',
+      '위 상태줄 · 메뉴를 얇게, 꾸밈 띠를 줄이고 캐릭터를 크게',
+      '미션 · 출석 같은 창은 화면 가운데 큰 창으로',
+    ],
+  },
+  {
     version: '3.22', date: '2026-11-30',
     notes: [
       '아이폰에서 결산 배경 · 점수판 틀 · 메달 · 경험치 게이지가 안 보이던 문제를 고쳤어요',
