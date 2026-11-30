@@ -5,6 +5,7 @@ import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../data/per
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
 import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
 import { sfx } from './sound';
+import './title-brand.css';
 
 const TOPIC_ICON: Record<Skill, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
@@ -41,14 +42,16 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
         <Avatar outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
         <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>
       </div>
-      <div className="title-logo" data-skin="logo_title">
-        <div className="logo-en">
-          {'Zero'.split('').map((ch, i) => <span key={i} style={{ animationDelay: `${i * 0.08}s` }}>{ch}</span>)}
-          <i>to</i>
-          {'Oshi'.split('').map((ch, i) => <span key={i} style={{ animationDelay: `${0.4 + i * 0.08}s` }}>{ch}</span>)}
-        </div>
-        <div className="logo-ko">하꼬에서 최애까지</div>
-      </div>
+      <h1 className="bang-title">
+        <img
+          src={`${import.meta.env.BASE_URL}brand/title-compact.png`}
+          srcSet={`${import.meta.env.BASE_URL}brand/title-compact.png 768w, ${import.meta.env.BASE_URL}brand/title.png 2098w`}
+          sizes="(max-width: 380px) 78vw, 300px"
+          width={2098}
+          height={749}
+          alt="Bang ON! 뱅온!"
+        />
+      </h1>
       <nav className="title-menu">
         {save ? (
           <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onContinue(); }}>
