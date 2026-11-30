@@ -28,6 +28,8 @@ export const NEW_SUPPORTERS = [
   { id: 'relay', name: '말잇는달', title: '다국어 중계석', r: 'SSR', kind: 'follow', likes: 'talk', chatty: 0.45, desc: '말장난의 뜻까지 풀어 다른 언어권 팬에게 전한다.', line: '이 농담은 직역하면 맛이 사라져요. 잠깐, 비슷한 말 찾았어요.', color: '#85A9C5', shape: '✦' },
   { id: 'gel', name: '큐라이트', title: '감정 조명 감독', r: 'SSR', kind: 'mental', likes: 'song', chatty: 0.3, desc: '방송의 감정을 색으로 기억하는 섬세한 무대 덕후.', line: '오늘 첫 소절은 호박색 같아요. 천천히 켜지는 조명처럼.', color: '#D89783', shape: '♥' },
   { id: 'popup', name: '종이대극장', title: '손바닥 무대 제작자', r: 'SSR', kind: 'money', likes: 'game', chatty: 0.35, desc: '보스전을 종이 팝업 무대로 만드는 끈기파.', line: '그 보스방 종이로 접었어요. 문 열면 2페이즈도 튀어나와요.', color: '#DABD65', shape: '★' },
+  { id: 'a20', name: 'A20', title: '한 프레임의 잔소리', r: 'SR', kind: 'quality', likes: 'game', chatty: 0.3, desc: '마른 체구의 까칠한 게임 분석가. 칭찬은 짧지만 다음 판까지 리플레이를 돌려 본다.', line: '왼쪽 한 칸. …그래, 방금 그건 잘했네.', color: '#A78ACB', shape: '◆' },
+  { id: 'kanghuindung', name: '강흰둥', title: '흰 강아지 스트리머', type: '스트리머', r: 'SSR', kind: 'hype', likes: 'any', chatty: 0.55, desc: '흰둥이 강아지를 의인화한 스트리머. 자기 방송을 끄면 친구 방송 첫 줄에 앉는 응원단이다.', line: '제 방송은 방종했고요, 이제 여기 시청자 1명 추가요. 마이크 잘 들려요!', color: '#89CBE7', shape: '★' },
 ] as const;
 
 export const SUPPORTER_LINES: Record<string, string> = Object.fromEntries(NEW_SUPPORTERS.map(f => [f.id, f.line]));
