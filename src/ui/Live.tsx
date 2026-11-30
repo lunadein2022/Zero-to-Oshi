@@ -1,4 +1,5 @@
 import { peerVoice } from '../game/peerChat';
+import { songsOpen } from '../game/level';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
@@ -6,7 +7,7 @@ import { CHAR_BY_ID } from '../data/characters';
 import { CHALLENGE } from '../data/rules';
 import { COS_BY_ID } from '../data/cosmetics';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
-import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, miniComboBonus, gradeOf, miniPlays, reactChat, useSkill } from '../game/realtime';
+import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, miniComboBonus, miniMax, gradeOf, miniPlays, reactChat, useSkill } from '../game/realtime';
 import { BALANCE } from '../data/balance';
 import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose, Topic } from '../game/types';
 import { BONUS_LABEL } from '../data/fans';
@@ -236,7 +237,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => { if (!tut) return; const t = window.setTimeout(onTut, 14000); return () => clearTimeout(t); }, [tut]); // eslint-disable-line react-hooks/exhaustive-deps
   // 콤보가 BALANCE.minigame.comboTrigger 의 배수에 닿으면 가운데에 미니게임 버튼 (방송 한 번에 maxPerStream 번까지)
   const MG = BALANCE.minigame;
-  const playsLeft = MG.maxPerStream - miniPlays(L);
+  const playsLeft = miniMax(g) - miniPlays(L);
   useEffect(() => {
     if (miniOffer || mini || playsLeft <= 0 || card || L.finished || paused) return;
     if (L.t < MG.from || L.t > MG.until) return;
@@ -417,7 +418,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
           {!reduce && Array.from({ length: 10 }, (_, i) => <i key={i} className="mo-spark" style={{ ['--i' as string]: i }} aria-hidden>✦</i>)}
         </div>
       )}
-      {mini && <div className="mini-wrap"><MiniGame topic={miniTopic!} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMiniTopic(null)} /></div>}
+      {mini && <div className="mini-wrap"><MiniGame topic={miniTopic!} skillLv={skillLv} char={ch.id as 'luna'} songs={songsOpen(g)} onDone={finishMini} onCancel={() => setMiniTopic(null)} /></div>}
       {paused && !card && <div className="paused" onClick={() => setPaused(false)}>❚❚ 탭해서 계속</div>}
 
       {card && (

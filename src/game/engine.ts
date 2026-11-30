@@ -9,16 +9,17 @@ import { UPLOADS, type PlatformId } from '../data/career';
 import { CHALLENGE, RULES } from '../data/rules';
 import { BALANCE } from '../data/balance';
 import { CREW_FX } from '../data/crew';
-import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS, NEW_SUPPORTERS, SUPPORTER_LINES } from '../data/fans';
+import { ANON_NAMES, CARD_DEF, FAN_BY_ID, FIRST_WEEK_FANS, NEW_SUPPORTERS, SUPPORTER_LINES } from '../data/fans';
 import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
 import { DAY_ACTIONS, EVENING_ACTIONS, LIFE_EVENTS } from './life';
 import { chance, pick, rand, randInt } from './store';
 import { MINI_P, bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
 import { persona } from './persona';
 import {
-  LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin, xpNeed,
-} from './progress';
+  LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin, boostsOf } from './progress';
 import { fanGrowth, tipRanking } from './recap';
+import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
+import { levelSnap } from './level';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
 import type {
@@ -348,6 +349,8 @@ export const FAN_LINES: Record<Topic, string[]> = {
   game: ['오른쪽!!', 'ㅋㅋㅋ 아깝다', '이 게임 저도 해봤어요', '침착해요 침착', '오 나이스'],
   song: ['목소리 좋다…', '👏👏👏', '이 노래 좋아해요', '다음 곡 신청해도 돼요?', '힐링된다'],
 };
+/** 응원단 후원 기본 금액 (카드 등급별, 카드 Lv 1마다 +25%) */
+const SQUAD_TIP: Record<string, number> = { N: 1000, R: 2000, SR: 5000, SSR: 10000 };
 export const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
 
 export function startLive(s: GameState, topic: Topic) {
@@ -389,6 +392,8 @@ export function startLive(s: GameState, topic: Topic) {
     if (id.startsWith('anon') && chance(s, 0.5)) continue;
     if (chance(s, attendProb(s, id, topic))) addViewer(id, pick(s, [0, 15, 30, 45]) + randInt(s, 1, 8), '재방문');
   }
+  // 응원단에 넣은 팬은 방송에 온다 (첫 방송 제외). 처음부터 끝까지 자리를 지킨다
+  if (no >= 2) for (const id of s.squad ?? []) if (id && FAN_BY_ID[id]) addViewer(id, pick(s, [0, 4, 8, 15]) + randInt(s, 1, 5), '응원단', true);
   // 2) 일반 유입 (이름 있는 후보 → 익명)
   if (no >= 2) {
     let n = ch1 ? randInt(s, 0, 2) : 0;
@@ -435,7 +440,15 @@ export function startLive(s: GameState, topic: Topic) {
       if (!chance(s, v.chatty)) continue;
       const t = Math.max(a, v.enter) + 1 + rand(s) * 10;
       if (t >= Math.min(b, v.exit) || t >= 72) continue;
-      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: recallLine(s, v.id, topic) ?? (SUPPORTER_LINES[v.id] && chance(s, 0.4) ? SUPPORTER_LINES[v.id] : pick(s, FAN_LINES[topic])), fanId: v.id });
+      const squadLine = v.via === '응원단' && chance(s, 0.5) ? (SUPPORTER_LINES[v.id] && chance(s, 0.5) ? SUPPORTER_LINES[v.id] : pick(s, SQUAD_LINES)) : null;
+      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: squadLine ?? recallLine(s, v.id, topic) ?? (SUPPORTER_LINES[v.id] && chance(s, 0.4) ? SUPPORTER_LINES[v.id] : pick(s, FAN_LINES[topic])), fanId: v.id });
+    }
+    // 응원단 후원: 수익화 뒤, 카드 등급 · 레벨만큼 (방송 중 한 번)
+    const card = v.via === '응원단' ? s.cards?.[v.id] : undefined;
+    if (card && s.monetized && chance(s, 0.45)) {
+      const won = Math.round(SQUAD_TIP[CARD_DEF[v.id].r] * (1 + 0.25 * (card.lv - 1)) / 100) * 100;
+      const t = Math.min(70, v.enter + 15 + rand(s) * 40);
+      chats.push({ t, who: v.name, color: v.color, shape: v.shape, text: `₩${won.toLocaleString()} · ${pick(s, SQUAD_TIP_LINES)}`, mood: 'love', kind: 'tip', tip: won, fanId: v.id });
     }
   }
   // 서사 예약 대사
@@ -675,9 +688,9 @@ export function finishLive(s: GameState): LogEntry | null {
   s.mental = clamp(s.mental + (peak === 0 ? LB.mental.empty : qFinal > LB.mental.greatQuality ? LB.mental.great : LB.mental.normal) + Math.round(bonus(s, 'mental') * LB.mental.bonusMul));
   // v3 성장 보상
   const gMul = LB.gradeMul[grade];
-  const lvBefore = s.lv;
+  const lvBefore = s.lv, xpBefore = s.xp;
   const xp = addXp(s, Math.round((LB.xp.base + LB.xp.chapterSq * s.chapter * s.chapter + peak * LB.xp.peak + (L.score ?? 0) * LB.xp.score + Math.max(0, newF) * LB.xp.follow) * gMul * (s.buff?.xp2 === s.day ? 2 : 1)));
-  const self: GrowthSnap = { before: lvBefore, lv: s.lv, xp: s.xp, need: xpNeed(s.lv), gain: xp };
+  const self: GrowthSnap = levelSnap(lvBefore, xpBefore, s.lv, s.xp, xp); // 화면용 방송인 레벨
   const fg = fanGrowth(s, L);
   const hearts = LB.hearts.base + (L.hits ?? 0) * LB.hearts.perHit + (L.thanks ?? 0) * LB.hearts.perThanks;
   s.hearts += hearts;
@@ -701,6 +714,7 @@ export function finishLive(s: GameState): LogEntry | null {
     sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
     tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
     score: L.score ?? 0, avgHype, finalQuality: qFinal, self, tipRank: tipRanking(L), club: fg.club, fanGrowth: fg.fans, fanGrowthMore: fg.more,
+    boosts: boostsOf(s, L.topic),
   };
   const GR = ['C', 'B', 'A', 'S'];
   if (!s.bestGrade || GR.indexOf(grade) > GR.indexOf(s.bestGrade)) s.bestGrade = grade;

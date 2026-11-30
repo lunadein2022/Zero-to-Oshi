@@ -8,6 +8,7 @@ import {
 import type { GameState, Reward } from '../game/types';
 import { Confetti, Ico, RewardRow, Sheet, asset } from './common';
 import { cue } from './cue';
+import { UNLOCKS } from '../game/level';
 
 export type Act = (fn: (s: GameState) => void, opts?: { save?: boolean }) => void;
 export type Got = (r: Reward | null | undefined, title?: string) => void;
@@ -208,10 +209,13 @@ export function MailSheet({ g, act, got, onClose }: { g: GameState; act: Act; go
 // ===================================================================
 // 레벨업 · 체급 상승
 // ===================================================================
-export function LevelUp({ lv, tier, onDone }: { lv: number; tier: string | null; onDone: () => void }) {
+export function LevelUp({ lv, from, tier, onDone }: { lv: number; from: number; tier: string | null; onDone: () => void }) {
+  // 이번에 새로 열린 것 · 다음 목표
+  const opened = UNLOCKS.filter((u) => u.lv > from && u.lv <= lv);
+  const next = UNLOCKS.find((u) => u.lv > lv);
   useEffect(() => {
     cue('levelup');
-    const t = window.setTimeout(onDone, tier ? 3200 : 1500);
+    const t = window.setTimeout(onDone, tier || opened.length ? 3600 : 2200);
     return () => clearTimeout(t);
   }, [lv, tier]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -222,6 +226,8 @@ export function LevelUp({ lv, tier, onDone }: { lv: number; tier: string | null;
         <b>LEVEL UP!</b>
         <span key={lv}>Lv.{lv}</span>
       </div>
+      {opened.length > 0 && <div className="lvup-open">{opened.map((u) => <b key={u.lv + u.text}>🔓 {u.text}</b>)}</div>}
+      {next && <small className="lvup-next">다음 해금 · Lv.{next.lv} {next.text}</small>}
       {tier && (
         <div className="tier-band" data-skin="cutin_band">
           <small>체급 상승!</small>

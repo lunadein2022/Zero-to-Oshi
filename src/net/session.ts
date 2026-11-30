@@ -1,6 +1,8 @@
 // 실시간 합방 연결 하나를 앱 전체에서 같이 쓴다 (대기실 창이 닫히고 대결 화면이 열려도 연결은 그대로)
 import { Lobby, Room, type Match, type PvpProfile } from '../game/pvp';
 import type { GameState } from '../game/types';
+import { myLevel } from '../game/level';
+import { titleName } from '../game/collection';
 import { connectTransport, type Status, type Transport } from './transport';
 
 const ID_KEY = 'zto.pvp.id';
@@ -13,7 +15,8 @@ export function deviceId(): string {
   } catch { return Math.random().toString(36).slice(2, 12); }
 }
 export function profileOf(g: GameState): PvpProfile {
-  return { id: deviceId(), name: (g.name || '버튜버').slice(0, 16), char: g.outfit, lv: g.lv, followers: g.followers };
+  const t = titleName(g, g.title);
+  return { id: deviceId(), name: (g.name || '버튜버').slice(0, 16), char: g.outfit, lv: myLevel(g), followers: g.followers, ...(t ? { title: t } : {}) };
 }
 
 let net: Transport | null = null;

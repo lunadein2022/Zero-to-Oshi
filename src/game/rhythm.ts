@@ -98,9 +98,9 @@ export function trackChart(trackIndex: number, variant: number): Chart {
   for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.03 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
   return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };
 }
-/** 사용자 곡 8개 × 3 채보 중 하나 (pick = 0~1 난수) */
-export function randomChart(pick: number): Chart {
-  const total = TRACKS.length * CHART_NAMES.length;
+/** 사용자 곡 × 3 채보 중 하나 (pick = 0~1 난수). songs: 앞에서부터 몇 곡까지 (방송인 레벨로 열린 곡 수, 없으면 전부) */
+export function randomChart(pick: number, songs = TRACKS.length): Chart {
+  const total = Math.max(1, Math.min(TRACKS.length, songs)) * CHART_NAMES.length;
   const i = Math.min(total - 1, Math.floor(pick * total));
   return trackChart(Math.floor(i / CHART_NAMES.length), i % CHART_NAMES.length);
 }

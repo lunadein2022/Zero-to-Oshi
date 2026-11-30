@@ -1,4 +1,5 @@
 import { peerChat, peerVoice } from './peerChat';
+import { miniMaxBonus } from './level';
 import { BALANCE } from '../data/balance';
 // v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
 import { CREW_FX } from '../data/crew';
@@ -177,6 +178,8 @@ export function useSkill(s: GameState, acc: number): 'perfect' | 'good' | 'miss'
 // 라이브 중 미니게임 결과. k: S=3, A=2, B=1, C=0
 export const MINI_QUALITY = 0.05; // 등급 1당 방송 품질 +5%
 export const MINI_P = 2; // 등급 1당 방종 P 보너스
+/** 방송 한 번에 할 수 있는 미니게임 수 (방송인 Lv.25부터 +1) */
+export const miniMax = (s: GameState) => BALANCE.minigame.maxPerStream + miniMaxBonus(s);
 /** 이번 방송에서 한 미니게임 수 (예전 세이브: miniK 만 있으면 1번) */
 export const miniPlays = (L: LiveState) => L.miniPlays ?? (L.miniK !== undefined ? 1 : 0);
 /** 미니게임 콤보가 방송에 더하는 점수 · 텐션 (상한 comboCap) */
@@ -188,7 +191,7 @@ export function miniComboBonus(maxCombo: number) {
 /** 미니게임 결과 반영. 방송 한 번에 BALANCE.minigame.maxPerStream 번까지, 등급(k)은 합산. 최대 콤보가 높을수록 방송 점수 · 텐션이 더 오른다 */
 export function applyMiniResult(s: GameState, k: number, maxCombo = 0) {
   const L = s.live;
-  if (!L || miniPlays(L) >= BALANCE.minigame.maxPerStream) return;
+  if (!L || miniPlays(L) >= miniMax(s)) return;
   const bonus = miniComboBonus(maxCombo);
   L.miniPlays = miniPlays(L) + 1;
   L.miniK = (L.miniK ?? 0) + k;

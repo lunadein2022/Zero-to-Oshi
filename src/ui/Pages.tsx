@@ -134,8 +134,8 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
       </div>
       <div className="squad" data-skin="panel">
         <div className="sq-head"><b>응원단</b><small>{kinds.length ? kinds.map((k) => `${BONUS_LABEL[k]} +${Math.round(bonus(g, k) * 100)}%`).join(' · ') : '카드를 넣으면 보너스!'}</small></div>
-        <div className="sq-slots">
-          {[0, 1, 2].map((i) => {
+        <div className="sq-slots" style={{ ['--n' as string]: Math.min(6, g.squad.length + (g.squad.length < 5 ? 1 : 0)) }}>
+          {g.squad.map((_, i) => {
             const id = g.squad[i];
             return (
               <button key={i} className={'sq-slot' + (id ? ' r-' + CARD_DEF[id].r : ' empty')} data-skin={id ? undefined : 'card_slot_empty'} style={id ? { ['--rc' as string]: RARITY_COLOR[CARD_DEF[id].r] } : undefined}
@@ -144,6 +144,7 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
               </button>
             );
           })}
+          {g.squad.length < 5 && <div className="sq-slot locked" aria-label="잠긴 칸"><span>🔒</span><small>Lv.{g.squad.length === 3 ? 15 : 30}</small></div>}
           <button className="sq-book" onClick={() => { setBook(true); }}><Ico n="ic_chest" /><small>도감 {owned}/{CARD_IDS.length}</small></button>
         </div>
       </div>
@@ -219,10 +220,10 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 // 메뉴
 // ===================================================================
 export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet';
-export function MenuPage({ onOpen }: { onOpen: (k: MenuKey) => void }) {
+export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
-    ['book', '추억 도감', 'prop_letter', '팬 · 클립 · 일지'],
+    ['book', '추억 도감', 'prop_letter', '팬 사연 · 세트 · 칭호'],
     ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],
     ['settings', '설정', 'ic_mission', '소리 · 모션'],
     ['drawer', '내 서랍', 'ic_chest', '아이템 · 설명'],
@@ -240,6 +241,7 @@ export function MenuPage({ onOpen }: { onOpen: (k: MenuKey) => void }) {
             <img src={asset(ic)} alt="" />
             <b>{l}</b>
             <small>{sub}</small>
+            {(badge[k] ?? 0) > 0 && <em className="dot-badge">{badge[k]}</em>}
           </button>
         ))}
       </div>

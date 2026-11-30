@@ -1,4 +1,5 @@
 // 관리자 패널 (?admin=1): 성장 시스템을 바로바로 확인하는 테스트 도구
+import { showLevel } from '../game/level';
 import { useState } from 'react';
 import { CRISIS } from '../data/rules';
 import {
@@ -42,7 +43,7 @@ export function AdminPanel({ g, act, replace, toast, onClose }: {
   const stage = careerStage(g) ? `커리어 ${careerStage(g)}단계` : `${Math.min(5, g.chapter)}장`;
   return (
     <Sheet title="관리자 도구" icon="🛠" onClose={onClose} className="admin">
-      <p className="adm-now">D{g.day} · {stage} · Lv.{g.lv} · 팔로워 {short(g.followers)}{careerStage(g) ? ` · 구독자 ${short(totalSubs(g))}` : ''}{g.crisis ? ` · 위기: ${CRISIS[g.crisis.id].name}` : ''}</p>
+      <p className="adm-now">D{g.day} · {stage} · Lv.{showLevel(g.lv, g.xp).lv} (내부 {g.lv}) · 팔로워 {short(g.followers)}{careerStage(g) ? ` · 구독자 ${short(totalSubs(g))}` : ''}{g.crisis ? ` · 위기: ${CRISIS[g.crisis.id].name}` : ''}</p>
 
       <h4>⏩ 자동 진행 <small>지금 세이브에서 봇이 대신 플레이 (알림 선택지는 첫 번째로)</small></h4>
       <div className="adm-row">

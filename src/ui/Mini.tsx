@@ -17,6 +17,8 @@ type MiniProps = {
   onCancel: () => void;
   /** 실시간 합방: 같은 문제(곡 · 판 · 문장)를 내도록 같은 수를 넣는다 */
   seed?: number;
+  /** 리듬 게임에서 나올 수 있는 곡 수 (방송인 레벨로 열림). 합방은 공정하게 전부 */
+  songs?: number;
   /** 실시간 합방: 상대의 지금 점수 (위 막대에 작게) */
   opp?: { name: string; score: number; combo: number; playing: boolean; done?: number };
   /** 실시간 합방: 내 점수 · 콤보가 바뀔 때 */
@@ -81,7 +83,7 @@ export function MiniGame(props: MiniProps): JSX.Element {
 const SONG_SLACK = 3;
 function MiniSession(props: MiniProps): JSX.Element {
   const rand = useMemo(() => (props.seed !== undefined ? seeded(props.seed) : Math.random), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const chart = useMemo(() => (props.topic === 'song' ? randomChart(rand()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const chart = useMemo(() => (props.topic === 'song' ? randomChart(rand(), props.songs) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const plain = props.topic === 'game' ? MATCH.duration : DURATION; // 굿즈 맞추기는 조금 더 길게
   const total = chart ? chart.song.duration + SONG_SLACK : plain; // 세션 타이머 상한
   const shownTotal = chart ? Math.ceil(chart.song.duration) : plain; // 화면에 보이는 길이

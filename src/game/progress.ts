@@ -7,6 +7,8 @@ import { persona } from './persona';
 import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
+import { setBonus } from './collection';
+import { fitSquad, showLevel } from './level';
 import { CAREER1_QUESTS } from '../data/career';
 import { careerGoalDone } from './career';
 import { emit } from '../core/bus';
@@ -44,6 +46,7 @@ export function addXp(s: GameState, n: number) {
   n = Math.round(n * (1 + bonus(s, 'xp')));
   if (n <= 0) return 0;
   const lv0 = s.lv;
+  const shown0 = showLevel(s.lv, s.xp).lv;
   s.xp += n;
   let ups = 0;
   while (s.xp >= xpNeed(s.lv)) {
@@ -62,7 +65,8 @@ export function addXp(s: GameState, n: number) {
     }
   }
   if (ups) {
-    track(s, 'lvup', ups);
+    const shownUp = showLevel(s.lv, s.xp).lv - shown0; // 미션은 화면에 보이는 방송인 레벨로 센다
+    if (shownUp > 0) track(s, 'lvup', shownUp);
     s.missionLog.push(`LVUP:${s.lv}`);
     emit('level:up', { from: lv0, to: s.lv, tierUp: tierIndex(s.lv) > tierIndex(lv0) });
   }
@@ -142,6 +146,25 @@ export function gearQuality(s: GameState, topic: string) {
   return q;
 }
 
+/** 방송 결산의 '내가 키운 힘': 장비 · 응원단 · 꾸미기 · 세트 · 동료가 각각 얼마나 보탰나 (%, 실제 계산에 쓰는 값) */
+export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew'; label: string; pct: number }
+export function boostsOf(s: GameState, topic: string): Boost[] {
+  const out: Boost[] = [];
+  const add = (who: Boost['who'], label: string, v: number) => { const pct = Math.round(v * 1000) / 10; if (pct > 0) out.push({ who, label, pct }); };
+  add('gear', '방송 품질', gearQuality(s, topic) - clv(s, 'designer') * CREW_FX.designerQuality - bonus(s, 'quality'));
+  for (const k of ['quality', 'follow', 'xp', 'hearts', 'money', 'hype', 'mental'] as BonusKind[]) {
+    const m = bonusMul(k), L = BONUS_LABEL_SHORT[k];
+    add('squad', L, squadBonus(s, k) * m);
+    add('cos', L, cosBonus(s, k) * m);
+    add('set', L, setBonus(s, k) * m);
+  }
+  add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
+  add('crew', '팔로워', clv(s, 'editor') * CREW_FX.editorFollow);
+  add('crew', '수익', clv(s, 'manager') * CREW_FX.managerMoney);
+  return out;
+}
+const BONUS_LABEL_SHORT: Record<BonusKind, string> = { xp: 'EXP', hearts: '하트', follow: '팔로워', money: '후원', hype: '텐션', mental: '멘탈', quality: '방송 품질' };
+
 // =====================================================================
 // 팬카드 가챠 · 응원단
 // =====================================================================
@@ -165,7 +188,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -273,12 +296,12 @@ export const MISSIONS: MissionDef[] = [
   { id: 'w_gacha', scope: 'w', key: 'gacha', goal: () => 1, text: () => '팬카드 뽑기 1회', reward: { stars: 150 }, act: 15, icon: '🎴' },
   { id: 'w_upgrade', scope: 'w', key: 'upgrade', goal: () => 3, text: (g) => `장비·동료 강화 ${g}회`, reward: { p: 40, hearts: 200 }, act: 20, icon: '🔧' },
   { id: 'w_tap', scope: 'w', key: 'tap', goal: () => 200, text: (g) => `애교 탭 ${g}회`, reward: { hearts: 400 }, act: 20, icon: '💖' },
-  { id: 'w_lvup', scope: 'w', key: 'lvup', goal: () => 8, text: (g) => `레벨업 ${g}회`, reward: { tickets: 2 }, act: 20, icon: '⬆️' },
+  { id: 'w_lvup', scope: 'w', key: 'lvup', goal: () => 2, text: (g) => `레벨업 ${g}회`, reward: { tickets: 2 }, act: 20, icon: '⬆️' },
   { id: 'm_stream', scope: 'm', key: 'stream', goal: () => 20, text: (g) => `방송 ${g}회`, reward: { tickets: 10, p: 150 }, act: 0, icon: '📺' },
   { id: 'm_sgrade', scope: 'm', key: 'sgrade', goal: () => 5, text: (g) => `S등급 ${g}회`, reward: { stars: 600, p: 100 }, act: 0, icon: '👑' },
   { id: 'm_follow', scope: 'm', key: 'follow', goal: (s) => [20, 80, 600, 2500, 8000][Math.min(4, s.chapter - 1)], text: (g) => `팔로워 +${g.toLocaleString()}`, reward: { tickets: 5, p: 80 }, act: 0, icon: '👥' },
   { id: 'm_gacha', scope: 'm', key: 'gacha', goal: () => 20, text: (g) => `팬카드 ${g}장 뽑기`, reward: { stars: 400 }, act: 0, icon: '🎴' },
-  { id: 'm_lvup', scope: 'm', key: 'lvup', goal: () => 40, text: (g) => `레벨업 ${g}회`, reward: { tickets: 5, hearts: 1000 }, act: 0, icon: '⬆️' },
+  { id: 'm_lvup', scope: 'm', key: 'lvup', goal: () => 6, text: (g) => `레벨업 ${g}회`, reward: { tickets: 5, hearts: 1000 }, act: 0, icon: '⬆️' },
 ];
 export const ACT_CHESTS: Record<'d' | 'w', { at: number; reward: Reward }[]> = {
   d: [{ at: 40, reward: { hearts: 100 } }, { at: 70, reward: { stars: 80, p: 8 } }, { at: 100, reward: { tickets: 2 } }],
@@ -557,6 +580,12 @@ export function initV3(s: GameState) {
   for (const g of GEAR) if (g.item && s.items.includes(g.item) && !s.gear[g.id]) s.gear[g.id] = 1;
   s.cards ??= {};
   s.squad ??= [null, null, null];
+  s.setsClaimed ??= [];
+  s.albumClaimed ??= [];
+  s.titles ??= [];
+  s.storyRead ??= {};
+  s.shownLevel ??= showLevel(s.lv, s.xp).lv; // 업데이트 직후 지금까지의 레벨업을 한꺼번에 알리지 않게
+  fitSquad(s);
   s.crew ??= {};
   if (s.staff?.includes('editor')) s.crew.editor ||= 1;
   s.prog ??= { d: {}, w: {}, m: {} };

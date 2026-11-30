@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
-import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
 import { SKILL_LABEL } from '../game/data';
 import { CRISIS } from '../data/rules';
 import { chapterGoal, chapterInfo, finaleScript, nextLvNeed, regulars, streamCount } from '../game/engine';
 import { persona } from '../game/persona';
-import { tierName, xpNeed } from '../game/progress';
-import { broadcastPower, fanRarity } from '../game/realtime';
+import { tierName } from '../game/progress';
+import { broadcastPower } from '../game/realtime';
 import type { GameState, Meta, Skill, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';
 import { adminEnabled, setAdmin } from '../game/admin';
+import { showLevel } from '../game/level';
 import { APP_VERSION } from '../data/changelog';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { cue } from './cue';
@@ -89,8 +89,8 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
         <div className="ch-info">
           <b className="ch-name">{g.name}</b>
           <span className="ch-tier">{tierName(g.lv)}</span>
-          <span className="ch-lv">Lv.{num(g.lv)}</span>
-          <div className="xpbar"><i style={{ width: `${(g.xp / xpNeed(g.lv)) * 100}%` }} /></div>
+          <span className="ch-lv">Lv.{showLevel(g.lv, g.xp).lv}</span>
+          <div className="xpbar"><i style={{ width: `${showLevel(g.lv, g.xp).frac * 100}%` }} /></div>
           <small>방송력 <b><CountUp value={pw} /></b></small>
         </div>
       </div>
@@ -122,68 +122,6 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
       <p className="goal">🎯 {chapterGoal(ch.no)}</p>
       <p className="fandom">💜 팬덤 <b>{g.fandomName ?? '미정'}</b> {!g.fandomName && g.chapter >= 2 && <button className="btn tiny" onClick={onFandom}>정하기</button>}</p>
       <div className="tags">{g.tags.slice(0, 8).map((t) => <span key={t} className="tag">#{t}</span>)}</div>
-    </div>
-  );
-}
-
-// ===== 추억 도감 =====
-export function CollectionScreen({ g }: { g: GameState }) {
-  const [tab, setTab] = useState<'fan' | 'clip' | 'log'>('fan');
-  const allFans = Object.keys(FAN_BY_ID);
-  const met = allFans.filter((id) => g.fans[id]).length;
-  return (
-    <div className="collection">
-      <div className="seg">
-        {([['fan', '💌 만난 팬'], ['clip', '🎬 클립'], ['log', '📖 일지']] as const).map(([k, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { setTab(k); }}>{l}</button>
-        ))}
-      </div>
-      {tab === 'fan' && (
-        <>
-          <p className="count">{met}/{allFans.length}</p>
-          <div className="book-grid">
-            {allFans.map((id) => {
-              const nf = FAN_BY_ID[id];
-              const f = g.fans[id];
-              const r = f ? fanRarity(f.visits.length, f.rel) : (CARD_DEF[id]?.r ?? 'N');
-              return (
-                <div key={id} className={'bcard r-' + r + (f ? '' : ' locked')} style={{ ['--rc' as string]: RARITY_COLOR[r as 'N'] }}>
-                  <img src={asset('fan_' + id)} alt="" />
-                  <b>{f ? nf.name : '???'}</b>
-                  {f && <small>📅{f.visits.length} {'♥'.repeat(Math.min(5, f.rel))}</small>}
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {tab === 'clip' && (
-        <div className="clips">
-          {g.clips.length === 0 && <p className="muted center">🎬 저녁에 클립 편집을 해 보세요</p>}
-          {[...g.clips].reverse().slice(0, 30).map((c) => (
-            <div key={c.id} className="clip">
-              <div className="clip-thumb" style={{ backgroundImage: `url(${asset('bg_room' + Math.min(3, Math.max(0, g.chapter - 1)))})` }}>
-                <img src={asset(`avatar_${c.outfit}_${c.expr === 'heart' ? 'happy' : c.expr}`)} alt="" />
-                <span>▶ {short(c.views)}</span>
-                {c.grade && <em className={'g-' + c.grade}>{c.grade}</em>}
-              </div>
-              <b>{c.title}</b>
-            </div>
-          ))}
-        </div>
-      )}
-      {tab === 'log' && (
-        <div className="list">
-          {[...g.logs].reverse().slice(0, 40).map((l, i) => (
-            <div key={i} className={'log' + (l.topic ? '' : ' rest')}>
-              <b>D{l.day}</b> <span>{l.topic ? TOPIC_ICON[l.topic] : '😴'}</span>
-              {l.grade && <em className={'g-' + l.grade}>{l.grade}</em>}
-              <span className="log-t">{l.sceneTitle}</span>
-              {l.topic && <small>👁{short(l.peak)} 💜{l.newFollowers >= 0 ? '+' : ''}{short(l.newFollowers)}</small>}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -355,7 +293,7 @@ export function DebutComplete({ g, onContinue }: { g: GameState; onContinue: () 
       <div className="end-body" data-skin="panel">
         <small className="end-kind">데뷔 편 완료</small>
         <h1>{title}</h1>
-        <p className="end-cause">{g.name}{ch ? ` (${ch.title})` : ''} · Lv.{num(g.lv)} {tierName(g.lv)} · D{g.day}</p>
+        <p className="end-cause">{g.name}{ch ? ` (${ch.title})` : ''} · Lv.{showLevel(g.lv, g.xp).lv} {tierName(g.lv)} · D{g.day}</p>
         <p className="end-text">"고마워요. 저, 누군가의 최애가 됐네요. 그리고… 이제 시작이에요."</p>
         <div className="stat-grid">
           <div><span>👥 팔로워</span><b><CountUp value={g.followers} dur={1500} /></b></div>

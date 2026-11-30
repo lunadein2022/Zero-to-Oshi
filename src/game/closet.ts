@@ -56,10 +56,11 @@ export function drawerItems(s: GameState): DrawerItem[] {
 export interface Platform { id: string; name: string; icon: string; minLv: number; color: string }
 export const PLATFORMS: Platform[] = [
   { id: 'cafe', name: '팬카페', icon: '☕', minLv: 1, color: '#FF9CC2' },
-  { id: 'x', name: 'X', icon: '🐦', minLv: 3, color: '#4AA8FF' },
-  { id: 'yt', name: 'YouTube', icon: '▶️', minLv: 10, color: '#FF5A5A' },
-  { id: 'ig', name: 'Instagram', icon: '📷', minLv: 20, color: '#C45BE6' },
-  { id: 'tt', name: 'TikTok', icon: '🎵', minLv: 35, color: '#2BD3C8' },
+  // minLv: 방송인 레벨 (src/game/level.ts)
+  { id: 'x', name: 'X', icon: '🐦', minLv: 2, color: '#4AA8FF' },
+  { id: 'yt', name: 'YouTube', icon: '▶️', minLv: 3, color: '#FF5A5A' },
+  { id: 'ig', name: 'Instagram', icon: '📷', minLv: 5, color: '#C45BE6' },
+  { id: 'tt', name: 'TikTok', icon: '🎵', minLv: 8, color: '#2BD3C8' },
 ];
 export function snsStats(s: GameState, pid: string) {
   const real = s.platforms?.[pid as 'yt' | 'tt' | 'ig'];

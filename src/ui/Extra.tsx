@@ -1,4 +1,5 @@
 import { GACHA } from '../data/fans';
+import { myLevel } from '../game/level';
 import { useState } from 'react';
 import { COS, COS_BY_ID, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
 import { BONUS_LABEL, RARITY_COLOR } from '../data/fans';
@@ -33,7 +34,7 @@ export function CafePage({ g }: { g: GameState }) {
       <div className="xhead ribbon">팬카페 · SNS</div>
       <div className="sns-list">
         {PLATFORMS.map((p) => {
-          const open = g.lv >= p.minLv;
+          const open = myLevel(g) >= p.minLv;
           return (
             <div key={p.id} className={'sns' + (open ? '' : ' lock')} style={{ ['--c' as string]: p.color }}>
               <span className="si">{p.icon}</span>

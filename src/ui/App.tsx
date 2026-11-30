@@ -7,9 +7,13 @@ import { resolveCrisisIfDue } from '../game/crisis';
 import { finishCollab, type CollabResult } from '../game/collab';
 import { CollabPick, CollabResultModal, CollabScreen } from './Collab';
 import { PvpLobby, PvpScreen } from './Pvp';
+import { CollectionScreen } from './Collection';
 import { AdminButton, AdminPanel } from './Admin';
 import { adminEnabled } from '../game/admin';
 import { initV3 } from '../game/progress';
+import { fitSquad, showLevel } from '../game/level';
+import { checkTitles, collectionClaimable, storyUnread } from '../game/collection';
+import { CARD_IDS } from '../data/fans';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
@@ -30,7 +34,7 @@ import { CafePage, DrawerPage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
-  ChannelScreen, CollectionScreen, CutIn, DebutComplete, EndingList, FandomModal, Finale, ReportModal, SettingsScreen,
+  ChannelScreen, CutIn, DebutComplete, EndingList, FandomModal, Finale, ReportModal, SettingsScreen,
 } from './screens';
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
@@ -81,7 +85,7 @@ export default function App() {
   const [gotR, setGotR] = useState<{ r: Reward; title: string } | null>(null);
   const [updateNotes, setUpdateNotes] = useState<Release[] | null>(null);
   const attendAfter = useRef(false);
-  const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
+  const [lvup, setLvup] = useState<{ lv: number; tier: string | null; from: number } | null>(null);
   const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
   const [collabPick, setCollabPick] = useState(false);
   const [pvpOpen, setPvpOpen] = useState(false); // 실시간 합방 대기실
@@ -101,7 +105,7 @@ export default function App() {
     if (!s) return;
     fn(s);
     // 위기: 풀릴 때가 됐으면 회복, 게이지가 바닥났으면 위기 진입 (라이브 중엔 방송이 끝난 뒤에)
-    if (s.phase !== 'live') { resolveCrisisIfDue(s); checkCrisisNow(s); }
+    if (s.phase !== 'live') { resolveCrisisIfDue(s); checkCrisisNow(s); fitSquad(s); checkTitles(s); }
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
@@ -159,7 +163,10 @@ export default function App() {
       else if (m.startsWith('TIER:')) tier = m.slice(5);
       else msgs.push(m);
     }
-    if (lv) { setLvup({ lv, tier }); voice(s.outfit, 'lvup', 0); }
+    // 레벨업 알림은 방송인 레벨(화면 레벨)이 오를 때만. 체급이 오르면 그때도
+    const shown = showLevel(s.lv, s.xp).lv;
+    if (lv && (shown > (s.shownLevel ?? 0) || tier)) { setLvup({ lv: shown, tier, from: s.shownLevel ?? shown - 1 }); voice(s.outfit, 'lvup', 0); }
+    if (lv) s.shownLevel = Math.max(s.shownLevel ?? 0, shown);
     msgs.slice(-3).forEach((m, i) => window.setTimeout(() => { cue('mission'); toast.show(m); }, 400 + i * 500));
     saveGame(s);
   }, [mlog, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -361,7 +368,7 @@ export default function App() {
         {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
         {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
-        {tab === 'menu' && <MenuPage onOpen={(k) => {
+        {tab === 'menu' && <MenuPage badge={{ book: collectionClaimable(s) + CARD_IDS.filter((id) => storyUnread(s, id)).length }} onOpen={(k) => {
           if (k === 'install') setInstall(true);
           else if (k === 'title') setView('title');
           else setMenu(k);
@@ -385,7 +392,7 @@ export default function App() {
       {menu && (
         <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
-          {menu === 'book' && <CollectionScreen g={s} />}
+          {menu === 'book' && <CollectionScreen g={s} act={act} got={got} />}
           {menu === 'endings' && <EndingList meta={meta} />}
           {menu === 'drawer' && <DrawerPage g={s} />}
           {menu === 'cafe' && <CafePage g={s} />}
@@ -428,7 +435,7 @@ export default function App() {
       {install && <InstallGuide onClose={() => setInstall(false)} />}
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
       {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); if (attendAfter.current) setSide('attend'); }} />}
-      {lvup && !cutin && <LevelUp lv={lvup.lv} tier={lvup.tier} onDone={() => setLvup(null)} />}
+      {lvup && !cutin && <LevelUp lv={lvup.lv} from={lvup.from} tier={lvup.tier} onDone={() => setLvup(null)} />}
       {tutVisible && tutStep && <Guide target={tutStep.target} text={tutStep.text} onSkip={() => act((x) => { x.tut = TUT_DONE; })} />}
       {admin && <AdminButton onOpen={() => setAdminOpen(true)} />}
       {admin && adminOpen && <AdminPanel g={s} act={act} replace={replaceGame} toast={toast.show} onClose={() => setAdminOpen(false)} />}

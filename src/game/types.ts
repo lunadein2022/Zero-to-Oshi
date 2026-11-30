@@ -150,6 +150,8 @@ export interface LiveState {
 
 // ===== 기록 =====
 export interface LogEntry {
+  /** 결산의 '내가 키운 힘' (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
+  boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew'; label: string; pct: number }[];
   day: number;
   chapter: number;
   topic: Topic | null; // null = 휴방
@@ -303,7 +305,13 @@ export interface GameState {
   tickets: number;
   gear: Record<string, number>; // 장비 레벨
   cards: Record<string, { lv: number; n: number }>; // 팬카드
-  squad: (string | null)[]; // 응원단 3칸
+  squad: (string | null)[]; // 응원단 (3칸, 방송인 레벨이 오르면 4 · 5칸)
+  setsClaimed?: string[]; // 보상을 받은 팬카드 세트
+  albumClaimed?: number[]; // 받은 도감 달성 보상 (ALBUM_MILESTONES 번호)
+  titles?: string[]; // 얻은 칭호
+  title?: string | null; // 단 칭호
+  storyRead?: Record<string, number>; // 팬별로 읽은 사연 화 수
+  shownLevel?: number; // 마지막으로 알린 방송인 레벨 (레벨업 알림용)
   crew: Record<string, number>; // 동료 레벨 (0 = 합류 전 / 미보유는 키 없음)
   prog: Record<'d' | 'w' | 'm', Record<string, number>>; // 미션 진척
   claimed: string[]; // 수령한 미션/상자 id (기간 키 포함)

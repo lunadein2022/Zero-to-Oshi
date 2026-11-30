@@ -11,6 +11,8 @@ import { absUrl, bcast, broadcastVars } from './broadcast';
 
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 const DASH = '—';
+const BOOST_ICON = { gear: '🔧', squad: '🎴', cos: '👗', set: '🃏', crew: '🤝' } as const;
+const BOOST_WHO = { gear: '장비', squad: '응원단', cos: '꾸미기', set: '세트', crew: '동료' } as const;
 const n0 = (v: number | undefined, unit = '') => (v === undefined ? DASH : `${v.toLocaleString()}${unit}`);
 const signed = (v: number) => (v > 0 ? `+${v.toLocaleString()}명` : v < 0 ? `−${Math.abs(v).toLocaleString()}명` : '0명');
 
@@ -21,7 +23,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
   const idol = log.outfit === 'luna' && log.topic === 'song';
   const grade = log.grade ?? DASH;
   const club = g.fandomName ? g.fandomName : `${ch.name} 응원단`;
-  const tabs = ['방송 성적', '후원 랭킹', '팬 성장'];
+  const tabs = ['방송 성적', '후원 랭킹', '성장'];
   return createPortal(
     <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url("${absUrl(land(room ? 'stage.webp' : 'concert.webp'))}")` }} role="dialog" aria-label="오늘의 방송 결산">
       {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
@@ -37,7 +39,12 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
         <div className="lr-body">
           {tab === 0 && <Results log={log} grade={grade} />}
           {tab === 1 && <Ranking log={log} />}
-          {tab === 2 && <Fans log={log} club={club} />}
+          {tab === 2 && <>{log.boosts && log.boosts.length > 0 && (
+            <div className="lr-boosts" aria-label="내가 키운 힘">
+              <small>내가 키운 힘 · 이번 방송에 보탠 %</small>
+              {log.boosts.map((b) => <span key={b.who + b.label} className={'bst-' + b.who}>{BOOST_ICON[b.who]} {BOOST_WHO[b.who]} · {b.label} +{b.pct}%</span>)}
+            </div>
+          )}<Fans log={log} club={club} /></>}
         </div>
         <div className="actions">
           <span>{ch.name}의 방송 일지 · {log.sceneTitle}</span>

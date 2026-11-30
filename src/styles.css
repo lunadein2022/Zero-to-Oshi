@@ -519,7 +519,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 .sq-head { display: flex; align-items: baseline; gap: 6px; }
 .sq-head b { font-size: 17px; }
 .sq-head small { font-size: 11px; color: var(--mint); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sq-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sq-slots { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; } /* 칸 수는 방송인 레벨에 따라 3~5 (+ 잠긴 칸 1) */
 .sq-slot, .sq-book { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #f2ebff; border: 2.5px dashed #c7b5ff; display: flex; align-items: center; justify-content: center; }
 .sq-slot.empty span { font-size: 28px; color: var(--purple2); animation: pulse 1.6s infinite; }
 .sq-slot:not(.empty) { border: 3px solid var(--rc); box-shadow: 0 0 10px var(--rc); background: #fff; }
@@ -1276,3 +1276,46 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .pvp-bubble { position: absolute; top: 18%; z-index: 4; padding: 6px 14px; border-radius: 16px; background: #fff; color: #6a5c8c; font: 20px var(--font); box-shadow: 0 6px 16px rgba(20, 10, 40, .3); animation: pop .3s ease-out both; }
 
 .version-tap { align-self: center; padding: 8px 12px; border: 0; background: none; color: #a499bf; font: 12px var(--body, sans-serif); }
+.lvup-open { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 8px 16px; border-radius: 14px; background: rgba(255, 255, 255, .92); color: #c23f78; font: 16px var(--font); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); animation: pop .35s .3s both; }
+.lvup-open b { font-weight: 400; }
+.lvup-next { position: relative; z-index: 2; margin-top: 6px; color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.sq-slot.locked { display: grid; place-items: center; align-content: center; opacity: .55; border: 2px dashed rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .25); border-radius: 12px; }
+.sq-slot.locked small { font-size: 11px; }
+
+/* ===== 추억 도감: 팬 사연 · 세트 · 칭호 (src/ui/Collection.tsx) ===== */
+.seg-dot { margin-left: 4px; padding: 0 5px; border-radius: 99px; background: #ff6f9f; color: #fff; font: 10px/16px var(--body, sans-serif); font-style: normal; }
+.book-grid .bcard { position: relative; border: 0; padding: 0; font: inherit; color: inherit; }
+.book-grid .bcard:disabled { cursor: default; }
+.new-dot { position: absolute; top: 4px; right: 4px; padding: 0 5px; border-radius: 6px; background: #ff6f9f; color: #fff; font: 9px/14px var(--body, sans-serif); font-style: normal; }
+.story-modal { max-width: min(560px, 92vw); }
+.story-head { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; text-align: left; }
+.story-head img { width: 84px; height: 84px; border-radius: 16px; object-fit: cover; box-shadow: 0 0 0 3px var(--rc, #ddd); }
+.story-head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.story-head b { font: 20px var(--font); } .story-head span { font-size: 13px; color: var(--ink2); }
+.story-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.story-list li { display: grid; grid-template-columns: 36px 1fr; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #fbf8ff; border: 1.5px solid #efe7fb; }
+.story-list li em { font: 13px var(--font); font-style: normal; color: #c06b9b; }
+.story-list li p { margin: 0; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.story-list li.lock { opacity: .6; }
+.set-tab, .title-tab { display: flex; flex-direction: column; gap: 8px; }
+.album { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .9); }
+.album-head { display: flex; justify-content: space-between; font: 15px var(--font); }
+.album-bar { position: relative; height: 10px; margin: 8px 0; border-radius: 99px; background: #eee7f8; overflow: visible; }
+.album-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb3cf, #ffd48a, #a8ead5); }
+.album-bar span { position: absolute; top: -3px; width: 2px; height: 16px; background: #c9b8ec; }
+.album-ms { display: flex; gap: 6px; flex-wrap: wrap; }
+.cset { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .9); border: 1.5px solid #efe7fb; }
+.cset.ready { border-color: #ffc0d6; box-shadow: 0 0 0 3px #ffe3ee; } .cset.done { opacity: .85; }
+.cset-head { display: flex; flex-direction: column; } .cset-head b { font: 15px var(--font); } .cset-head small { font-size: 12px; color: var(--ink2); }
+.cset-cards { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.cset-cards span { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px #e6dff3; filter: grayscale(1) brightness(.6) blur(.5px); opacity: .5; }
+.cset-cards span.on { filter: none; opacity: 1; box-shadow: 0 0 0 2px var(--rc); }
+.cset-cards img { width: 100%; height: 100%; object-fit: cover; }
+.cset-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .cset-foot em { font-style: normal; color: #2f8a64; font: 13px var(--font); }
+.title-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.ttl { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid #efe7fb; background: rgba(255, 255, 255, .92); text-align: left; font: inherit; color: inherit; }
+.ttl span { font-size: 20px; } .ttl div { display: flex; flex-direction: column; min-width: 0; } .ttl b { font: 14px var(--font); } .ttl small { font-size: 11px; color: var(--ink2); }
+.ttl.on { border-color: #ffb3cf; box-shadow: 0 0 0 3px #ffe3ee; } .ttl em { font-style: normal; font-size: 11px; color: #c23f78; }
+.ttl.lock { opacity: .55; }
+.mtile { position: relative; } .mtile .dot-badge { position: absolute; top: 4px; right: 6px; }
+.pvp-title { margin-left: 6px; font: 11px var(--body, sans-serif); font-style: normal; color: #c23f78; }

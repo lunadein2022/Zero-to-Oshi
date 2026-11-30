@@ -7,6 +7,7 @@ import { canCollab, padPvp, quitCollab, recordRound, recordTheirs, startPvp } fr
 import { PVP, type Peer, type PvpProfile } from '../game/pvp';
 import type { GameState, Outfit, Topic } from '../game/types';
 import * as net from '../net/session';
+import { emotesOpen } from '../game/level';
 import type { Status } from '../net/transport';
 import { Avatar, Sheet, asset } from './common';
 import { cue, voice } from './cue';
@@ -14,7 +15,8 @@ import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 
 const GAME_NAME: Record<Topic, string> = { song: '리듬', game: '굿즈', talk: '글자 퍼즐' };
-const EMOTES = ['👏', 'ㅋㅋㅋ', '🔥', 'GG', '💜'];
+/** 이모트: 처음 5개, 방송인 Lv.6 · 18 에 2개씩 더 (src/game/level.ts) */
+const EMOTES = ['👏', 'ㅋㅋㅋ', '🔥', 'GG', '💜', '🎉', '😭', '🙇', '👑'];
 const outfitOf = (c: string): Outfit => (CHAR_BY_ID[c] ? (c as Outfit) : 'luna');
 const short = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만` : n.toLocaleString());
 
@@ -74,7 +76,7 @@ export function PvpLobby({ g, act, onClose, onNpc }: { g: GameState; act: Act; o
         {peers.map(({ p, queue: q }) => (
           <div key={p.id} className="pvp-peer">
             <span className="rv-face" style={{ backgroundImage: `url(${asset(`avatar_${outfitOf(p.char)}_happy`)})` }} />
-            <div><b>{p.name}</b><small>Lv.{p.lv} · 팔로워 {short(p.followers)}{q ? ' · 매칭 중' : ''}</small></div>
+            <div><b>{p.name}{p.title && <i className="pvp-title">🏅 {p.title}</i>}</b><small>Lv.{p.lv} · 팔로워 {short(p.followers)}{q ? ' · 매칭 중' : ''}</small></div>
             <button className="btn small" disabled={!ok} onClick={() => { lb?.invite(p.id); setMsg(`${p.name} 님에게 도전 신청을 보냈어요`); }}>도전</button>
           </div>
         ))}
@@ -156,7 +158,7 @@ export function PvpScreen({ g, act, reduce, onFinish }: { g: GameState; act: Act
       <div className="cb-top">
         <span className="cb-tag">⚔️ 실시간 합방</span>
         <div className="cb-score"><b style={{ color: me.color }}>{myWins}</b> : <b style={{ color: oc.color }}>{theirWins}</b></div>
-        <div className="pvp-emotes">{EMOTES.map((t) => <button key={t} className="btn small ghost" disabled={!room || gone} onClick={() => sendEmote(t)}>{t}</button>)}</div>
+        <div className="pvp-emotes">{EMOTES.slice(0, emotesOpen(g)).map((t) => <button key={t} className="btn small ghost" disabled={!room || gone} onClick={() => sendEmote(t)}>{t}</button>)}</div>
         {round === 0 && !iAmReady && !lost && <button className="btn small ghost" onClick={quit}>그만두기</button>}
       </div>
       <div className="cb-stage">

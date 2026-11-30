@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { showLevel } from '../game/level';
+import { titleName } from '../game/collection';
 import { SKILL_LABEL } from '../game/data';
 import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
@@ -9,7 +11,7 @@ import { CRISIS, CRISIS_RULES } from '../data/rules';
 import {
   buyLifeAction, canFreeRecover, crisisBlocks, crisisLeftMs, freeRecover, lifeActionCost, repayWithStars, shortenCost, shortenCrisis,
 } from '../game/crisis';
-import { claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
+import { claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
 import { Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
@@ -22,19 +24,19 @@ const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song:
 // 상단 HUD
 // ===================================================================
 export function Hud({ g, onProfile }: { g: GameState; onProfile: () => void }) {
-  const need = xpNeed(g.lv);
+  const sl = showLevel(g.lv, g.xp); // 방송인 레벨 (화면용)
   const dueIn = 7 - ((g.day - 1) % 7) - 1;
   return (
     <header className="hud">
       <div className="hud-top">
         <button className="hud-prof" onClick={onProfile} data-skin="hud_profile_frame">
           <span className="hp-face" style={{ backgroundImage: `url(${asset(`avatar_${g.outfit}_happy`)})` }} />
-          <em className="hp-lv" data-skin="hud_level_badge">{g.lv}</em>
+          <em className="hp-lv" data-skin="hud_level_badge">{sl.lv}</em>
         </button>
         <div className="hud-name" data-skin="hud_nameplate">
           <b>{g.name}</b>
-          <span>{tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
-          <div className="xpbar" title={`${g.xp}/${need}`}><i style={{ width: `${(g.xp / need) * 100}%` }} /></div>
+          <span>{titleName(g, g.title) ? `🏅 ${titleName(g, g.title)}` : tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
+          <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
         <div className="hud-day"><b>D{g.day}</b><span>{dayOfWeek(g.day)}</span></div>
       </div>

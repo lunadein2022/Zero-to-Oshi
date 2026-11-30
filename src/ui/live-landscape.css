@@ -272,3 +272,8 @@
   -webkit-mask-image: linear-gradient(to right, #000 55%, transparent 92%); mask-image: linear-gradient(to right, #000 55%, transparent 92%); }
 .lr .portrait img { object-position: center bottom; }
 @media (orientation: portrait) { .lr .portrait { left: 0; width: 80%; height: 40%; bottom: auto; top: var(--sai-t); -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 98%); mask-image: linear-gradient(to bottom, #000 60%, transparent 98%); } }
+/* 결산: 내가 키운 힘 (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
+.lr .lr-boosts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 2px; }
+.lr .lr-boosts small { width: 100%; font-size: .72em; letter-spacing: .08em; opacity: .75; }
+.lr .lr-boosts span { padding: 2px 8px; border-radius: 99px; font-size: .78em; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); white-space: nowrap; }
+.lr .lr-boosts .bst-gear { color: #bfe0ff; } .lr .lr-boosts .bst-squad { color: #ffc9de; } .lr .lr-boosts .bst-cos { color: #ffe6a8; } .lr .lr-boosts .bst-set { color: #c9f1e1; } .lr .lr-boosts .bst-crew { color: #e3d7ff; }

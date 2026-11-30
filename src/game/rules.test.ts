@@ -7,6 +7,7 @@ import { UPLOADS } from '../data/career';
 import { clearCrisis, fastForward, forceCrisis, levelTo, presetSave } from './admin';
 import { COLLAB } from '../data/rivals';
 import { platforms, uploadVideo } from './career';
+import { showLevel } from './level';
 import { canCollab, finishCollab, padPvp, quitCollab, recordRound, recordTheirs, rivalsFor, startCollab, startPvp } from './collab';
 import { checkCrisis, crisisBlocks, freeRecover, repayWithStars, resolveCrisisIfDue, shortenCost, shortenCrisis } from './crisis';
 import {
@@ -383,13 +384,14 @@ describe('관리자 도구', () => {
 describe('방종 결산 기록', () => {
   it('점수 · 평균 텐션 · 품질 · 내 방송 EXP 전후를 기록한다', () => {
     const s = veteran(game());
-    const lv0 = s.lv;
+    const lv0 = s.lv, xp0 = s.xp;
     const e = runLive(s);
     expect(e.score).toBe(s.live!.score);
     expect(e.avgHype).toBeGreaterThanOrEqual(0);
     expect(e.avgHype).toBeLessThanOrEqual(100);
     expect(e.finalQuality).toBeGreaterThan(0);
-    expect(e.self).toMatchObject({ before: lv0, lv: s.lv, xp: s.xp, gain: e.xp });
+    // 결산은 화면용 방송인 레벨로 기록한다
+    expect(e.self).toMatchObject({ before: showLevel(lv0, xp0).lv, lv: showLevel(s.lv, s.xp).lv, gain: e.xp });
     expect(e.self!.xp).toBeLessThan(e.self!.need);
   });
   it('후원 랭킹은 화면에 뜬 후원만 보낸 사람별로 합치고, 같은 금액은 공동 순위', () => {

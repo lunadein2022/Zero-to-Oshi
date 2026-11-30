@@ -13,7 +13,7 @@
 import type { Json, Transport } from '../net/transport';
 import { TOPIC_ROOT } from '../net/transport';
 
-export interface PvpProfile { id: string; name: string; char: string; lv: number; followers: number }
+export interface PvpProfile { id: string; name: string; char: string; lv: number; followers: number; title?: string }
 export interface Peer { p: PvpProfile; queue: boolean; seen: number }
 export const PVP = {
   helloEvery: 5000, peerTtl: 12000, pingEvery: 3000, dropAfter: 15000, progEvery: 600,
@@ -30,7 +30,7 @@ export function cleanProfile(v: unknown): PvpProfile | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Json;
   if (!isStr(o.id) || !isStr(o.name) || !isStr(o.char) || !isNum(o.lv) || !isNum(o.followers)) return null;
-  return { id: o.id.slice(0, 24), name: o.name.slice(0, 16), char: o.char.slice(0, 16), lv: Math.max(0, Math.floor(o.lv)), followers: Math.max(0, Math.floor(o.followers)) };
+  return { id: o.id.slice(0, 24), name: o.name.slice(0, 16), char: o.char.slice(0, 16), lv: Math.max(0, Math.floor(o.lv)), followers: Math.max(0, Math.floor(o.followers)), ...(isStr(o.title) ? { title: o.title.slice(0, 16) } : {}) };
 }
 
 export interface Match { room: string; seed: number; opp: PvpProfile; host: boolean }
