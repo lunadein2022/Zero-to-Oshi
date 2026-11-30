@@ -60,6 +60,7 @@ export interface CardOption {
   say: string; // 방장 자막
   expr?: Expr;
   chats?: { who: string; text: string }[]; // who: 팬 id | '*'(현재 아무 시청자) | 'crowd'
+  tip?: number; // 이 선택과 함께 실제 후원 채팅이 뜬다(₩). 후원 합계 · 후원 랭킹에 들어간다
   promise?: string; // 새 약속
   keepPromise?: boolean; // 약속 이행
   holdPromise?: boolean;

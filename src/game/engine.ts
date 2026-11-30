@@ -555,6 +555,11 @@ export function resolveCard(s: GameState, idx: number) {
     else if (c.who === '*' && crowdNow > 2) L.chats.push({ t: L.t + dt, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: c.text });
     dt += 1.3;
   }
+  // 실제 후원이 따르는 선택(예: 첫 후원): 지금 있는 시청자 이름으로 후원 채팅 한 줄 → 방종 정산의 후원 합계 · 랭킹에 들어간다
+  if (o.tip) {
+    const v = present.length ? pick(s, present) : undefined;
+    L.chats.push({ t: L.t + 0.3, who: v?.name ?? pick(s, ANON_NAMES), color: v?.color ?? '#B9B4CC', shape: v?.shape ?? '·', text: `₩${o.tip.toLocaleString()} · 방송 덕분에 퇴근길이 즐거워요`, mood: 'love', kind: 'tip', tip: o.tip, fanId: v?.id });
+  }
   // 이미 보여준 채팅 이후로만 정렬
   const shown = L.chats.slice(0, L.shownChats);
   const rest = L.chats.slice(L.shownChats).sort((a, b) => a.t - b.t);

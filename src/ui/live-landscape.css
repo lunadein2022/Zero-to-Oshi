@@ -265,3 +265,10 @@
 /* 세로: 위쪽 정보와 채팅 사이 */
 @media (max-aspect-ratio: 1/1) { .mini-offer { width: min(360px, 92vw); aspect-ratio: auto; top: calc(var(--st) + 2.5em + 143px); transform: translateX(-50%); animation-name: mo-in-top; } .mini-offer .mo-body { position: relative; padding: 5px 0 7px; gap: 0; } .mini-offer .mo-body > b { font-size: 21px; } .mini-offer .mo-pick { min-height: 44px; } .mini-offer .mo-ring { bottom: -10px; } }
 @keyframes mo-in-top { from { transform: translateX(-50%) scale(.2) rotate(-12deg); opacity: 0; } }
+
+/* 결산 캐릭터: 그림 파일의 가장자리가 화면 한가운데에서 칼처럼 잘려 보이지 않게, 크게 놓고 오른쪽 · 아래를 서서히 지운다.
+   얼굴이 왼쪽 카메라(다이내믹 아일랜드) 밑에 들어가지 않게 안전영역만큼 띄운다 */
+.lr .portrait { left: calc(var(--sai-l) - 3%); bottom: -16%; width: 42%; height: 114%;
+  -webkit-mask-image: linear-gradient(to right, #000 55%, transparent 92%); mask-image: linear-gradient(to right, #000 55%, transparent 92%); }
+.lr .portrait img { object-position: center bottom; }
+@media (orientation: portrait) { .lr .portrait { left: 0; width: 80%; height: 40%; bottom: auto; top: var(--sai-t); -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 98%); mask-image: linear-gradient(to bottom, #000 60%, transparent 98%); } }

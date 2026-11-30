@@ -105,8 +105,8 @@ export const CARDS: Record<string, EventCard> = {
     text: '띠링! 첫 후원이 들어왔다. "{name}님 방송 덕분에 퇴근길이 즐거워요"',
     defaultIndex: 0,
     options: [
-      { label: '크게 리액션한다', hint: '채팅이 달아오른다 · 멘탈 +', memory: '첫 후원에 소리를 지르며 기뻐했다', tag: '후원 비명', say: '헉!!! 첫 후원!!! 감사합니다아아!!', expr: 'happy', quality: 0.06, effects: { mental: 6, p: 3 }, chats: [{ who: 'crowd', text: 'ㅋㅋㅋㅋ 리액션 미쳤다' }] },
-      { label: '담백하게 감사 인사', hint: '차분한 방의 분위기 유지', memory: '첫 후원에 차분히 감사를 전했다', say: '정말 감사합니다. 퇴근길에 힘이 되었다니 저도 기뻐요.', expr: 'happy', quality: 0.04, effects: { mental: 4, p: 3 } },
+      { label: '크게 리액션한다', hint: '채팅이 달아오른다 · 멘탈 +', memory: '첫 후원에 소리를 지르며 기뻐했다', tag: '후원 비명', say: '헉!!! 첫 후원!!! 감사합니다아아!!', expr: 'happy', quality: 0.06, effects: { mental: 6, p: 3 }, tip: 5000, chats: [{ who: 'crowd', text: 'ㅋㅋㅋㅋ 리액션 미쳤다' }] },
+      { label: '담백하게 감사 인사', hint: '차분한 방의 분위기 유지', memory: '첫 후원에 차분히 감사를 전했다', say: '정말 감사합니다. 퇴근길에 힘이 되었다니 저도 기뻐요.', expr: 'happy', quality: 0.04, effects: { mental: 4, p: 3 }, tip: 5000 },
     ],
   },
   c2_fanart: {

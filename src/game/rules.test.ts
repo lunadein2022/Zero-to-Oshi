@@ -443,3 +443,20 @@ describe('방송 중 미니게임', () => {
     expect(s.live!.miniK).toBe(5);
   });
 });
+
+describe('첫 후원 사건', () => {
+  it('고른 뒤 실제 후원 채팅이 떠서 후원 합계 · 랭킹에 들어간다', async () => {
+    const { resolveCard } = await import('./engine');
+    const s = veteran(game({ monetized: true }));
+    startLive(s, 'talk');
+    const L = s.live!;
+    L.chats = L.chats.filter((c) => c.kind !== 'tip'); // 다른 후원은 빼고 이 사건만 본다
+    for (let i = 0; i < 20; i++) advanceLive(s, 1);
+    L.fixedCardId = 'c2_donation'; L.pendingCard = 'fixed';
+    resolveCard(s, 0);
+    for (let i = 0; i < 200 && !L.finished; i++) { advanceLive(s, 1); if (L.pendingCard) L.pendingCard = null; }
+    const e = finishLive(s)!;
+    expect(e.tipsWon).toBeGreaterThanOrEqual(5000);
+    expect(e.tipRank!.some((r) => r.won >= 5000)).toBe(true);
+  });
+});
