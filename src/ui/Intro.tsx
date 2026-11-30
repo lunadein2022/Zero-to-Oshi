@@ -186,7 +186,6 @@ export function Debut({ onStart, onBack, reduce }: {
             <button className="nav-arrow l" data-skin="btn_arrow_l" onClick={() => go(-1)} aria-label="이전">‹</button>
             <Avatar key={c.id} outfit={c.id} expr="happy" pose={c.id === 'momo' ? 'sing' : c.id === 'luna' ? 'aegyo' : 'cheer'} className="debut-avatar pop" reduce={reduce} motion="m-bounce" />
             <button className="nav-arrow r" data-skin="btn_arrow_r" onClick={() => go(1)} aria-label="다음">›</button>
-            <div className="bubble debut-bubble" key={'b' + c.id}>{c.line}</div>
           </div>
           <div className="debut-card" data-skin="panel">
             <div className="dots">{CHARACTERS.map((x, i) => <i key={x.id} className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} />)}</div>
@@ -195,6 +194,7 @@ export function Debut({ onStart, onBack, reduce }: {
               <span className="badge">{c.title}</span>
               <span className="badge alt">{TOPIC_ICON[c.skill]} {SKILL_LABEL[c.skill]}</span>
             </div>
+            <p className="debut-line" key={c.id}>{c.line}</p>
             <button className="btn primary big" data-skin="btn_primary" onClick={() => { setStep(1); if (!prof) window.setTimeout(() => rollFields(FIELDS.map((f) => f.k)), 300); }}>이 모습으로 ▶</button>
           </div>
         </>

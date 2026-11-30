@@ -7,7 +7,7 @@ import { crisisBlocks } from '../game/crisis';
 import { equipKey, PLATFORMS, cosPull, equipCos, perception, snsStats } from '../game/closet';
 import type { GameState } from '../game/types';
 import { CHARACTERS, CHAR_BY_ID } from '../data/characters';
-import { Avatar, asset, short } from './common';
+import { Avatar, WearFigure, asset, short } from './common';
 import type { Act } from './Sheets';
 import { cue } from './cue';
 export function CafePage({ g }: { g: GameState }) {
@@ -45,7 +45,7 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
   const list = COS.filter((c) => c.slot === slot && (!c.char || c.char === model));
   const locked = crisisBlocks(g, 'cosPull');
   return (
-    <div className="xpage">
+    <div className="xpage wardrobe-page">
       <div className="xhead ribbon">꾸미기 가챠</div>
       <div className="pullbar">
         <button className="pbtn" disabled={locked} onClick={() => run(1)}>1회<small>💖 {GACHA.cosCost}</small></button>
@@ -56,9 +56,15 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
       {got && (
         <div className="got-strip">{got.map((x, i) => { const d = COS_BY_ID[x.id]; return <span key={i} style={{ borderColor: RARITY_COLOR[d.r] }}>{d.icon}<i>{d.r}</i>{x.isNew && <em>NEW</em>}</span>; })}</div>
       )}
-      <label>착용 캐릭터 <select value={model} onChange={e => setModel(CHAR_BY_ID[e.target.value].id)}>{CHARACTERS.map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}</select></label>
+      <div className="wardrobe-columns">
+      <section className="wardrobe-model" aria-label="착용 미리보기">
+        <div className="wardrobe-controls">
+<label>착용 캐릭터 <select value={model} onChange={e => setModel(CHAR_BY_ID[e.target.value].id)}>{CHARACTERS.map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}</select></label>
       <button className="pbtn" aria-pressed={previewHanbok} onClick={() => setPreviewHanbok(!previewHanbok)}>{previewHanbok ? '내 착용 모습 보기' : '한복 미리보기'}</button>
-      <Avatar outfit={model} expr="neutral" reduce previewHanbok={previewHanbok} className="wear-preview" />
+        </div>
+        <div className="wardrobe-stage"><Avatar outfit={model} expr="neutral" reduce previewHanbok={previewHanbok} className="wear-preview" /></div>
+      </section>
+      <section className="wardrobe-items" aria-label="꾸미기 아이템">
       <div className="slot-tabs" style={{ flexWrap: 'wrap' }}>{(Object.keys(SLOT_LABEL) as Slot[]).map((k) => <button key={k} className={k === slot ? 'on' : ''} onClick={() => setSlot(k)}>{SLOT_ICON[k]} {SLOT_LABEL[k]}</button>)}</div>
       <div className="cos-list">
         {list.map((c) => {
@@ -67,13 +73,15 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
           return (
             <button key={c.id} className={'cos' + (n ? '' : ' off') + (on ? ' on' : '')} disabled={!n} onClick={() => { setPreviewHanbok(false); act((s) => equipCos(s, c.id)); }}
               style={{ ['--rc' as string]: RARITY_COLOR[c.r], backgroundImage: c.art ? `linear-gradient(rgba(20,10,40,.55),rgba(20,10,40,.75)),url(${asset(c.art)})` : undefined }}>
-              {c.part ? <svg className="cthumb" viewBox={c.slot === 'hair' ? '100 0 280 245' : c.slot === 'body' ? '15 210 450 385' : c.part.endsWith('_5') ? '260 415 85 125' : '260 272 65 65'} aria-hidden="true" style={{ filter: n ? 'none' : 'brightness(0)' }}><image href={asset(c.part)} width="480" height="600" /></svg> : c.slot === 'look' ? <img className="cthumb" src={asset(`avatar_${c.char}_${c.look}_neutral`)} alt="" style={{ filter: n ? 'none' : 'brightness(0)' }} /> : <span className="ci">{n ? c.icon : '❔'}</span>}
+              {c.part && c.char && (c.slot === 'body' || c.slot === 'hair') && n ? <WearFigure outfit={c.char} body={c.slot === 'body' ? c.part : undefined} hair={c.slot === 'hair' ? c.part : undefined} thumbnail={c.slot} /> : c.part ? <svg className="cthumb" viewBox={c.slot === 'hair' ? '100 0 280 245' : c.slot === 'body' ? '15 210 450 385' : c.part.endsWith('_5') ? '260 415 85 125' : '260 272 65 65'} aria-hidden="true" style={{ filter: n ? 'none' : 'brightness(0)' }}><image href={asset(c.part)} width="480" height="600" /></svg> : c.slot === 'look' ? <img className="cthumb" src={asset(`avatar_${c.char}_${c.look}_neutral`)} alt="" style={{ filter: n ? 'none' : 'brightness(0)' }} /> : <span className="ci">{n ? c.icon : '❔'}</span>}
               <b>{n ? c.name : '???'}</b><i className="r">{c.r}</i>
               <small>{n ? `${c.char ? CHAR_BY_ID[c.char].name + ' · ' : ''}${c.desc} · ${BONUS_LABEL[c.kind]} +${c.val}%` : '뽑기에서 만나요'}</small>
               {n > 0 && <em>{on ? '장착중' : `x${n}`}</em>}
             </button>
           );
         })}
+      </div>
+      </section>
       </div>
       <p className="note">의상·헤어·장신구는 하나씩 조합할 수 있어요. 세트 룩을 입으면 의상과 헤어가 함께 바뀌어요.</p>
       {onBack && <button className="pbtn" onClick={onBack}>닫기</button>}

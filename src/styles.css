@@ -1346,3 +1346,23 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 
 .avatar.wear-preview { height: 210px; width: 168px; max-width: 100%; margin: 0 auto; }
 .avatar.wear-safe { mask-image: none; -webkit-mask-image: none; }
+
+.wear-figure { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.debut-line { margin: 4px auto 10px; color: #483856; font-size: 14px; line-height: 1.4; text-align: center; }
+.sheet-body > .wardrobe-page { flex: 0 0 auto; height: auto; }
+.wardrobe-columns { display: grid; gap: 12px; align-items: start; }
+.wardrobe-model { min-width: 0; padding: 8px; border-radius: 14px; background: radial-gradient(ellipse at 50% 75%, #766295, #44365e 70%); }
+.wardrobe-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: 12px; }
+.wardrobe-controls select { font: inherit; border-radius: 6px; padding: 3px; }
+.wardrobe-controls .pbtn { font-size: 12px; padding: 5px 10px; }
+.wardrobe-stage { height: clamp(155px, 36vh, 310px); display: grid; place-items: center; padding: 5px; box-sizing: border-box; }
+.wardrobe-stage .avatar.wear-preview { height: 100%; width: 100%; margin: 0; }
+.wardrobe-items { min-width: 0; }
+.wardrobe-items .slot-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+@media (orientation: landscape) and (min-width: 570px) {
+  .wardrobe-columns { grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); }
+  .wardrobe-model { position: sticky; top: 2px; }
+  .wardrobe-stage { height: clamp(156px, 48vh, 365px); }
+}
+
+.wardrobe-stage .avatar-motion, .debut-avatar.wear-safe .avatar-motion { -webkit-mask-image: linear-gradient(#000 94%, transparent 100%); mask-image: linear-gradient(#000 94%, transparent 100%); }
