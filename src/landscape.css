@@ -105,3 +105,49 @@
   .end-body, .finale-panel, .finale-text { width: var(--pane-w); margin: 0 calc(var(--safe-r) + 12px) 0 0; max-height: calc(100% - 24px); overflow-y: auto; }
 }
 
+
+/* =====================================================================
+   가로 비율 맞춤 (참고: 사용자가 준 가로 게임 화면 4장의 비율. 디자인이 아니라 크기 비율만)
+   - 위 상태줄 · 아래 메뉴줄은 얇게(약 34 · 40pt), 그 사이를 창이 크게 쓴다
+   - 창 안 글자는 작고 촘촘하게(본문 11~13pt, 큰 숫자만 크게): 창 내용을 0.86배로
+   - 캐릭터는 왼쪽 절반을 크게 (머리는 위 상태줄 바로 아래)
+   - 미션 · 출석 같은 시트는 오른쪽 좁은 창 대신 화면 가운데 큰 창
+   ===================================================================== */
+@media (min-aspect-ratio: 5/4) {
+  :root { --pane-w: min(52%, 640px); --tab-h: 40px; --hud-h: 38px; }
+
+  /* 위 상태줄: 한 줄 34pt */
+  .hub > .hud { top: 3px; gap: 5px; }
+  .hud .hud-top { width: 170px; gap: 4px; }
+  .hud .hud-prof { width: 32px; height: 32px; border-width: 2px; }
+  .hud .hud-prof .hp-lv { font-size: 9px; padding: 0 3px; bottom: -4px; }
+  .hud .hud-name { padding: 1px 7px 3px; border-width: 2px; } .hud .hud-name b { font-size: 13px; }
+  .hud .hud-day { width: 32px; height: 32px; border-width: 2px; } .hud .hud-day b { font-size: 12px; } .hud .hud-day span { font-size: 9px; }
+  .hud .pill { height: 22px; font-size: 11px; } .hud .pill b { font-size: 11px; } .hud .pill img { width: 16px; height: 16px; }
+  .hud .hud-gauges { padding: 2px 6px; font-size: 11px; }
+  .hub > .questbar { top: calc(var(--hud-h) + 2px); padding: 2px 6px; }
+  .hub > .questbar .qb-text b { font-size: 12px; }
+
+  /* 아래 메뉴줄: 40pt, 아이콘 26pt · 글자 12pt */
+  .tabbar .tab, .tabbar .tab.home { width: 84px; }
+  .tabbar .tab .ico, .tabbar .tab.home .ico { width: 26px; height: 26px; }
+  .tabbar .tab small { font-size: 12px; -webkit-text-stroke-width: 2.5px; }
+  .tabbar .tab.on::before { height: 34px; width: 80px; top: 3px; }
+
+  /* 오른쪽 창: 넓고 위아래를 꽉 채운다. 안의 내용은 0.86배로 촘촘하게 */
+  .hub > .phase-dock, .hub > .page { top: calc(var(--hud-h) + 6px); bottom: calc(var(--tab-total) + 6px); border-radius: 14px; padding: 12px; }
+  /* 방송 준비 · 낮 · 저녁 창은 내용 높이만큼, 위아래 가운데 (빈 공간 없이) */
+  .hub > .phase-dock { max-height: none; height: fit-content; margin: auto 0; justify-content: flex-start; }
+  .hub > .phase-dock > *, .hub > .page > * { zoom: .86; }
+
+  /* 캐릭터: 왼쪽 열을 크게, 머리는 상태줄 바로 아래 */
+  .hub > .tap-host { top: calc(var(--hud-h) + 8px); }
+  .hub .hub-avatar { height: 126%; margin-bottom: -22%; }
+  .ls-side-avatar .avatar { height: 126%; margin-bottom: -22%; }
+  .side-icons .side { width: 50px; height: 50px; } .side-icons .side small { font-size: 10px; }
+
+  /* 시트(미션 · 출석 · 주사위 · 우편 · 메뉴 화면): 화면 가운데 큰 창 */
+  .sheet-back { align-items: center; justify-content: center; padding: calc(var(--sai-t) + 8px) calc(var(--sai-r) + 8px) calc(var(--sai-b) + 8px) calc(var(--sai-l) + 8px); }
+  .sheet { width: min(86%, 780px); height: auto; max-height: calc(100dvh - var(--sai-t) - var(--sai-b) - 24px); margin: 0; border-radius: 16px; padding: 46px 16px 14px; } /* 위 리본이 탭을 가리지 않게 */
+  .sheet > *:not(.sheet-ribbon):not(.sheet-art) { zoom: .9; }
+}
