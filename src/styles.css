@@ -1190,3 +1190,26 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .update-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.45; color: var(--ink); }
 /* 오른쪽 아이콘 줄: 아래 방송 준비 패널까지 내려가면 왼쪽으로 한 열 더 (화면이 짧은 다이내믹 아일랜드 기기 등) */
 .side-icons { flex-wrap: wrap-reverse; align-content: flex-start; max-height: calc(100% - var(--safe-t) - 172px - 400px); }
+
+/* ===== 시트 안의 페이지(내 서랍 · 팬카페 등): 시트 리본에 제목이 이미 있으니 안쪽 제목 띠는 숨기고, 꽉 찬 배경 대신 둥근 칸 ===== */
+.sheet .xpage { position: static; inset: auto; padding: 10px; border-radius: 14px; z-index: auto; overflow: visible; }
+.sheet .xpage > .xhead.ribbon:first-child { display: none; }
+/* 내 서랍: 작은 칸에 그림 · 이름 · 개수, 빈 칸 없음, 고른 물건 설명은 항상 보이게 */
+.drawer .drawer-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.drawer .dslot { aspect-ratio: auto; min-height: 84px; height: auto; flex-direction: column; gap: 2px; padding: 4px 4px 16px; border-width: 2px; }
+.drawer .dslot.on { transform: none; }
+.drawer .dslot .di { font-size: 30px; line-height: 1; }
+.drawer .dslot small { font: 11px/1.1 var(--font); color: #e8ddff; max-width: 100%; text-align: center; word-break: keep-all; } /* 긴 이름은 두 줄로 (자르지 않음) */
+.drawer .dslot em { right: 6px; bottom: 2px; font-size: 12px; }
+@media (min-aspect-ratio: 5/4) {
+  .sheet .drawer { display: grid; grid-template-columns: 1fr minmax(200px, 34%); gap: 10px; align-items: start; }
+  .sheet .drawer .dinfo { margin-top: 0; position: sticky; top: 0; }
+}
+/* ===== 뽑기 결과 (가로): 카드 크기를 화면 높이에 맞춘다 — 10장은 5장 × 2줄, 버튼까지 한 화면에 ===== */
+@media (min-aspect-ratio: 5/4) {
+  .pull-reveal { gap: 10px; padding: max(8px, var(--sai-t)) calc(var(--sai-r) + 10px) max(8px, var(--sai-b)) calc(var(--sai-l) + 10px); }
+  .ten .pull-grid { width: auto; grid-template-columns: repeat(5, auto); gap: 8px; }
+  .ten .pcard { width: auto; height: calc((100dvh - var(--sai-t) - var(--sai-b) - 96px) / 2); }
+  .one .pcard { width: auto; height: calc(100dvh - var(--sai-t) - var(--sai-b) - 96px); }
+  .pull-btns .btn { min-height: 44px; }
+}

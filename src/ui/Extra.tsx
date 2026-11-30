@@ -13,15 +13,14 @@ export function DrawerPage({ g }: { g: GameState }) {
   const [sel, setSel] = useState(items[0]?.id);
   const cur = items.find((i) => i.id === sel) ?? items[0];
   return (
-    <div className="xpage">
+    <div className="xpage drawer">
       <div className="xhead ribbon">내 서랍</div>
       <div className="drawer-grid">
         {items.map((i) => (
           <button key={i.id} className={'dslot' + (i.id === cur.id ? ' on' : '')} onClick={() => { setSel(i.id); }}>
-            <span className="di">{i.icon}</span><em>{short(i.n)}</em>
+            <span className="di">{i.icon}</span><small>{i.name}</small><em>{short(i.n)}</em>
           </button>
         ))}
-        {Array.from({ length: Math.max(0, 20 - items.length) }).map((_, i) => <div key={'e' + i} className="dslot empty" />)}
       </div>
       <div className="dinfo"><b>{cur.icon} {cur.name}</b> <i>x {cur.n.toLocaleString()}</i><p>{cur.desc}</p></div>
     </div>

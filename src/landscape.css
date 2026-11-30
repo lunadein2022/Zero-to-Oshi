@@ -192,3 +192,7 @@
   .mtile img { width: 34px; height: 34px; }
   .mtile b { font-size: 13px; }
 }
+/* 큰 창 안의 카드 목록(추억 도감 등): 가로에서는 한 줄에 더 많이, 카드는 작게 */
+@media (min-aspect-ratio: 5/4) {
+  .sheet .book-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+}
