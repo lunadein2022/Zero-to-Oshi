@@ -100,7 +100,7 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
           <button className="btn primary big" data-skin="btn_primary" onClick={() => { finish(); }}>결과 보기</button>
         )}
       </div>
-      {playing && <div className="mini-wrap"><MiniGame topic={topic} skillLv={g.skills[topic].lv} char={g.outfit as 'luna'} onDone={done} onCancel={() => done({ score: 0, grade: 'C', detail: '기권' })} /></div>}
+      {playing && <div className="mini-wrap"><MiniGame topic={topic} skillLv={g.skills[topic].lv} char={g.outfit as 'luna'} onDone={done} onCancel={() => done({ score: 0, grade: 'C', detail: '기권' , maxCombo: 0 })} /></div>}
     </div>
   );
 }

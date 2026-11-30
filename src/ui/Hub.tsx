@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { SKILL_LABEL, TOPIC_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, topicsAvailable } from '../game/engine';
+import { SKILL_LABEL } from '../game/data';
+import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
 import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab } from '../game/collab';
@@ -240,8 +240,7 @@ function DayPanel({ g, onDay }: { g: GameState; onDay: (id: string) => void }) {
   );
 }
 function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g: GameState; onLive: (t: Topic) => void; onSkip: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void }) {
-  const topics = topicsAvailable(g);
-  const [topic, setTopic] = useState<Topic>(g.promise?.topic && topics.includes(g.promise.topic) ? g.promise.topic : topics.includes(g.favorite) ? g.favorite : topics[0]);
+  const topic = autoTopic(g); // 방송 종류는 고르지 않는다 (채팅 분위기만 정함)
   const q = baseQuality(g, topic);
   const stars = Math.max(1, Math.min(5, Math.round(q * 3.2)));
   const no = streamCount(g) + 1;
@@ -252,18 +251,9 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g
       <PanelHead icon="🎙️" title={`#${no} 방송 준비`} sub={stamped ? '출석 완료' : `📺 오늘 방송 출석! 연속 ${g.stampDay === g.day - 1 ? g.streak : 0}일`} />
       {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
       {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>🤝 NPC 합방 <small>리듬 · 굿즈 · 퍼즐 3판 2선승</small></button>}
-      <div className="topic-pick">
-        {(['talk', 'game', 'song'] as Topic[]).map((t) => (
-          <button key={t} className={'topic' + (topic === t ? ' on' : '')} data-skin="tile" disabled={!topics.includes(t)} onClick={() => { setTopic(t); }}>
-            <span>{TOPIC_ICON[t]}</span>
-            <b>{TOPIC_LABEL[t]}</b>
-            <small>Lv.{g.skills[t].lv}</small>
-          </button>
-        ))}
-      </div>
       <div className="studio-row">
         <span className="stars">{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
-        {g.promise && <span className={'promise' + (g.promise.topic === topic ? ' ok' : '')}>🤙 {TOPIC_ICON[g.promise.topic]}</span>}
+        {g.promise && <span className="promise ok">🤙 약속한 방송</span>}
         {no >= 3 && (
           <button className={'challenge' + (g.challengeNext ? ' on' : '')} onClick={() => { onChallenge(!g.challengeNext); }}>🔥 도전 {g.challengeNext ? 'ON' : 'OFF'}</button>
         )}

@@ -6,7 +6,7 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { playBgm, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './audio';
+import { playBgm, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -27,6 +27,9 @@ export const CUES: Record<SoundCue, (arg?: number | string) => void> = {
   card: () => sfx.card(), raid: () => sfx.raid(), levelup: () => sfx.levelup(), grade: (g) => sfx.grade(String(g ?? 'B')), coin: () => sfx.coin(),
   mission: () => sfx.mission(), live: () => sfx.live(), blip: (p) => sfx.blip(Number(p ?? 300)), gachaSpin: (b) => sfx.gachaSpin(!!b),
   boing: (k) => sfx.boing(Number(k ?? 0)), shower: (a) => sfx.shower(Number(a ?? 1)), ssr: () => sfx.ssr(),
+  rPerfect: (c) => sfx.rPerfect(Number(c ?? 0)), rGreat: (c) => sfx.rGreat(Number(c ?? 0)), rGood: () => sfx.rGood(), rMiss: () => sfx.rMiss(),
+  mPop: (a) => { const [ch, co] = String(a ?? '1:0').split(':').map(Number); sfx.mPop(ch || 1, co || 0); }, mBlast: () => sfx.mBlast(), mFail: () => sfx.mFail(),
+  tRight: (c) => sfx.tRight(Number(c ?? 0)), tWrong: () => sfx.tWrong(), tClear: () => sfx.tClear(), burst: (n) => sfx.burst(Number(n ?? 2)),
 };
 
 /** 버튼을 누르면 '톡' (또는 data-sfx 로 정한 소리) */
@@ -49,7 +52,7 @@ export function startSoundManager() {
     on('phase:change', (e) => { phase = e.to; apply(); }),
     on('sound', (e) => CUES[e.cue]?.(e.arg)),
     on('voice', (e) => say(e.char, e.key, e.minGap)),
-    on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); }),
+    on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); setVolumes(e.bgm, e.sfx); }),
     on('song:preload', (e) => { void preloadTrack(e.file); }),
     on('song:play', (e) => { stopSong?.(); if (e.file) { stopSong = playTrack(e.file, e.onStart); return; } const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds, e.onStart) : null; if (!song) e.onStart?.(performance.now()); }),
     on('song:stop', () => { stopSong?.(); stopSong = null; }),

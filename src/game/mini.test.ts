@@ -4,7 +4,7 @@ import { SONGS } from '../data/songs';
 import { CHART_NAMES, RHYTHM, hand, judgeOffset, makeChart, randomChart, rhythmScore, trackChart } from './rhythm';
 import { TRACKS } from '../data/userSongs';
 import { PHRASES, PUZZLE, letters, makePuzzle, puzzleScore } from './puzzle';
-import { MATCH, findMove, findRuns, matchScore, newBoard, play } from './match3';
+import { MATCH, comboMul, findMove, findRuns, matchScore, newBoard, nextCombo, play } from './match3';
 
 const synth = SONGS.flatMap((_, s) => CHART_NAMES.map((__, v) => makeChart(s, v)));
 const tracks = TRACKS.flatMap((_, s) => CHART_NAMES.map((__, v) => trackChart(s, v)));
@@ -54,11 +54,13 @@ describe('리듬 채보', () => {
   });
   it('판정 창과 점수', () => {
     expect(judgeOffset(0.05)).toBe('perfect');
-    expect(judgeOffset(-0.12)).toBe('great');
+    expect(judgeOffset(-0.1)).toBe('great');
+    expect(judgeOffset(0.15)).toBe('good');
     expect(judgeOffset(0.2)).toBeNull();
-    expect(rhythmScore(100, 0, 100, 100)).toBe(100);
-    expect(rhythmScore(0, 0, 100, 0)).toBe(0);
-    expect(rhythmScore(60, 20, 100, 20)).toBeLessThan(70);
+    expect(rhythmScore(100, 0, 0, 100, 100)).toBe(100);
+    expect(rhythmScore(0, 0, 0, 100, 0)).toBe(0);
+    expect(rhythmScore(60, 20, 0, 100, 20)).toBeLessThan(70);
+    expect(rhythmScore(50, 0, 50, 100, 100)).toBeGreaterThan(rhythmScore(50, 0, 0, 100, 50));
   });
 });
 
@@ -126,5 +128,23 @@ describe('굿즈 맞추기 (3매치)', () => {
     expect(matchScore(0)).toBe(0);
     expect(matchScore(MATCH.fullPoints * 2)).toBe(100);
     expect(matchScore(MATCH.fullPoints / 2)).toBeCloseTo(50);
+  });
+});
+
+describe('미니게임 콤보 → 방송 점수', () => {
+  it('최대 콤보가 높을수록 방송 점수 · 텐션이 더 오르고, 상한이 있다', async () => {
+    const { miniComboBonus } = await import('./realtime');
+    const { BALANCE } = await import('../data/balance');
+    expect(miniComboBonus(0).score).toBe(0);
+    expect(miniComboBonus(20).score).toBeGreaterThan(miniComboBonus(10).score);
+    expect(miniComboBonus(999)).toEqual(miniComboBonus(BALANCE.minigame.comboCap));
+  });
+  it('굿즈 맞추기 콤보: 시간 안에 이어 맞히면 오르고, 늦거나 헛수면 끊긴다', () => {
+    expect(nextCombo(3, MATCH.comboWindow - 0.1, true)).toBe(4);
+    expect(nextCombo(3, MATCH.comboWindow + 0.1, true)).toBe(1);
+    expect(nextCombo(3, 0.1, false)).toBe(0);
+    expect(comboMul(1)).toBe(1);
+    expect(comboMul(5)).toBeGreaterThan(comboMul(2));
+    expect(comboMul(999)).toBe(comboMul(MATCH.comboMax + 1));
   });
 });

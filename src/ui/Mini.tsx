@@ -5,9 +5,9 @@ import { cue } from './cue';
 import { emit } from '../core/bus';
 import { RHYTHM, judgeOffset, randomChart, rhythmScore, type Chart } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
-import { GOODS, MATCH, adjacent, findMove, matchScore, newBoard, play, type Board, type Gem, type Pos } from '../game/match3';
+import { GOODS, MATCH, adjacent, comboMul, findMove, matchScore, newBoard, nextCombo, play, type Board, type Gem, type Pos } from '../game/match3';
 
-export type MiniResult = { score: number; grade: 'S' | 'A' | 'B' | 'C'; detail: string };
+export type MiniResult = { score: number; grade: 'S' | 'A' | 'B' | 'C'; detail: string; maxCombo: number };
 type MiniProps = {
   topic: 'talk' | 'game' | 'song';
   skillLv: number;
@@ -15,11 +15,14 @@ type MiniProps = {
   onDone: (r: MiniResult) => void;
   onCancel: () => void;
 };
+/** 판에서 생긴 일: 옆 시청자 반응 · 가운데 큰 글씨 · 최대 콤보 기록에 쓴다 */
+export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string };
 type StageProps = {
   active: boolean;
   elapsed: number;
   skillLv: number;
   onProgress: (score: number, detail: string) => void;
+  onEvent: (e: MiniEvent) => void;
 };
 type Phase = 'intro' | 'play' | 'finish';
 const DURATION = RHYTHM.duration; // 미니게임 길이 (balance.json rhythm.duration)
@@ -29,10 +32,31 @@ const TITLES = {
   talk: { icon: '♡', title: '와글와글 채팅 퍼즐', short: 'CHAT PUZZLE', instruction: '흩어진 글자를 문장 순서대로 톡톡! (띄어쓰기 없음)' },
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-function resultOf(score: number, detail: string): MiniResult {
+function resultOf(score: number, detail: string, maxCombo = 0): MiniResult {
   const n = Math.round(clamp(Number.isFinite(score) ? score : 0, 0, 100));
-  return { score: n, grade: n >= 90 ? 'S' : n >= 70 ? 'A' : n >= 45 ? 'B' : 'C', detail };
+  return { score: n, grade: n >= 90 ? 'S' : n >= 70 ? 'A' : n >= 45 ? 'B' : 'C', detail, maxCombo };
 }
+
+// ===== 옆 시청자 반응 (게임 영역 양옆) =====
+const VIEWERS: [string, string][] = [['별빛단', '#ff9ec4'], ['새벽두시', '#9fc7ff'], ['딸기우유', '#ffb3a7'], ['초코칩', '#e2b48c'], ['구름빵', '#b9d8ff'], ['민트초코', '#8fdcc0'],
+  ['고양이발', '#ffc98a'], ['오늘도출첵', '#c9b3ff'], ['라면한그릇', '#ffd27a'], ['퇴근길', '#a8e0ff'], ['솜사탕', '#ffb8e6'], ['밤하늘', '#b5c0ff'], ['귤껍질', '#ffc28a'], ['햇살한줌', '#ffe08a']];
+const AMBIENT: Record<MiniProps['topic'], string[]> = {
+  song: ['박자감 미쳤다', '손가락이 춤춘다ㅋㅋ', '이 노래 너무 좋아', '라이브 맛집', '♪♪♪', '귀 호강 중', '리듬 천재 등장', '떼창 가능?'],
+  game: ['저기 줄 보인다!', '아래쪽 봐요 아래!', '와 손 빠르다', '굿즈 다 내 거', '퍼즐 고수 인정', '두뇌 풀가동ㅋㅋ', '연쇄 가자', '눈이 바쁘다'],
+  talk: ['타자왕 등극', '오타 없음 실화?', '글자 사냥꾼', '읽는 속도 뭐야', '침착하게~', '문장 완성 가즈아', '받아쓰기 만점각'],
+};
+const COMMON = ['ㅋㅋㅋㅋㅋ', '오오오', '가보자고', '응원해요!', '집중력 보소', '👏👏👏', '최애 화이팅', '💜💜💜', '오늘 폼 미쳤다'];
+const REACT: Record<MiniEvent['kind'], string[]> = {
+  nice: ['나이스!!', '완벽해', '소름', '와 미쳤다', '찢었다', '깔끔 그 자체'],
+  good: ['오 좋아', '굿굿', '그렇지!', '좋다 좋아'],
+  miss: ['아깝다ㅠ', '괜찮아 괜찮아', '다음 거!', '앗…', '힘내요!!', 'ㅠㅠ 아까비'],
+  combo: ['콤보 미쳤다', '멈추지 마!!', '불타오른다🔥', '이게 되네', '레전드 각', '손 안 보임ㅋㅋ'],
+  big: ['와르르ㅋㅋㅋ', '대박 연쇄', '화면 터진다', '클립 각!!', '이거 실화냐', '🎉🎉🎉'],
+  clear: ['완성!!', '천재다', '박수 쳐 드려요👏', '술술 풀리네'],
+};
+type Crowd = { id: number; side: 0 | 1; who: string; color: string; text: string; hot?: boolean };
+type Burst = { id: number; text: string; sub?: string };
+const pickOf = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /** Changing the topic/character starts a clean session. No parent game state is modified. */
 export function MiniGame(props: MiniProps): JSX.Element {
@@ -61,12 +85,35 @@ function MiniSession(props: MiniProps): JSX.Element {
   const frame = useRef(0);
   const deliveryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const meta = TITLES[props.topic];
+  const maxCombo = useRef(0);
+  const [crowd, setCrowd] = useState<Crowd[]>([]);
+  const [burst, setBurst] = useState<Burst | null>(null);
+  const serial = useRef(0);
+  const lastSay = useRef(0);
+  const say = useCallback((text: string, hot = false) => {
+    const [who, color] = pickOf(VIEWERS);
+    const side = (serial.current % 2) as 0 | 1;
+    setCrowd(c => [...c.slice(-9), { id: ++serial.current, side, who, color, text, hot }]);
+  }, []);
 
   const report = useCallback((points: number, detail: string) => {
     if (finished.current || cancelled.current) return;
-    latest.current = resultOf(points, detail);
+    latest.current = resultOf(points, detail, maxCombo.current);
     setScore(current => current === latest.current.score ? current : latest.current.score);
   }, []);
+  /** 판에서 생긴 일 → 최대 콤보 · 옆 시청자 반응 · 가운데 큰 글씨(text 가 있을 때) */
+  const onEvent = useCallback((e: MiniEvent) => {
+    if (finished.current || cancelled.current) return;
+    if (e.combo) { maxCombo.current = Math.max(maxCombo.current, e.combo); latest.current = { ...latest.current, maxCombo: maxCombo.current }; }
+    if (e.text) { setBurst({ id: ++serial.current, text: e.text, sub: e.combo && e.combo >= 2 ? `${e.combo} COMBO` : undefined }); cue('burst', e.combo ?? 2); }
+    const now = performance.now();
+    const loud = e.kind === 'big' || e.kind === 'combo' || e.kind === 'clear';
+    if (loud || now - lastSay.current > 650) {
+      lastSay.current = now;
+      say(e.kind === 'combo' && e.combo && Math.random() < 0.4 ? `${e.combo}콤보 가즈아!!` : pickOf(REACT[e.kind]), loud);
+      if (e.kind === 'big') say(pickOf(REACT.big), true);
+    }
+  }, [say]);
   const finish = useCallback(() => {
     if (finished.current || cancelled.current) return;
     finished.current = true;
@@ -120,8 +167,13 @@ function MiniSession(props: MiniProps): JSX.Element {
   }, [finish, total]);
 
   const active = phase === 'play';
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => { if (performance.now() - lastSay.current > 900) say(pickOf(Math.random() < 0.6 ? AMBIENT[props.topic] : COMMON)); }, 1100);
+    return () => clearInterval(id);
+  }, [active, say, props.topic]);
   const left = Math.max(0, shownTotal - elapsed);
-  const stageProps = { active, elapsed, skillLv: props.skillLv, onProgress: report };
+  const stageProps = { active, elapsed, skillLv: props.skillLv, onProgress: report, onEvent };
   return (
     <section className={`mg-root mg-${props.topic}`} aria-label={meta.title} data-sfx="off" /* 레인 · 글자는 각자 판정 소리를 낸다 */>
       <div className="mg-sparkles" aria-hidden="true">
@@ -134,9 +186,16 @@ function MiniSession(props: MiniProps): JSX.Element {
       </header>
       <div className="mg-time-track" aria-label="전체 남은 시간"><span style={{ width: `${(left / shownTotal) * 100}%` }} /></div>
       <div className="mg-game-label"><span>{meta.icon}</span> {meta.short} <span>{meta.icon}</span></div>
-      {props.topic === 'song' && chart && <SongStage {...stageProps} chart={chart} onFinish={finish} />}
-      {props.topic === 'game' && <MatchStage {...stageProps} />}
-      {props.topic === 'talk' && <TalkStage {...stageProps} />}
+      <div className="mg-stage-row">
+        <CrowdSide list={crowd} side={0} />
+        <div className="mg-stage-main">
+          {props.topic === 'song' && chart && <SongStage {...stageProps} chart={chart} onFinish={finish} />}
+          {props.topic === 'game' && <MatchStage {...stageProps} />}
+          {props.topic === 'talk' && <TalkStage {...stageProps} />}
+        </div>
+        <CrowdSide list={crowd} side={1} />
+      </div>
+      {burst && <div className="mg-burst" key={burst.id} aria-hidden="true"><b data-text={burst.text}>{burst.text}</b>{burst.sub && <small>{burst.sub}</small>}</div>}
       {phase === 'intro' && <div className="mg-overlay mg-intro" role="status">
         <div className="mg-intro-emblem">{meta.icon}</div>
         <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${plain}초의 반짝이는 도전!`}</div>
@@ -155,13 +214,19 @@ function MiniSession(props: MiniProps): JSX.Element {
   );
 }
 
+function CrowdSide({ list, side }: { list: Crowd[]; side: 0 | 1 }): JSX.Element {
+  return <aside className={`mg-crowd mg-crowd-${side ? 'r' : 'l'}`} aria-hidden="true">
+    {list.filter(c => c.side === side).slice(-5).map(c => <p key={c.id} className={c.hot ? 'hot' : ''}><b style={{ color: c.color }}>{c.who}</b>{c.text}</p>)}
+  </aside>;
+}
+
 // ===================== 리듬: 곡 3개 × 채보 3개 중 무작위 =====================
-type Note = { id: number; lane: number; at: number; state: 'pending' | 'perfect' | 'great' | 'miss' };
-type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'MISS'; at: number };
-function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
+type Note = { id: number; lane: number; at: number; state: 'pending' | 'perfect' | 'great' | 'good' | 'miss' };
+type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS'; at: number };
+function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
   const SONG_END = chart.song.duration;
   const notes = useMemo<Note[]>(() => chart.notes.map((n, id) => ({ id, lane: n.lane, at: n.at, state: 'pending' })), [chart]);
-  const stats = useRef({ perfect: 0, great: 0, miss: 0, combo: 0, best: 0 });
+  const stats = useRef({ perfect: 0, great: 0, good: 0, miss: 0, combo: 0, best: 0 });
   const [combo, setCombo] = useState(0);
   const [judgements, setJudgements] = useState<Judgement[]>([]);
   const [flash, setFlash] = useState<number[]>([-9, -9, -9, -9]);
@@ -182,31 +247,37 @@ function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps 
   useEffect(() => { if (!active) return; let raf = 0; const step = () => { setFrame(f => f + 1); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [active]);
   const reportSong = useCallback(() => {
     const s = stats.current;
-    onProgress(rhythmScore(s.perfect, s.great, notes.length, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · MISS ${s.miss} · 최대 ${s.best}콤보`);
+    onProgress(rhythmScore(s.perfect, s.great, s.good, notes.length, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · GOOD ${s.good} · MISS ${s.miss} · 최대 ${s.best}콤보`);
   }, [chart, notes.length, onProgress]);
-  const judge = useCallback((note: Note, kind: 'perfect' | 'great' | 'miss', now: number) => {
+  const judge = useCallback((note: Note, kind: 'perfect' | 'great' | 'good' | 'miss', now: number) => {
     note.state = kind;
     const s = stats.current;
     s[kind]++;
-    if (kind === 'miss') { s.combo = 0; cue('miss'); }
-    else { s.combo++; s.best = Math.max(s.best, s.combo); if (s.combo % 10 === 0) cue('combo', s.combo / 10); }
+    if (kind === 'miss') { if (s.combo >= 10) onEvent({ kind: 'miss' }); s.combo = 0; cue('rMiss'); }
+    else {
+      s.combo++; s.best = Math.max(s.best, s.combo);
+      cue(kind === 'perfect' ? 'rPerfect' : kind === 'great' ? 'rGreat' : 'rGood', s.combo);
+      // 10콤보마다 가운데 큰 글씨, 그 사이엔 옆 시청자 반응만
+      if (s.combo % 10 === 0) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!' });
+      else onEvent({ kind: kind === 'perfect' ? 'nice' : 'good', combo: s.combo });
+    }
     setCombo(s.combo);
     setJudgements(old => [...old.filter(j => now - j.at < 0.6), { id: ++serial.current, lane: note.lane, text: kind.toUpperCase() as Judgement['text'], at: now }].slice(-6));
     reportSong();
-  }, [reportSong]);
+  }, [reportSong, onEvent]);
   const tapLane = useCallback((lane: number) => {
     if (!activeRef.current) return;
     const now = songNow();
     if (now < 0) return;
     setFlash(f => f.map((v, i) => (i === lane ? now : v)));
-    const closest = notes.filter(n => n.lane === lane && n.state === 'pending' && Math.abs(n.at - now) <= RHYTHM.great)
+    const closest = notes.filter(n => n.lane === lane && n.state === 'pending' && Math.abs(n.at - now) <= RHYTHM.good)
       .sort((a, b) => Math.abs(a.at - now) - Math.abs(b.at - now))[0];
-    if (closest) judge(closest, judgeOffset(closest.at - now) ?? 'great', now);
+    if (closest) judge(closest, judgeOffset(closest.at - now) ?? 'good', now);
   }, [judge, notes]);
   useEffect(() => {
     if (!active) return;
     const now = songNow();
-    for (const note of notes) if (note.state === 'pending' && now - note.at > RHYTHM.great) judge(note, 'miss', now);
+    for (const note of notes) if (note.state === 'pending' && now - note.at > RHYTHM.good) judge(note, 'miss', now);
     if (now >= SONG_END + 0.4) onFinish(); // 곡이 끝나면 끝
     reportSong();
   }, [active, elapsed, judge, notes, reportSong, onFinish, SONG_END]);
@@ -230,7 +301,7 @@ function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps 
       <div className="mg-track" aria-hidden="true">
         {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${t - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`} />)}
         <div className="mg-judgement-line" style={{ top: `${LINE}%` }} />
-        {t >= 0 && notes.filter(n => n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.great + 0.02).map(n => <span key={n.id}
+        {t >= 0 && notes.filter(n => n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.good + 0.02).map(n => <span key={n.id}
           className={`mg-note mg-note-${n.lane}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${LINE - (n.at - t) / travel * LINE}%` }} />)}
       </div>
       <div className="mg-tapzones">
@@ -249,14 +320,16 @@ function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps 
 // 두 엄지로: 굿즈를 이웃 칸 쪽으로 밀거나, 하나 누르고 옆 칸을 누르면 자리를 바꾼다
 type Fx = { id: number; r: number; c: number; text: string; big?: boolean };
 const STEP_MS = 230; // 터짐 · 떨어짐 한 단계 시간
-function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
+function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
   const [board, setBoard] = useState<Board>(() => newBoard(Math.random));
   const [pick, setPick] = useState<Pos | null>(null);
   const [popping, setPopping] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState<[Pos, Pos] | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
-  const stats = useRef({ points: 0, moves: 0, best: 0, specials: 0, lastMove: 0 });
+  const stats = useRef({ points: 0, moves: 0, best: 0, specials: 0, lastMove: 0, combo: 0, maxCombo: 0 });
+  const freeAt = useRef(0); // 판이 다시 움직일 수 있게 된 시각 (콤보 시간은 여기서부터)
+  const [combo, setCombo] = useState(0);
   const drag = useRef<{ pointer: number; x: number; y: number; p: Pos } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -265,7 +338,7 @@ function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
   const report = useCallback(() => {
     const s = stats.current;
-    onProgress(matchScore(s.points), `굿즈 맞추기 ${s.points.toLocaleString()}점 · ${s.moves}수 · 최대 ${s.best}연쇄 · 특수 굿즈 ${s.specials}개`);
+    onProgress(matchScore(s.points), `굿즈 맞추기 ${s.points.toLocaleString()}점 · ${s.moves}수 · 최대 ${s.maxCombo}콤보 · 최대 ${s.best}연쇄 · 특수 굿즈 ${s.specials}개`);
   }, [onProgress]);
   const where = (g: Gem, b: Board): Pos | null => { for (let r = 0; r < b.length; r++) { const c = b[r].findIndex(x => x.id === g.id); if (c >= 0) return { r, c }; } return null; };
   const tryMove = (a: Pos, z: Pos) => {
@@ -273,14 +346,21 @@ function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     setPick(null);
     const res = play(board, a, z, Math.random);
     stats.current.lastMove = elapsed;
+    const s = stats.current;
     if (!res) {
-      // 안 터지면 바꿨다가 되돌린다
-      cue('miss'); setBad([a, z]); setBusy(true);
-      later(260, () => { setBad(null); setBusy(false); });
+      // 안 터지면 바꿨다가 되돌린다. 콤보도 끊긴다
+      cue('mFail'); setBad([a, z]); setBusy(true);
+      if (s.combo >= 3) onEvent({ kind: 'miss' });
+      s.combo = 0; setCombo(0);
+      later(260, () => { setBad(null); setBusy(false); freeAt.current = elapsed + 0.26; });
       return;
     }
-    const s = stats.current;
     s.moves++;
+    s.combo = nextCombo(s.combo, elapsed - freeAt.current, true);
+    s.maxCombo = Math.max(s.maxCombo, s.combo);
+    setCombo(s.combo);
+    const mul = comboMul(s.combo);
+    const moveCombo = s.combo;
     setBusy(true);
     // 바꾸는 모습 → 단계마다: 터짐 표시 → 다음 판
     const swappedBoard = board.map(row => [...row]);
@@ -291,18 +371,24 @@ function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
       const t = 140 + i * STEP_MS * 2;
       later(t, () => {
         setPopping(new Set(step.cleared.map(g => g.id)));
-        s.points += step.points; s.best = Math.max(s.best, step.chain); s.specials += step.made.length;
+        const pts = Math.round(step.points * mul);
+        s.points += pts; s.best = Math.max(s.best, step.chain); s.specials += step.made.length;
+        const blasted = step.cleared.some(g => g.sp);
         const spot = step.cleared.map(g => where(g, prev)).filter((p): p is Pos => !!p);
         const mid = spot[Math.floor(spot.length / 2)] ?? { r: 2, c: 3 };
-        setFx(f => [...f.slice(-5), { id: ++serial.current, r: mid.r, c: mid.c, text: step.chain >= 2 ? `${step.chain}연쇄! +${step.points}` : `+${step.points}`, big: step.chain >= 3 || step.made.length > 0 }]);
-        cue(step.chain >= 2 ? 'combo' : 'hit', step.chain);
+        setFx(f => [...f.slice(-5), { id: ++serial.current, r: mid.r, c: mid.c, text: step.chain >= 2 ? `${step.chain}연쇄! +${pts}` : `+${pts}`, big: step.chain >= 3 || step.made.length > 0 }]);
+        cue(blasted ? 'mBlast' : 'mPop', `${step.chain}:${moveCombo}`);
+        // 가운데 큰 글씨: 콤보가 이어지면 팡팡!!!, 크게 터지면 와르르!!! / 콰광!!!
+        if (i === 0 && moveCombo >= 2) onEvent({ kind: 'combo', combo: moveCombo, text: '팡팡!!!' });
+        else if (blasted || step.chain >= 3) onEvent({ kind: 'big', combo: moveCombo, text: blasted ? '콰광!!!' : '와르르!!!' });
+        else onEvent({ kind: step.chain >= 2 ? 'nice' : 'good', combo: moveCombo });
         report();
       });
       later(t + STEP_MS, () => { setPopping(new Set()); prev = res.boards[i]; setBoard(res.boards[i]); });
     });
     const end = 140 + res.steps.length * STEP_MS * 2;
     if (res.boards.length > res.steps.length) later(end, () => { setBoard(res.board); setFx(f => [...f, { id: ++serial.current, r: 2, c: 3, text: 'SHUFFLE!', big: true }]); });
-    later(end + 40, () => { setBusy(false); });
+    later(end + 40, () => { setBusy(false); freeAt.current = elapsed + end / 1000; });
   };
   const cellAt = (x: number, y: number): Pos | null => {
     const rect = grid.current?.getBoundingClientRect();
@@ -336,7 +422,13 @@ function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   const isBad = (r: number, c: number) => !!bad && bad.some(p => p.r === r && p.c === c);
   const rows = board.length, cols = board[0].length;
   const shown = fx.filter(f => serial.current - f.id < 4);
+  const comboLeft = combo > 0 && !busy ? Math.max(0, 1 - (elapsed - freeAt.current) / MATCH.comboWindow) : combo > 0 ? 1 : 0;
+  const comboOn = combo >= 2 && comboLeft > 0;
   return <div className="mg-match-body">
+    <div className={'mg-match-combo' + (comboOn ? ' on' : '')} aria-live="polite">
+      <b>{comboOn ? combo : 0}</b><small>COMBO ×{comboMul(comboOn ? combo : 0).toFixed(2)}</small>
+      <i><span style={{ width: `${comboOn ? comboLeft * 100 : 0}%` }} /></i>
+    </div>
     <div className="mg-match-board" style={{ '--rows': rows, '--cols': cols } as CSSProperties}
       role="application" aria-label="같은 굿즈 3개 이상을 줄 세우세요. 굿즈를 옆으로 밀거나 두 칸을 차례로 누르면 자리를 바꿉니다"
       ref={grid} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
@@ -354,7 +446,7 @@ function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
 }
 
 // ===================== 잡담: 채팅 글자 퍼즐 =====================
-function TalkStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
+function TalkStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
   const order = useMemo(() => [...PHRASES].sort(() => Math.random() - 0.5), []);
   const [index, setIndex] = useState(0);
   const phrase = order[index % order.length];
@@ -362,11 +454,12 @@ function TalkStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   const [pos, setPos] = useState(0); // 맞힌 글자 수
   const [used, setUsed] = useState<number[]>([]);
   const [shake, setShake] = useState<{ id: number; at: number } | null>(null);
-  const stats = useRef({ correct: 0, wrong: 0, done: 0, timeouts: 0, started: 0, penalty: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, done: 0, timeouts: 0, started: 0, penalty: 0, combo: 0, best: 0 });
+  const [combo, setCombo] = useState(0);
   const left = Math.max(0, Math.min(PUZZLE.phraseTime - (elapsed - stats.current.started) - stats.current.penalty, DURATION - elapsed));
   const report = useCallback(() => {
     const s = stats.current;
-    onProgress(puzzleScore(s.correct, s.wrong), `완성 ${s.done}문장 · 맞힌 글자 ${s.correct} · 틀림 ${s.wrong} · 시간초과 ${s.timeouts}회`);
+    onProgress(puzzleScore(s.correct, s.wrong), `완성 ${s.done}문장 · 맞힌 글자 ${s.correct} · 틀림 ${s.wrong} · 시간초과 ${s.timeouts}회 · 최대 ${s.best}콤보`);
   }, [onProgress]);
   const next = useCallback((timeout: boolean) => {
     const s = stats.current;
@@ -375,16 +468,21 @@ function TalkStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     setIndex(i => i + 1); setPos(0); setUsed([]);
     report();
   }, [elapsed, report]);
-  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { cue('miss'); next(true); } }, [active, left, elapsed, next]);
+  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { cue('tWrong'); stats.current.combo = 0; setCombo(0); onEvent({ kind: 'miss' }); next(true); } }, [active, left, elapsed, next, onEvent]);
   const tap = (tileId: number, ch: string) => {
     if (!active || used.includes(tileId)) return;
     const s = stats.current;
     if (ch === puzzle.target[pos]) {
-      s.correct++; cue('hit', pos + 1);
+      s.correct++; s.combo++; s.best = Math.max(s.best, s.combo); setCombo(s.combo);
+      cue('tRight', s.combo);
       setUsed(u => [...u, tileId]);
-      if (pos + 1 >= puzzle.target.length) { cue('combo', 1); next(false); } else setPos(pos + 1);
+      const done = pos + 1 >= puzzle.target.length;
+      if (done) { cue('tClear'); onEvent({ kind: 'clear', combo: s.combo, text: s.combo >= 10 ? '착착착!!!' : '완성!!!' }); next(false); }
+      else { setPos(pos + 1); onEvent(s.combo >= 5 && s.combo % 5 === 0 ? { kind: 'combo', combo: s.combo, text: '술술술!!!' } : { kind: 'good', combo: s.combo }); }
     } else {
-      s.wrong++; s.penalty += PUZZLE.wrongPenalty; cue('miss');
+      if (s.combo >= 5) onEvent({ kind: 'miss' });
+      s.combo = 0; setCombo(0);
+      s.wrong++; s.penalty += PUZZLE.wrongPenalty; cue('tWrong');
       setShake({ id: tileId, at: elapsed });
     }
     report();
@@ -402,6 +500,6 @@ function TalkStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
           disabled={!active} onPointerDown={event => { event.preventDefault(); tap(tile.id, tile.ch); }} onClick={event => { if (event.detail === 0) tap(tile.id, tile.ch); }}>{tile.ch}</button>
       ))}
     </div>
-    <div className="mg-talk-metrics"><span>완성 <b>{stats.current.done}</b></span><span>맞힌 글자 <b>{stats.current.correct}</b></span><span>틀림 <b>{stats.current.wrong}</b></span></div>
+    <div className="mg-talk-metrics"><span>콤보 <b>{combo}</b></span><span>완성 <b>{stats.current.done}</b></span><span>맞힌 글자 <b>{stats.current.correct}</b></span><span>틀림 <b>{stats.current.wrong}</b></span></div>
   </div>;
 }

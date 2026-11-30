@@ -4,9 +4,8 @@ import { CARDS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
 import { CHALLENGE } from '../data/rules';
 import { COS_BY_ID } from '../data/cosmetics';
-import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
-import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, gradeOf, miniPlays, reactChat, useSkill } from '../game/realtime';
+import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, miniComboBonus, gradeOf, miniPlays, reactChat, useSkill } from '../game/realtime';
 import { BALANCE } from '../data/balance';
 import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose, Topic } from '../game/types';
 import { BONUS_LABEL } from '../data/fans';
@@ -256,9 +255,10 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const finishMini = (r: MiniResult) => {
     setMiniTopic(null);
     const k = r.grade === 'S' ? 3 : r.grade === 'A' ? 2 : r.grade === 'B' ? 1 : 0;
-    act((s) => applyMiniResult(s, k));
+    act((s) => applyMiniResult(s, k, r.maxCombo));
     if (k >= 2) { cue('perfect'); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { cue('good'); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
-    pushAlert('follow', `🎮 도전 ${r.grade}! 텐션 +${10 + k * 10}`);
+    const b = miniComboBonus(r.maxCombo);
+    pushAlert('follow', `🎮 도전 ${r.grade}! 텐션 +${10 + k * 10 + b.hype}${b.score ? ` · ${r.maxCombo}콤보 점수 +${b.score}` : ''}`);
   };
   const skillReady = L.t >= L.skillAt;
   const skillPct = skillReady ? 100 : Math.max(0, 100 - ((L.skillAt - L.t) / SKILL_CD) * 100);
@@ -303,8 +303,8 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       {mode === 'b' && (
         <div className="ls-gamefeed">
           <article>
-            <b>{ch.name} · {TOPIC_LABEL[L.topic]} 실황</b>
-            <p>{sub ? sub.text : `${TOPIC_LABEL[L.topic]} 방송을 시작했어요`}</p>
+            <b>{ch.name} · 생방송 실황</b>
+            <p>{sub ? sub.text : '방송을 시작했어요'}</p>
           </article>
         </div>
       )}
@@ -392,7 +392,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
             <button data-skin="ctrl_skip" onClick={skip} aria-label="빨리 감기">⏭</button>
           </div>
           <div className="ls-foot">
-            <button onClick={() => setMode(mode === 'a' ? 'b' : 'a')}>{mode === 'a' ? '게임 방송' : '소통 방송'}</button>
+            <button onClick={() => setMode(mode === 'a' ? 'b' : 'a')}>{mode === 'a' ? '화면 구도 B' : '화면 구도 A'}</button>
             <button data-skin={paused ? 'ctrl_play' : 'ctrl_pause'} onClick={() => setPaused(!paused)}>{paused ? '▶　재개' : 'Ⅱ　일시정지'}</button>
           </div>
         </>

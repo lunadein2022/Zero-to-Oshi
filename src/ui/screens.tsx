@@ -220,6 +220,8 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
     <div className="settings">
       <Toggle label="🗣️ 캐릭터 음성" on={s.voice !== false} onChange={(v) => set({ voice: v })} />
       <Toggle label="🔊 사운드" on={s.sound} onChange={(v) => set({ sound: v })} />
+      <Volume label="🎵 배경음악" value={s.bgmVol ?? 80} disabled={!s.sound} onChange={(v) => set({ bgmVol: v })} />
+      <Volume label="💥 효과음" value={s.sfxVol ?? 100} disabled={!s.sound} onChange={(v) => set({ sfxVol: v })} test />
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
@@ -235,6 +237,19 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
         </div>
       )}
     </div>
+  );
+}
+/** 소리 크기 막대 (0~100). 효과음은 놓을 때 한 번 들려 준다 */
+function Volume({ label, value, onChange, disabled, test }: { label: string; value: number; onChange: (v: number) => void; disabled?: boolean; test?: boolean }) {
+  return (
+    <label className={'volume' + (disabled ? ' off' : '')}>
+      <span>{label}</span>
+      <input type="range" min={0} max={100} step={5} value={value} disabled={disabled} aria-label={`${label} 크기`}
+        style={{ ['--v' as string]: `${value}%` }}
+        onChange={(e) => { onChange(Number(e.currentTarget.value)); }}
+        onPointerUp={() => { if (test) cue('rPerfect', 0); }} onKeyUp={() => { if (test) cue('rPerfect', 0); }} />
+      <b>{value}</b>
+    </label>
   );
 }
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {

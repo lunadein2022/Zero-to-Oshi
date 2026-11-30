@@ -172,14 +172,21 @@ export const MINI_QUALITY = 0.05; // 등급 1당 방송 품질 +5%
 export const MINI_P = 2; // 등급 1당 방종 P 보너스
 /** 이번 방송에서 한 미니게임 수 (예전 세이브: miniK 만 있으면 1번) */
 export const miniPlays = (L: LiveState) => L.miniPlays ?? (L.miniK !== undefined ? 1 : 0);
-/** 미니게임 결과 반영. 방송 한 번에 BALANCE.minigame.maxPerStream 번까지, 등급(k)은 합산 */
-export function applyMiniResult(s: GameState, k: number) {
+/** 미니게임 콤보가 방송에 더하는 점수 · 텐션 (상한 comboCap) */
+export function miniComboBonus(maxCombo: number) {
+  const M = BALANCE.minigame;
+  const c = Math.max(0, Math.min(M.comboCap, Math.floor(maxCombo)));
+  return { score: c * M.comboScore, hype: Math.floor(c / 10) * M.comboHype };
+}
+/** 미니게임 결과 반영. 방송 한 번에 BALANCE.minigame.maxPerStream 번까지, 등급(k)은 합산. 최대 콤보가 높을수록 방송 점수 · 텐션이 더 오른다 */
+export function applyMiniResult(s: GameState, k: number, maxCombo = 0) {
   const L = s.live;
   if (!L || miniPlays(L) >= BALANCE.minigame.maxPerStream) return;
+  const bonus = miniComboBonus(maxCombo);
   L.miniPlays = miniPlays(L) + 1;
   L.miniK = (L.miniK ?? 0) + k;
-  L.hype = clamp(L.hype + 10 + k * 10);
-  L.score += 150 + k * 250;
+  L.hype = clamp(L.hype + 10 + k * 10 + bonus.hype);
+  L.score += 150 + k * 250 + bonus.score;
   L.hits += k * 2;
   L.combo += k;
   L.maxCombo = Math.max(L.maxCombo, L.combo);

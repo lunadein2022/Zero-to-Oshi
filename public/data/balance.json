@@ -298,18 +298,20 @@
     "_설명": {
       "duration": "미니게임 길이(초)",
       "travel": "노트가 멀리서 판정선까지 오는 시간",
-      "perfect": "PERFECT 판정(±초). 폰 터치 지연을 감안해 넉넉히",
+      "perfect": "PERFECT 판정(±초)",
       "great": "GREAT 판정(±초)",
       "laneGap": "같은 레인 노트 최소 간격",
       "handGap": "같은 엄지(왼쪽 레인 1·2 / 오른쪽 레인 3·4)로 같은 레인을 다시 누르는 최소 간격(초)",
-      "handSwitchGap": "같은 엄지로 옆 레인으로 옮겨 누르는 최소 간격(초)"
+      "handSwitchGap": "같은 엄지로 옆 레인으로 옮겨 누르는 최소 간격(초)",
+      "good": "GOOD 판정(±초). 이보다 늦으면 MISS"
     },
     "duration": 25,
     "firstNote": 0.9,
     "lastNote": 24.4,
     "travel": 1.6,
-    "perfect": 0.07,
-    "great": 0.14,
+    "perfect": 0.06,
+    "great": 0.11,
+    "good": 0.17,
     "laneGap": 0.12,
     "handGap": 0.16,
     "handSwitchGap": 0.2
@@ -333,14 +335,20 @@
       "cols": "가로 칸 수",
       "kinds": "굿즈 종류 수",
       "fullPoints": "이 점수면 100점",
-      "hintAfter": "가만히 있으면 힌트를 보여 주는 초"
+      "hintAfter": "가만히 있으면 힌트를 보여 주는 초",
+      "comboWindow": "이 초 안에 다음 줄을 맞추면 콤보가 이어진다",
+      "comboStep": "콤보 1마다 점수 배율 증가",
+      "comboMax": "콤보 배율이 더 오르지 않는 콤보 수"
     },
     "duration": 30,
     "rows": 6,
     "cols": 8,
-    "kinds": 6,
-    "fullPoints": 1500,
-    "hintAfter": 4
+    "kinds": 7,
+    "fullPoints": 2500,
+    "hintAfter": 6,
+    "comboWindow": 2.2,
+    "comboStep": 0.12,
+    "comboMax": 12
   },
   "minigame": {
     "_설명": {
@@ -348,12 +356,18 @@
       "maxPerStream": "방송 한 번에 할 수 있는 미니게임 수",
       "offerSeconds": "고르기 창이 떠 있는 시간(초). 안 고르면 사라진다",
       "from": "방송 시작 후 이 초부터",
-      "until": "방송 이 초까지만 (끝나기 직전엔 안 뜬다)"
+      "until": "방송 이 초까지만 (끝나기 직전엔 안 뜬다)",
+      "comboScore": "미니게임 최대 콤보 1마다 더하는 방송 점수",
+      "comboCap": "방송 점수에 반영하는 최대 콤보 상한",
+      "comboHype": "최대 콤보 10마다 더하는 텐션"
     },
     "comboTrigger": 5,
     "maxPerStream": 2,
     "offerSeconds": 6,
     "from": 8,
-    "until": 66
+    "until": 66,
+    "comboScore": 14,
+    "comboCap": 60,
+    "comboHype": 3
   }
 }

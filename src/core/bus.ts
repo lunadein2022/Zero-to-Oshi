@@ -20,7 +20,7 @@ export interface GameEvents {
   'song:play': { songId: string; seconds: number; file?: string; onStart?: (startPerf: number) => void };
   'song:preload': { file: string };
   'song:stop': Record<string, never>;
-  'settings:audio': { sound: boolean; voice: boolean };
+  'settings:audio': { sound: boolean; voice: boolean; bgm: number; sfx: number }; // 크기는 0~1
   // 화면 쪽에서 알리는 장면 (매니저가 배경음악 등을 고른다)
   'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase };
 }
@@ -28,7 +28,9 @@ export type GameEvent = keyof GameEvents;
 /** 효과음 이름 (사운드 매니저가 소리로 바꾼다) */
 export type SoundCue =
   | 'tap' | 'chat' | 'hit' | 'miss' | 'block' | 'follow' | 'tip' | 'combo' | 'perfect' | 'good' | 'card' | 'raid'
-  | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr';
+  | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr'
+  // 미니게임: 리듬(r) · 굿즈 맞추기(m) · 글자 퍼즐(t) 각각 다른 소리, 콤보 폭발(burst)
+  | 'rPerfect' | 'rGreat' | 'rGood' | 'rMiss' | 'mPop' | 'mBlast' | 'mFail' | 'tRight' | 'tWrong' | 'tClear' | 'burst';
 export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
 type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void;
 

@@ -235,6 +235,20 @@ export function topicsAvailable(s: GameState): Topic[] {
   return streamCount(s) === 0 ? ['talk'] : ['talk', 'game', 'song'];
 }
 
+/**
+ * 방송 종류는 플레이어가 고르지 않는다. 채팅 분위기 · 사연 카드 같은 방송 내용의 결만 정하는 값으로, 여기서 정해진다.
+ * 첫 방송은 잡담 → 시청자와 한 약속이 있으면 그 종류 → 아니면 최근 3번 중 가장 덜 한 종류(같으면 최애 분야).
+ * 난수를 쓰지 않으므로 같은 세이브에서는 늘 같은 결과다.
+ */
+export function autoTopic(s: GameState): Topic {
+  const ok = topicsAvailable(s);
+  if (ok.length === 1) return ok[0];
+  if (s.promise && ok.includes(s.promise.topic)) return s.promise.topic;
+  const recent = s.logs.filter((l) => l.topic !== null).slice(-3).map((l) => l.topic);
+  const order: Topic[] = [s.favorite, ...(['talk', 'game', 'song'] as Topic[]).filter((t) => t !== s.favorite)];
+  return order.reduce((best, t) => (recent.filter((x) => x === t).length < recent.filter((x) => x === best).length ? t : best), order[0]);
+}
+
 export function baseQuality(s: GameState, topic: Topic) {
   let q = 0.55 + 0.1 * s.skills[TOPIC_SKILL[topic]].lv + gearQuality(s, topic);
   q += (s.mental - 50) / 200 + (s.stamina - 50) / 250;

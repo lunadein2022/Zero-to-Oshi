@@ -120,7 +120,7 @@ export default function App() {
 
   useEffect(() => { applySkin(); }, []);
   // 소리 · 음성 설정은 사운드 매니저에게 알린다 (첫 터치 때 오디오 잠금 해제도 매니저가 한다)
-  useEffect(() => { emit('settings:audio', { sound: meta.settings.sound, voice: meta.settings.voice !== false }); }, [meta.settings.sound, meta.settings.voice]);
+  useEffect(() => { emit('settings:audio', { sound: meta.settings.sound, voice: meta.settings.voice !== false, bgm: (meta.settings.bgmVol ?? 80) / 100, sfx: (meta.settings.sfxVol ?? 100) / 100 }); }, [meta.settings.sound, meta.settings.voice, meta.settings.bgmVol, meta.settings.sfxVol]);
   useEffect(() => { document.documentElement.style.setProperty('--av-filter', g ? avatarStyle(g) : 'none'); }, [g?.equip]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => voice(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // 배경음악은 사운드 매니저가 고른다: 여기서는 지금 장면만 알린다

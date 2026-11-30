@@ -371,6 +371,9 @@ export interface Settings {
   bigSubtitle: boolean;
   sound: boolean;
   voice?: boolean;
+  /** 배경음악 · 효과음 크기 0~100 (없으면 80 · 100) */
+  bgmVol?: number;
+  sfxVol?: number;
 }
 
 // 등급 · 보너스 종류 (팬카드·코스튬 공용)

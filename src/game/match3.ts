@@ -8,7 +8,7 @@ import { BALANCE } from '../data/balance';
 /** 판 크기 · 시간 · 점수 (public/data/balance.json 의 match) */
 export const MATCH = BALANCE.match;
 /** 굿즈 종류 (게임 내 이모지 아이콘) */
-export const GOODS = ['💖', '⭐', '🎤', '🎀', '🍰', '💎'];
+export const GOODS = ['💖', '⭐', '🎤', '🎀', '🍰', '💎', '🎧'];
 
 export type Special = 'row' | 'col' | 'bomb' | 'star';
 /** fall: 이번에 떨어진 칸 수 · nu: 새로 채워진 칸(위에서 떨어져 들어온다) */
@@ -185,6 +185,16 @@ export function play(b0: Board, a: Pos, z: Pos, rand: Rand): { board: Board; ste
   // 막히면 새로 섞는다
   if (!findMove(b)) { b = newBoard(rand, b.length, b[0].length); boards.push(b); }
   return { board: b, steps, boards };
+}
+
+/** 콤보 배율: 앞 수를 맞힌 뒤 comboWindow 초 안에 또 맞히면 콤보가 이어지고, 콤보마다 점수가 커진다 */
+export function comboMul(combo: number): number {
+  return 1 + Math.min(Math.max(0, combo - 1), MATCH.comboMax) * MATCH.comboStep;
+}
+/** 다음 콤보 수: 시간 안에 맞히면 +1, 늦거나 헛수면 처음부터 */
+export function nextCombo(combo: number, sinceLast: number, ok: boolean): number {
+  if (!ok) return 0;
+  return sinceLast <= MATCH.comboWindow ? combo + 1 : 1;
 }
 
 /** 점수 0~100: 얻은 점수 / 만점 기준 */

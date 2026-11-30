@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Zero to Oshi 제로 투 오시 – 버튜버 키우기</title>
-    <meta name="description" content="시청자 0명의 하꼬 버튜버가 현생·멘탈·방송을 모두 챙기며 최애가 되기까지. 모바일 세로형 육성 시뮬레이션." />
+    <meta name="description" content="시청자 0명의 하꼬 버튜버가 현생·멘탈·방송을 모두 챙기며 최애가 되기까지. 모바일 가로형 육성 시뮬레이션." />
     <meta name="theme-color" content="#1d1830" />
     <meta name="color-scheme" content="light" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -26,6 +26,12 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 가로 전용: 세로로 들면 게임을 가리고 돌려 달라고 안내한다 (src/styles.css 의 .rotate-gate) -->
+    <div class="rotate-gate" role="alert" aria-live="polite">
+      <div class="rg-phone" aria-hidden="true"></div>
+      <b>휴대폰을 가로로 돌려 주세요</b>
+      <span>제로 투 오시는 가로 화면 전용이에요</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

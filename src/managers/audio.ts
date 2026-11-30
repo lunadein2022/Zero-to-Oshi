@@ -1,7 +1,9 @@
 // WebAudio 효과음 + BGM 관리 (파일 없이 합성)
 import { degreeSemis, isFillBar, stepSec, type Song } from '../data/songs';
 let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
+let master: GainNode | null = null; // 효과음 (설정의 효과음 크기)
+let music: GainNode | null = null; // 리듬 곡 (설정의 배경음악 크기)
+let bgmVol = 0.8, sfxVol = 1; // 0~1, 설정에서 바꾼다
 let enabled = true;
 let bgmEl: HTMLAudioElement | null = null;
 let bgmName = '';
@@ -12,9 +14,18 @@ function ac() {
     const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!C) return null;
     ctx = new C();
+    // 크고 시원하게: 효과음을 크게 내되, 압축기로 여러 소리가 겹쳐도 찢어지지 않게 한다
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.18;
+    const out = ctx.createGain();
+    out.gain.value = 1.35;
+    comp.connect(out).connect(ctx.destination);
     master = ctx.createGain();
-    master.gain.value = 0.5;
-    master.connect(ctx.destination);
+    master.gain.value = 0.95 * sfxVol;
+    master.connect(comp);
+    music = ctx.createGain();
+    music.gain.value = bgmVol;
+    music.connect(comp);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
@@ -23,6 +34,14 @@ export function setSoundEnabled(v: boolean) {
   enabled = v;
   if (!v) bgmEl?.pause();
   else if (bgmEl && unlocked) bgmEl.play().catch(() => {});
+}
+/** 배경음악 · 효과음 크기 (0~1). 배경음악 크기는 리듬 곡에도 같이 적용된다 */
+export function setVolumes(bgm: number, fx: number) {
+  bgmVol = Math.max(0, Math.min(1, bgm));
+  sfxVol = Math.max(0, Math.min(1, fx));
+  if (master) master.gain.value = 0.95 * sfxVol;
+  if (music) music.gain.value = bgmVol;
+  if (bgmEl && !fading) bgmEl.volume = bgmTarget * bgmVol;
 }
 export function unlockAudio() {
   if (unlocked) return;
@@ -69,7 +88,67 @@ function noise(dur: number, vol = 0.15, at = 0, hp = 2000) {
 }
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+/** 쿵: 짧은 저음 펀치 (타격감) */
+const kick = (vol = 0.5, at = 0, from = 160) => tone(from, 0.2, { type: 'sine', vol, at, slide: 0.28, attack: 0.002 });
+/** 촥: 반짝이는 심벌 */
+const crash = (vol = 0.18, at = 0, len = 0.6) => noise(len, vol, at, 4500);
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+const up = (i: number) => PENTA[Math.min(PENTA.length - 1, Math.max(0, i))];
 export const sfx = {
+  // ===== 리듬: 좋은 판정일수록 더 화려하게 =====
+  /** PERFECT: 쿵 + 밝은 3화음 찰랑 + 반짝 */
+  rPerfect: (combo = 0) => {
+    const b = 79 + up(combo % 8) % 12;
+    kick(0.42);
+    [0, 4, 7, 12].forEach((d, i) => tone(NOTE(b + d), 0.16, { type: 'triangle', vol: 0.2, at: i * 0.018 }));
+    tone(NOTE(b + 24), 0.22, { type: 'sine', vol: 0.12, at: 0.03 });
+    crash(0.1, 0, 0.22);
+  },
+  /** GREAT: 쿵 + 두 음 찰랑 */
+  rGreat: (combo = 0) => {
+    const b = 76 + up(combo % 8) % 12;
+    kick(0.32);
+    tone(NOTE(b), 0.12, { type: 'triangle', vol: 0.2 }); tone(NOTE(b + 7), 0.14, { type: 'triangle', vol: 0.16, at: 0.03 });
+  },
+  /** GOOD: 톡 한 음 */
+  rGood: () => { tone(NOTE(72), 0.1, { type: 'square', vol: 0.12 }); kick(0.18, 0, 120); },
+  /** MISS: 둔탁한 퉁 */
+  rMiss: () => { tone(130, 0.22, { type: 'sawtooth', vol: 0.14, slide: 0.5 }); noise(0.1, 0.12, 0, 400); },
+  // ===== 굿즈 맞추기: 뽀글뽀글 터지는 소리, 연쇄일수록 높아진다 =====
+  /** 터짐(chain: 연쇄 단계, combo: 콤보) */
+  mPop: (chain = 1, combo = 0) => {
+    const b = 67 + up(chain - 1 + Math.min(6, combo));
+    tone(NOTE(b) / 2, 0.12, { type: 'sine', vol: 0.4, slide: 3.2, attack: 0.002 }); // 뽁
+    tone(NOTE(b), 0.18, { type: 'triangle', vol: 0.22, at: 0.04 });
+    tone(NOTE(b + 12), 0.14, { type: 'sine', vol: 0.12, at: 0.08 });
+    noise(0.05, 0.18, 0, 2500);
+    kick(0.3);
+    if (chain >= 3) { crash(0.14, 0.05, 0.4); [0, 4, 7, 12].forEach((d, i) => tone(NOTE(b + 12 + d), 0.12, { type: 'triangle', vol: 0.12, at: 0.1 + i * 0.04 })); }
+  },
+  /** 특수 굿즈 터짐: 휘잉-콰광 */
+  mBlast: () => {
+    tone(220, 0.35, { type: 'sawtooth', vol: 0.12, slide: 4 });
+    noise(0.5, 0.3, 0.12, 900); kick(0.6, 0.12, 120); crash(0.2, 0.12, 0.8);
+    [72, 76, 79, 84, 88, 91].forEach((n, i) => tone(NOTE(n), 0.14, { type: 'triangle', vol: 0.14, at: 0.16 + i * 0.035 }));
+  },
+  /** 헛수: 뿌웅 */
+  mFail: () => { tone(330, 0.12, { type: 'square', vol: 0.1, slide: 0.7 }); tone(250, 0.16, { type: 'square', vol: 0.1, at: 0.11, slide: 0.7 }); },
+  // ===== 글자 퍼즐: 마림바 톡톡, 콤보마다 음계가 올라간다 =====
+  tRight: (combo = 0) => {
+    const n = NOTE(72 + up(combo % 10));
+    tone(n, 0.18, { type: 'sine', vol: 0.32, attack: 0.002 }); tone(n * 4, 0.05, { type: 'sine', vol: 0.08 });
+    noise(0.03, 0.2, 0, 6000); kick(0.2, 0, 200);
+  },
+  tWrong: () => { tone(160, 0.2, { type: 'square', vol: 0.14 }); tone(155, 0.2, { type: 'square', vol: 0.1, at: 0.01 }); },
+  /** 문장 완성: 차라랑 글리산도 */
+  tClear: () => { [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((n, i) => tone(NOTE(n), 0.16, { type: 'triangle', vol: 0.16, at: i * 0.03 })); crash(0.16, 0.2, 0.6); kick(0.4, 0.2); },
+  /** 콤보 폭발 (가운데 큰 글씨와 함께): 화음 팡 + 쿵 + 촥 */
+  burst: (n = 2) => {
+    const b = 72 + Math.min(12, Math.floor(n / 2));
+    kick(0.7); crash(0.24, 0, 0.9);
+    [0, 4, 7, 12, 16].forEach((d) => { tone(NOTE(b + d), 0.45, { type: 'square', vol: 0.07 }); tone(NOTE(b + d), 0.5, { type: 'triangle', vol: 0.1 }); });
+    [12, 16, 19, 24].forEach((d, i) => tone(NOTE(b + d), 0.12, { type: 'sine', vol: 0.12, at: 0.12 + i * 0.05 }));
+  },
   /** 뽑기 기계 돌아가는 소리: 딸깍딸깍 상승 + 마지막 휘잉 */
   gachaSpin: (big: boolean) => {
     const n = big ? 22 : 13;
@@ -141,16 +220,20 @@ export function playBgm(name: 'room' | 'live' | 'finale' | '') {
   el.volume = 0;
   bgmEl = el;
   if (enabled && unlocked) el.play().catch(() => {});
-  fade(el, name === 'live' ? 0.32 : 0.38, 700);
+  bgmTarget = name === 'live' ? 0.32 : 0.38;
+  fade(el, bgmTarget * bgmVol, 700);
 }
+let bgmTarget = 0.38;
+let fading = 0;
 function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
   const from = el.volume;
   const t0 = performance.now();
+  fading++;
   const step = () => {
     const k = Math.min(1, (performance.now() - t0) / ms);
     el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
     if (k < 1) requestAnimationFrame(step);
-    else done?.();
+    else { fading--; done?.(); }
   };
   requestAnimationFrame(step);
 }
@@ -188,7 +271,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   if (!c || !master) { onStart?.(performance.now()); return restore; }
   const out = c.createGain();
   out.gain.value = 0.9;
-  out.connect(master);
+  out.connect(music ?? master);
   const t0 = c.currentTime + 0.05;
   // 소리가 스피커로 나오기까지의 지연(기기마다 다름)까지 더해 첫 박 시각을 알린다
   const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
@@ -267,7 +350,7 @@ export function playTrack(file: string, onStart?: (startPerf: number) => void): 
   preloadTrack(file).then((buf) => {
     if (stopped) return;
     if (!buf || !master) { onStart?.(performance.now()); return; } // 못 받으면 소리 없이 채보만
-    out = c.createGain(); out.gain.value = 0.95; out.connect(master);
+    out = c.createGain(); out.gain.value = 0.95; out.connect(music ?? master);
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
     const t0 = c.currentTime + 0.05;
     const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;

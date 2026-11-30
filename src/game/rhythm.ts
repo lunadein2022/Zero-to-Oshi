@@ -106,13 +106,14 @@ export function randomChart(pick: number): Chart {
 }
 
 /** 판정 */
-export function judgeOffset(dt: number): 'perfect' | 'great' | null {
+export type Judge = 'perfect' | 'great' | 'good';
+export function judgeOffset(dt: number): Judge | null {
   const a = Math.abs(dt);
-  return a <= RHYTHM.perfect ? 'perfect' : a <= RHYTHM.great ? 'great' : null;
+  return a <= RHYTHM.perfect ? 'perfect' : a <= RHYTHM.great ? 'great' : a <= RHYTHM.good ? 'good' : null;
 }
-/** 점수 0~100: 정확도 90% + 최대 콤보 15% (상한 100) */
-export function rhythmScore(perfect: number, great: number, total: number, maxCombo: number) {
+/** 점수 0~100: 정확도 90% + 최대 콤보 15% (상한 100). GREAT 0.65 · GOOD 0.3 */
+export function rhythmScore(perfect: number, great: number, good: number, total: number, maxCombo: number) {
   if (!total) return 0;
-  const acc = (perfect + great * 0.6) / total;
+  const acc = (perfect + great * 0.65 + good * 0.3) / total;
   return Math.max(0, Math.min(100, 100 * (acc * 0.9 + 0.15 * (maxCombo / total))));
 }

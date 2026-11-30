@@ -87,7 +87,8 @@ describe('소리는 사운드 매니저만', () => {
   });
   it('효과음 이벤트는 매니저가 받아 낸다', async () => {
     const { CUES } = await import('../managers/soundManager');
-    const names = ['tap', 'chat', 'hit', 'miss', 'block', 'follow', 'tip', 'combo', 'perfect', 'good', 'card', 'raid', 'levelup', 'grade', 'coin', 'mission', 'live', 'blip', 'gachaSpin', 'boing', 'shower', 'ssr'];
+    const names = ['tap', 'chat', 'hit', 'miss', 'block', 'follow', 'tip', 'combo', 'perfect', 'good', 'card', 'raid', 'levelup', 'grade', 'coin', 'mission', 'live', 'blip', 'gachaSpin', 'boing', 'shower', 'ssr',
+      'rPerfect', 'rGreat', 'rGood', 'rMiss', 'mPop', 'mBlast', 'mFail', 'tRight', 'tWrong', 'tClear', 'burst'];
     expect(Object.keys(CUES).sort()).toEqual(names.sort());
   });
 });

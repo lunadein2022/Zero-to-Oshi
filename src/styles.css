@@ -1236,3 +1236,24 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .pull-btns .btn.primary { color: #4a2a00; background: linear-gradient(#ffe8a6, #ffc54a); box-shadow: 0 4px 14px rgba(255, 197, 74, .45); }
 .pull-btns .btn.primary::after { display: none; }
 .pull-btns .btn.primary:disabled { opacity: .45; box-shadow: none; }
+
+/* ===== 가로 전용: 세로로 들면 안내 화면으로 덮는다 (index.html 의 .rotate-gate) ===== */
+.rotate-gate { display: none; }
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-gate { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px;
+    text-align: center; color: #5b4a7a; font-family: var(--font, 'Jua', sans-serif); background: linear-gradient(160deg, #fdf1f6, #eef3ff 55%, #f1fbf6); }
+  .rotate-gate b { font-size: 22px; font-weight: 400; }
+  .rotate-gate span { font-size: 14px; color: #8f82a8; font-family: var(--body, sans-serif); }
+  .rg-phone { width: 54px; height: 92px; margin-bottom: 14px; border-radius: 12px; border: 4px solid #b9a6e6; background: #fff; box-shadow: 0 8px 24px rgba(160, 140, 210, .3);
+    animation: rg-turn 2.2s ease-in-out infinite; }
+  #root { visibility: hidden; }
+}
+@keyframes rg-turn { 0%, 25% { rotate: 0deg; } 55%, 100% { rotate: -90deg; } }
+
+/* 설정: 소리 크기 막대 */
+.volume { display: grid; grid-template-columns: auto 1fr 2.4em; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 2.5px solid #eee6ff; font: 16px var(--font); }
+.volume b { font-weight: 400; text-align: right; color: #8f82a8; }
+.volume input { -webkit-appearance: none; appearance: none; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #ffb3cf, #b9c8ff) 0 0 / var(--v) 100% no-repeat, #ece7f6; }
+.volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #ffb3cf; box-shadow: 0 2px 6px rgba(120, 90, 160, .3); }
+.volume input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #ffb3cf; }
+.volume.off { opacity: .5; }
