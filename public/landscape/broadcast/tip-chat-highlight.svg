@@ -1,0 +1,3 @@
+<svg preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" width="512" height="60" viewBox="0 0 512 60">
+<defs><linearGradient id="fill" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#5d334d"/><stop offset="1" stop-color="#21192d"/></linearGradient></defs><path d="M9 2h501v56H2V10Z" fill="url(#fill)"/><path d="M3 11 9 3h18L9 22v28l-6 6Z" fill="#ffc17d"/><path d="M32 3h179" stroke="#ffd0aa" opacity=".55"/>
+</svg>

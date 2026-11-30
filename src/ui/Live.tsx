@@ -17,6 +17,7 @@ import { MiniGame, type MiniResult } from './Mini';
 import { sfx, say } from './sound';
 import './live-landscape.css';
 import { OnAirTransition } from './Transition';
+import { bcast, broadcastVars } from './broadcast';
 
 interface Fly { id: number; text: string; lane: number; color: string; dur: number; big?: boolean }
 interface Reaction { expr: Expr | null; pose: Pose | null; motion: string; until: number }
@@ -153,7 +154,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       else if (c.kind === 'tip') {
         const amt = c.tip ?? 0;
         const tier = amt >= 50000 ? 3 : amt >= 20000 ? 2 : amt >= 10000 ? 1 : 0;
-        sfx.tip(); pushAlert('tip', `💰 ${c.who} ₩${amt.toLocaleString()}`);
+        sfx.tip(); // ₩1만 미만은 채팅 줄 강조, 그 이상은 컷인 (따로 알림은 띄우지 않는다)
         doRx(tier >= 2 ? 'happy' : 'shy', tier >= 2 ? 'cheer' : null, tier >= 2 ? 'm-spin' : 'm-jump', 1300 + tier * 500);
         heartBurst(8 + tier * 8, '💰'); say(ch.id, 'thanks', 2500);
         if (tier >= 1) { setCutin({ who: c.who, amt, tier }); setFlash('perfect'); window.setTimeout(() => setCutin(null), 1800 + tier * 600); }
@@ -262,6 +263,11 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const firstStream = g.logs.every((l) => l.topic === null); // 첫 방송은 작은 방
   const bgArt = eqBg ? asset(eqBg) : mode === 'b' ? asset('life_day') : firstStream ? asset('bg_room0') : land('stage.webp');
   const tier = cutin?.tier ?? 0;
+  // 점수 증가량: 직전 점수와의 차이 (점수 계산은 엔진 그대로)
+  const lastScore = useRef(L.score);
+  const [gain, setGain] = useState(0);
+  useEffect(() => { const d = L.score - lastScore.current; lastScore.current = L.score; if (d > 0) setGain(d); }, [L.score]);
+  const badge = (c: ChatLine) => chatBadge(g, c);
   const lines = L.chats.slice(0, L.shownChats);
   const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자';
   const avatar = (cls: string) => idol
@@ -270,7 +276,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
 
   // 세로 앱 틀(.app) 밖, 화면 전체에 그린다
   return createPortal(
-    <div className={'screen live-screen ls ls-' + mode + ' topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '') + (tier === 3 ? ' gold' : tier === 2 ? ' special' : '')}>
+    <div className={'screen live-screen ls ls-' + mode + ' topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '') + (tier === 3 ? ' gold' : tier === 2 ? ' special' : '')} style={broadcastVars}>
       {/* 1. 배경 · 2. 캐릭터(또는 게임 화면) */}
       <div className="ls-bg" style={{ backgroundImage: `url(${bgArt})` }} />
       {mode === 'a' && avatar('ls-avatar')}
@@ -285,7 +291,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       {mode === 'b' && avatar('ls-avatar mini')}
       {/* 3. 빛 */}
       {!reduce && L.hype >= 70 && <Sparkles n={12} />}
-      {tier === 3 && <div className="ls-spark" aria-hidden>{Array.from({ length: reduce ? 0 : 28 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 99}%`, ['--y' as string]: `${(i * 23) % 95}%`, ['--s' as string]: `${8 + (i % 6) * 3}px`, ['--d' as string]: `-${(i % 10) / 10}s` }} />)}</div>}
+      {tier === 3 && <div className="ls-spark jackpot" aria-hidden>{Array.from({ length: reduce ? 0 : 32 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 92}%`, ['--y' as string]: `${(i * 23) % 95}%`, ['--s' as string]: `${8 + (i % 6) * 3}px`, ['--d' as string]: `-${(i % 10) / 10}s` }} />)}</div>}
       <div className="nico" aria-hidden>
         {flies.filter((f) => f.big).map((f) => (
           <span key={f.id} className="fly big" style={{ top: `${f.lane * 9 + 14}%`, animationDuration: `${f.dur}s`, color: f.color }}>{f.text}</span>
@@ -308,16 +314,21 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       <div className="ls-score">
         <small>방송 점수</small>
         <b><CountUp value={L.score} dur={300} /></b>
-        <em>{liveGrade}{L.combo >= 2 ? `　${L.combo} COMBO` : ''}</em>
+        <span className="grade">{liveGrade}</span>
+        {L.combo >= 2 && <em key={L.combo}>{L.combo} COMBO{gain ? `　+${gain}` : ''}</em>}
         <small className="ls-visits">🚶 {short(visits)} · 💜 {short(g.followers)}</small>
       </div>
-      <ChatLog lines={lines} t={L.t} />
+      <ChatLog lines={lines} t={L.t} badge={badge} />
 
       {/* 알림 · 판정 · 자막 · 후원 컷인 (채팅 창은 가리지 않는다) */}
       <div className="ls-pop-area">
-        {buffs.length > 0 && <div className="ls-pop"><small>방송 시작 효과</small>{buffs.map((x) => <span key={x}>{x}</span>)}</div>}
+        {buffs.length > 0 && !intro && (
+          <div className="ls-buffs" aria-label="방송 시작 효과">
+            {buffs.map((x) => <div key={x.who + x.label}><img src={bcast(`buff-${x.who}`)} alt="" /><small>{x.who === 'squad' ? '응원단' : '착용 꾸미기'}</small><b>{x.label} +{x.pct}%</b></div>)}
+          </div>
+        )}
         {cutin && (
-          <div className={'ls-pop tip t' + cutin.tier} key={cutin.who + cutin.amt}>
+          <div className={'ls-pop tip t' + cutin.tier} data-effect={TIP_FRAME[cutin.tier]} key={cutin.who + cutin.amt}>
             <small>{cutin.tier >= 2 ? 'SPECIAL' : 'SUPER CHAT'}</small>
             <strong>₩{cutin.amt.toLocaleString()}</strong>
             <span>{cutin.who} 님{cutin.tier >= 2 ? '의 스페셜 응원 ✦' : '이 후원했어요'}</span>
@@ -406,20 +417,31 @@ const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 // design/landscape/assets/buttons 의 반응 버튼 (연결 순서 laugh, thank, wow, answer, block)
 const REACT_FILE: Record<Mood, string> = { lol: 'laugh', love: 'thank', wow: 'wow', ask: 'answer', troll: 'block' };
 
-/** 방송 시작 효과: 응원단과 착용 꾸미기를 종류별로 따로 */
-function liveBuffs(g: GameState): string[] {
-  const out: string[] = [];
+/** 방송 시작 효과: 응원단과 착용 꾸미기를 종류별로 따로 (실제 편성 · 착용 값) */
+function liveBuffs(g: GameState): { who: 'squad' | 'equipped'; label: string; pct: number }[] {
+  const out: { who: 'squad' | 'equipped'; label: string; pct: number }[] = [];
   for (const k of Object.keys(BONUS_LABEL) as BonusKind[]) {
     const sq = Math.round(squadBonus(g, k) * bonusMul(k) * 100);
     const cs = Math.round(cosBonus(g, k) * bonusMul(k) * 100);
-    if (sq > 0) out.push(`응원단　${BONUS_LABEL[k]} +${sq}%`);
-    if (cs > 0) out.push(`착용 꾸미기　${BONUS_LABEL[k]} +${cs}%`);
+    if (sq > 0) out.push({ who: 'squad', label: BONUS_LABEL[k], pct: sq });
+    if (cs > 0) out.push({ who: 'equipped', label: BONUS_LABEL[k], pct: cs });
   }
   return out;
 }
+// 후원 단계별 컷인 틀 (₩1만 / ₩2만 / ₩5만 이상)
+const TIP_FRAME = ['', 'tip-cut-in', 'tip-special-frame', 'tip-jackpot-frame'];
+/** 채팅 배지: 응원단에 편성한 팬카드의 시청자 = 팬클럽, 3번 이상 온 시청자 = 애청자 (모더레이터 채팅은 아직 없음) */
+type Badge = 'fanclub' | 'regular' | null;
+function chatBadge(g: GameState, c: ChatLine): Badge {
+  if (c.sys || !c.fanId) return null;
+  if ((g.squad ?? []).includes(c.fanId)) return 'fanclub';
+  if ((g.fans[c.fanId]?.visits.length ?? 0) >= 3) return 'regular';
+  return null;
+}
+const BADGE_NAME = { fanclub: '팬클럽', regular: '애청자' } as const;
 
 /** 채팅 기록: 지난 줄은 그대로 두고, 맨 아래를 보고 있을 때만 새 줄을 따라간다 */
-function ChatLog({ lines, t }: { lines: ChatLine[]; t: number }) {
+function ChatLog({ lines, t, badge }: { lines: ChatLine[]; t: number; badge: (c: ChatLine) => Badge }) {
   const box = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useLayoutEffect(() => { const b = box.current; if (b && follow.current) b.scrollTop = b.scrollHeight; }, [lines.length]);
@@ -427,12 +449,12 @@ function ChatLog({ lines, t }: { lines: ChatLine[]; t: number }) {
     <div className="ls-log" role="log" aria-label="시청자 채팅" ref={box}
       onScroll={(e) => { const b = e.currentTarget; follow.current = b.scrollTop + b.clientHeight >= b.scrollHeight - 8; }}>
       {lines.length === 0 && <div className="ls-line sys">… 조용하다. 첫 채팅을 기다리는 중</div>}
-      {lines.map((c, i) => <ChatRow key={i} c={c} t={t} />)}
+      {lines.map((c, i) => <ChatRow key={i} c={c} t={t} badge={badge(c)} />)}
     </div>
   );
 }
 
-function ChatRow({ c, t }: { c: ChatLine; t: number }) {
+function ChatRow({ c, t, badge }: { c: ChatLine; t: number; badge: Badge }) {
   if (c.sys) return <div className={'ls-line sys' + (c.kind ? ' k-' + c.kind : '')}>{c.text}</div>;
   const pending = c.mood && !c.reacted && t - c.t < REACT_WINDOW;
   const left = pending ? Math.max(0, 1 - (t - c.t) / REACT_WINDOW) : 0;
@@ -443,7 +465,8 @@ function ChatRow({ c, t }: { c: ChatLine; t: number }) {
           <em>{c.reacted === 1 ? '✔' : c.reacted === -1 ? '✕' : MOOD_INFO[c.mood].icon}</em>
         </span>
       )}
-      <b style={{ color: c.color }}>{c.who}</b>
+      {badge && <img className="ls-badge" src={bcast(`chat-${badge}`)} alt={BADGE_NAME[badge]} />}
+      <b className={badge ? 'has-badge' : ''} style={{ color: c.color }}>{c.who}</b>
       <span>{c.text}</span>
     </div>
   );

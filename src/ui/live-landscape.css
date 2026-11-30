@@ -171,3 +171,39 @@
 .tr-arena::before { left: 22%; transform: rotate(14deg); } .tr-arena::after { right: 18%; transform: rotate(-14deg); }
 @keyframes tr-wave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
 @media (orientation: portrait) { .onair-tr .tr-actor { left: -8%; width: 116%; height: 72%; bottom: 10%; } .onair-tr .tr-charm { top: 70%; } }
+
+/* ===== 방송·결산 개별 이미지 (design/landscape/broadcast-assets.json) ===== */
+/* 점수 · 콤보 */
+.ls-score { padding: .28em .8em .36em .9em; min-width: 7.3em; background: var(--img-score) center / 100% 100% no-repeat; }
+.ls-score .grade { position: absolute; right: .8em; top: .35em; font-weight: 900; font-style: italic; color: #fff2ab; }
+.ls-score em { display: block; width: max-content; margin-top: .2em; padding: .24em .65em .24em 1.55em; font-style: normal; font-weight: 800; font-size: .78em; color: #fff2ab;
+  background: var(--img-combo-spark) .62em center / .82em no-repeat, var(--img-combo) center / 100% 100% no-repeat; }
+/* 채팅 배지 · 후원 줄 */
+.ls-badge { flex: none; width: 1.18em; height: 1.18em; }
+.ls-line > b.has-badge::before { content: none; }
+.ls-line.tip, .ls-line.tip.small { background: var(--img-tip-row) center / 100% 100% no-repeat; box-shadow: none; padding-left: .6em; }
+/* 시작 효과 카드 */
+.ls-buffs { display: flex; flex-wrap: wrap; gap: .22em; }
+.ls-buffs > div { display: grid; grid-template-columns: 1.55em auto; align-items: center; gap: 0 .25em; padding: .32em .85em; background: var(--img-buff) center / 100% 100% no-repeat; }
+.ls-buffs img { width: 1.42em; height: 1.42em; grid-row: span 2; }
+.ls-buffs small, .ls-buffs b { white-space: nowrap; font-size: .73em; }
+.ls-buffs small { color: #e1c2ff; }
+/* 후원 컷인 틀 */
+.ls-pop[data-effect]:not([data-effect='']) { padding: .6em 1.15em; border: 0; border-radius: 0; box-shadow: none; transform: none; background: center / 100% 100% no-repeat; }
+.ls-pop[data-effect='tip-cut-in'] { background-image: var(--img-tip1); }
+.ls-pop[data-effect='tip-special-frame'] { background-image: var(--img-tip2); }
+.ls-pop[data-effect='tip-jackpot-frame'] { background-image: var(--img-tip3); }
+.ls-spark.jackpot { background: var(--img-rays) left bottom / 76% 100% no-repeat; }
+.ls-spark.jackpot i { clip-path: none; background: var(--img-particle) center / contain no-repeat; }
+@media (prefers-reduced-motion: reduce) { .ls-spark.jackpot i { display: none; } }
+
+/* 결산: 등급 틀 · 메달 · 경험치 */
+.lr .rank { background: var(--img-grade) center / contain no-repeat; border: 0; transform: none; }
+.lr-ranks small.medal { display: grid; place-items: center; width: 2em; height: 2em; padding-bottom: .35em; background: center / contain no-repeat; color: #fff; font-weight: 800; text-shadow: 0 1px 2px #171225; }
+.lr-ranks small.m1 { background-image: var(--img-medal1); } .lr-ranks small.m2 { background-image: var(--img-medal2); } .lr-ranks small.m3 { background-image: var(--img-medal3); }
+.lr-grow .xp-kind, .lr-grow .level-cue { width: 1.35em; height: 1.35em; align-self: center; }
+.lr-track { height: 6px; background: var(--img-xp-track) center / 100% 100% no-repeat; }
+.lr-track i { border-radius: 5px; background: center / 100% 100% no-repeat; }
+.lr-grow[data-xp='stream'] .lr-track i { background-image: var(--img-xp-stream); }
+.lr-grow[data-xp='regular'] .lr-track i { background-image: var(--img-xp-regular); }
+.lr-grow[data-xp='fanclub'] .lr-track i { background-image: var(--img-xp-fanclub); }

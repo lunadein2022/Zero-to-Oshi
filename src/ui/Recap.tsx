@@ -8,6 +8,7 @@ import type { GameState, GrowthSnap, LogEntry } from '../game/types';
 import { Avatar, Confetti } from './common';
 import { sfx } from './sound';
 import './live-landscape.css';
+import { bcast, broadcastVars } from './broadcast';
 
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 const DASH = '—';
@@ -23,7 +24,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
   const club = g.fandomName ? g.fandomName : `${ch.name} 응원단`;
   const tabs = ['방송 성적', '후원 랭킹', '팬 성장'];
   return createPortal(
-    <div className={'lr' + (room ? ' lr-b' : '')} style={{ ['--bg' as string]: `url(${land(room ? 'stage.webp' : 'concert.webp')})` }} role="dialog" aria-label="오늘의 방송 결산">
+    <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url(${land(room ? 'stage.webp' : 'concert.webp')})` }} role="dialog" aria-label="오늘의 방송 결산">
       {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
       {idol
         ? <div className="portrait"><img src={land('luna-idol.webp')} alt="" /></div>
@@ -74,7 +75,7 @@ function Results({ log, grade }: { log: LogEntry; grade: string }) {
         {log.won > 0 && <span>수익　₩{log.won.toLocaleString()}</span>}
         {log.streak ? <span>방송 출석 연속 {log.streak}일</span> : null}
       </p>
-      {log.self ? <Grow name="내 방송" x={log.self} /> : <Grow name="내 방송" gainOnly={log.xp} />}
+      {log.self ? <Grow kind="stream" name="내 방송" x={log.self} /> : <Grow kind="stream" name="내 방송" gainOnly={log.xp} />}
       <p className="tail">“{log.scene}”</p>
     </>
   );
@@ -86,7 +87,7 @@ function Ranking({ log }: { log: LogEntry }) {
   return (
     <ol className="lr-ranks">
       {log.tipRank.map((r) => (
-        <li key={r.id}><small>{String(r.rank).padStart(2, '0')}</small><b>{r.name}</b><em>₩{r.won.toLocaleString()}</em></li>
+        <li key={r.id}><small className={r.rank <= 3 ? `medal m${r.rank}` : ''}>{String(r.rank).padStart(2, '0')}</small><b>{r.name}</b><em>₩{r.won.toLocaleString()}</em></li>
       ))}
     </ol>
   );
@@ -96,22 +97,24 @@ function Fans({ log, club }: { log: LogEntry; club: string }) {
   if (!log.club || !log.fanGrowth) return <p className="empty">이 기록은 팬 성장을 모으기 전에 한 방송이에요.</p>;
   return (
     <>
-      <Grow name={club} x={log.club} />
-      {log.fanGrowth.map((f) => <Grow key={f.id} name={`애청자 · ${f.name}`} x={f} />)}
+      <Grow kind="fanclub" name={club} x={log.club} />
+      {log.fanGrowth.map((f) => <Grow key={f.id} kind="regular" name={`애청자 · ${f.name}`} x={f} />)}
       {!log.fanGrowth.length && <p className="empty">이번 방송에 참석한 애청자가 없어요.</p>}
       {(log.fanGrowthMore ?? 0) > 0 && <p className="empty">외 {log.fanGrowthMore}명도 애청자 EXP를 받았어요.</p>}
     </>
   );
 }
 
-function Grow({ name, x, gainOnly }: { name: string; x?: GrowthSnap; gainOnly?: number }) {
+function Grow({ kind, name, x, gainOnly }: { kind: 'stream' | 'regular' | 'fanclub'; name: string; x?: GrowthSnap; gainOnly?: number }) {
+  const icon = <img className="xp-kind" src={bcast(`xp-${kind}`)} alt="" />;
   if (!x) return (
-    <div className="lr-grow"><div><b>{name}</b><span>레벨 기록 없음</span><em>{gainOnly === undefined ? DASH : `+${gainOnly} EXP`}</em></div></div>
+    <div className="lr-grow" data-xp={kind}><div>{icon}<b>{name}</b><span>레벨 기록 없음</span><em>{gainOnly === undefined ? DASH : `+${gainOnly} EXP`}</em></div></div>
   );
+  const up = x.lv > x.before;
   return (
-    <div className="lr-grow">
-      <div><b>{name}</b>　<span>Lv.{x.before.toLocaleString()}{x.lv > x.before ? ` → ${x.lv.toLocaleString()}` : ''}</span><em>+{x.gain.toLocaleString()} EXP</em></div>
-      <div className="lr-track"><i style={{ width: `${Math.min(100, (100 * x.xp) / x.need)}%` }} /></div>
+    <div className="lr-grow" data-xp={kind}>
+      <div>{icon}<b>{name}</b>　<span>Lv.{x.before.toLocaleString()}{up ? ` → ${x.lv.toLocaleString()}` : ''}</span>{up && <img className="level-cue" src={bcast('recap-level-up')} alt="레벨 상승" />}<em>+{x.gain.toLocaleString()} EXP</em></div>
+      <div className="lr-track" role="progressbar" aria-label={`${name} 경험치`} aria-valuemin={0} aria-valuenow={x.xp} aria-valuemax={x.need}><i style={{ width: `${Math.min(100, (100 * x.xp) / x.need)}%` }} /></div>
       <small>{x.xp.toLocaleString()} / {x.need.toLocaleString()} EXP</small>
     </div>
   );
