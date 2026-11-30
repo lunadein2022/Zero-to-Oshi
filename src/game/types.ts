@@ -1,7 +1,7 @@
 // ===== 기본 열거 =====
 export type Topic = 'talk' | 'game' | 'song';
 export type Skill = 'talk' | 'game' | 'song';
-export type Outfit = 'luna' | 'momo' | 'mint' | 'duke' | 'butler' | 'undine';
+export type Outfit = 'luna' | 'momo' | 'mint' | 'duke' | 'butler' | 'undine' | 'sera' | 'ian';
 export type Mood = 'lol' | 'love' | 'wow' | 'ask' | 'troll';
 export type Expr = 'neutral' | 'happy' | 'panic' | 'sad' | 'heart' | 'wink' | 'pout' | 'shy' | 'laugh';
 export type Pose = 'sing' | 'aegyo' | 'cheer';

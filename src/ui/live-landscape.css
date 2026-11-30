@@ -277,3 +277,10 @@
 .lr .lr-boosts small { width: 100%; font-size: .72em; letter-spacing: .08em; opacity: .75; }
 .lr .lr-boosts span { padding: 2px 8px; border-radius: 99px; font-size: .78em; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); white-space: nowrap; }
 .lr .lr-boosts .bst-gear { color: #bfe0ff; } .lr .lr-boosts .bst-squad { color: #ffc9de; } .lr .lr-boosts .bst-cos { color: #ffe6a8; } .lr .lr-boosts .bst-set { color: #c9f1e1; } .lr .lr-boosts .bst-crew { color: #e3d7ff; }
+
+@media (orientation: landscape) {
+  .ls .ls-avatar.wear-safe:not(.mini) { bottom: 0; height: 94%; }
+  .ls .ls-avatar.wear-safe.mini { bottom: 0; }
+  .lr .portrait.wear-safe { left: var(--sai-l, 0px); bottom: 0; height: 96%; }
+}
+@media (orientation: portrait) { .ls .ls-avatar.wear-safe:not(.mini) { left: 0; width: 100%; } }

@@ -1,6 +1,6 @@
 import { BALANCE } from './balance';
 // NPC 합방: 라이벌 스트리머와 합방 규칙. 수치는 밸런스 전 초안이다.
-// 라이벌은 플레이 캐릭터 6명 중 내가 고르지 않은 캐릭터다 (그림 · 음성을 그대로 쓴다).
+// 라이벌은 플레이 캐릭터 중 내가 고르지 않은 캐릭터다 (그림 · 음성을 그대로 쓴다).
 import type { Outfit, Reward, Topic } from '../game/types';
 
 export interface RivalDef {
@@ -19,6 +19,8 @@ export const RIVALS: RivalDef[] = [
   { id: 'butler', char: 'butler', rating: 70, best: 'talk', hello: '정중하게, 그러나 전력으로 상대해 드리겠습니다.', win: '실례했습니다. 오늘은 제가 한 수 위였군요.', lose: '훌륭하십니다. 차라도 한 잔 대접하지요.' },
   { id: 'momo', char: 'momo', rating: 76, best: 'song', hello: '모모의 무대, 따라올 수 있어?', win: '센터는 역시 모모 자리!', lose: '와… 오늘 무대는 네가 주인공이었어.' },
   { id: 'duke', char: 'duke', rating: 84, best: 'song', hello: '…북부의 이름으로, 봐주지 않겠다.', win: '아직 북부의 눈보라를 넘기엔 이르다.', lose: '…인정하지. 그대가 이겼다.' },
+  { id: 'sera', char: 'sera', rating: 72, best: 'talk', hello: '내 눈 보고도 대사 안 틀릴 자신 있어?', win: '어머, 방금 그 표정 클립으로 남겨야겠다.', lose: '오늘은 내가 네 꿈에 초대받은 것 같네.' },
+  { id: 'ian', char: 'ian', rating: 66, best: 'game', hello: '합방용 공략표 만들었어요. 딱 열두 장이에요.', win: '어, 계산대로 됐다! 방금 보셨어요?', lose: '잠깐만요. 그 루트 제 노트에 적어도 돼요?' },
 ];
 export const RIVAL_BY_ID: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
 

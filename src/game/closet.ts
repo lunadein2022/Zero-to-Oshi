@@ -3,13 +3,13 @@ import { COS, COS_BY_ID, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosm
 import { crisisBlocks } from './crisis';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
-export const equipKey = (d: CosDef) => (d.slot === 'look' ? `look_${d.char}` : d.slot);
+export const equipKey = (d: CosDef) => (d.char ? `${d.slot}_${d.char}` : d.slot);
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const id of Object.values(s.equip ?? {})) {
     const d = id && COS_BY_ID[id];
     if (!d || d.kind !== kind) continue;
-    if (d.slot === 'look' && d.char !== s.outfit) continue; // 다른 캐릭터 룩은 보너스 없음
+    if (d.char && d.char !== s.outfit) continue; // 다른 캐릭터 룩은 보너스 없음
     b += d.val / 100; // val 은 퍼센트(15 = +15%)
   }
   return b;
@@ -28,17 +28,26 @@ export function cosPull(s: GameState, n: 1 | 10) {
     const d = pool[Math.floor(rand(s) * pool.length)];
     const isNew = !s.wardrobe[d.id];
     s.wardrobe[d.id] = (s.wardrobe[d.id] ?? 0) + 1;
-    if (isNew && !s.equip[equipKey(d)]) s.equip[equipKey(d)] = d.id;
+    if (isNew && !s.equip[equipKey(d)] && !conflicts(d).some(key => s.equip?.[key])) s.equip[equipKey(d)] = d.id;
     out.push({ id: d.id, isNew });
   }
   return out;
+}
+function conflicts(d: CosDef): string[] {
+  if (d.slot === 'look') return [`body_${d.char}`, `hair_${d.char}`];
+  if (d.slot === 'body' || d.slot === 'hair') return [`look_${d.char}`];
+  return [];
 }
 export function equipCos(s: GameState, id: string) {
   const d = COS_BY_ID[id];
   if (!d || !s.wardrobe?.[id]) return;
   s.equip ??= {};
   const key = equipKey(d);
-  s.equip[key] = s.equip[key] === id ? undefined : id;
+  if (s.equip[key] === id) delete s.equip[key];
+  else {
+    for (const other of conflicts(d)) delete s.equip[other];
+    s.equip[key] = id;
+  }
 }
 /** 서랍 아이템 목록 */
 export interface DrawerItem { id: string; icon: string; name: string; n: number; desc: string }
@@ -85,7 +94,14 @@ export function perception(s: GameState): { tag: string; text: string }[] {
 /** 캐릭터별 장착 룩 {luna:'a'} */
 export function lookMap(s: GameState): Record<string, string> {
   const o: Record<string, string> = {};
-  for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.slot === 'look' && d.char && d.look) o[d.char] = d.look; }
+  for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.char) {
+    if (d.look) o[d.char] = d.look;
+    if (d.part) o[equipKey(d)] = d.part;
+  } }
   return o;
 }
 export function avatarStyle(_s: GameState): string { return 'none'; }
+
+export function hasWornArt(s: GameState, char: string) {
+  return ['look', 'body', 'hair', 'pin'].some(slot => !!s.equip?.[`${slot}_${char}`]);
+}

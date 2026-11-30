@@ -5,13 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
-    version: '3.31', date: '2026-12-01',
+    version: '3.32', date: '2026-12-01',
     notes: [
       '리듬 싱크 자동 맞추기: 설정 → 🎧 리듬 싱크 → 자동으로 맞추기 (소리 듣고 14번 톡톡)',
       '기기마다 다른 소리 지연을 맞춰서 노트 · 판정 · 드럼이 들리는 박자에 딱 붙어요',
       '드럼 소리를 착! 탁! 또렷하고 짧게 바꿨어요',
     ],
   },
+  { version: '3.31', date: '2026-12-01', notes: ['서큐버스 세라와 공략 천재 이안이 플레이 캐릭터와 합방 상대에 합류했어요.', '8명마다 의상·헤어·액세서리 각 5종을 추가했어요. 한복도 파츠별로 조합할 수 있어요.'] },
+
   {
     version: '3.30', date: '2026-11-30',
     notes: [

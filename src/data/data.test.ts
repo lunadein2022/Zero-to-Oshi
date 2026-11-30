@@ -42,6 +42,17 @@ describe('서로 가리키는 id', () => {
       expect(assets.has(`avatar_${c.char}_${c.look}_neutral.webp`), c.id).toBe(true);
     }
   });
+  it('캐릭터별로 다섯 가지 의상·헤어·장신구와 기본 조합 파츠가 있다', () => {
+    const parts = files(import.meta.glob('/public/assets/wear/*.webp'));
+    for (const { id } of CHARACTERS) {
+      for (const slot of ['body', 'hair', 'pin']) {
+        const items = COS.filter(c => c.char === id && c.slot === slot);
+        expect(items).toHaveLength(5);
+        for (const c of items) expect(parts.has(c.part!.split('/')[1] + '.webp')).toBe(true);
+        if (slot !== 'pin') expect(parts.has(`${id}_${slot}_0.webp`)).toBe(true);
+      }
+    }
+  });
   it('배경 꾸미기·장비·동료 그림이 있다', () => {
     for (const c of COS.filter((x) => x.art)) expect(assets.has(`${c.art}.webp`), c.id).toBe(true);
     for (const g of GEAR) expect(assets.has(`${g.icon}.webp`), g.id).toBe(true);

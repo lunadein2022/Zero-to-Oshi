@@ -203,3 +203,5 @@
 @media (min-aspect-ratio: 5/4) {
   .sheet .book-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 }
+
+.hub .hub-avatar.wear-safe, .ls-side-avatar .avatar.wear-safe { height: 98%; max-width: 100%; margin-bottom: 0; }
