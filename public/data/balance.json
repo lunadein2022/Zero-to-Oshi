@@ -148,7 +148,7 @@
   },
   "collab": {
     "_설명": {
-      "rounds": "라운드 순서 (song 리듬 · game 슈팅 · talk 글자 퍼즐)",
+      "rounds": "라운드 순서 (song 리듬 · game 굿즈 맞추기 · talk 글자 퍼즐)",
       "bestBonus": "라이벌 주종목 점수 +",
       "swing": "라이벌 점수 흔들림",
       "stamina": "체력 소모",
@@ -326,69 +326,25 @@
     "wrongPenalty": 0.8,
     "fullChars": 48
   },
-  "shooter": {
+  "match": {
     "_설명": {
-      "hp": "체력",
-      "shotGap": "자동 발사 간격(초)",
-      "shotGapPerLv": "분야 레벨당 간격 감소",
-      "bulletSpeed": "내 탄 속도",
-      "heat": "끝으로 갈수록 빨라지는 정도(0.9 = 마지막엔 1.9배)",
-      "spawnGap": "적 등장 간격 = max(min, base ÷ 열기)",
-      "waves": "웨이브 시각(초)",
-      "waveSize": "웨이브 적 수",
-      "heartEvery": "회복 하트 간격(초)",
-      "enemyShotSpeed": "적 탄 속도",
-      "enemyShotGap": "사수 발사 간격",
-      "enemies": "적 종류: 일반 · 지그재그 · 단단함 · 사수"
+      "duration": "판 시간(초)",
+      "rows": "세로 칸 수",
+      "cols": "가로 칸 수",
+      "kinds": "굿즈 종류 수",
+      "fullPoints": "이 점수면 100점",
+      "hintAfter": "가만히 있으면 힌트를 보여 주는 초"
     },
-    "hp": 3,
-    "shotGap": 0.2,
-    "shotGapPerLv": 0.004,
-    "shotGapMin": 0.15,
-    "bulletSpeed": 80,
-    "heat": 0.9,
-    "spawnGap": {
-      "base": 0.72,
-      "min": 0.32
-    },
-    "waves": [
-      8,
-      16
-    ],
-    "waveSize": 6,
-    "heartEvery": 8,
-    "enemyShotSpeed": 34,
-    "enemyShotGap": 1.3,
-    "enemies": [
-      {
-        "icon": "👾",
-        "hp": 1,
-        "pts": 1,
-        "speed": 17
-      },
-      {
-        "icon": "🐛",
-        "hp": 1,
-        "pts": 1.5,
-        "speed": 15
-      },
-      {
-        "icon": "🦠",
-        "hp": 3,
-        "pts": 3,
-        "speed": 9
-      },
-      {
-        "icon": "😈",
-        "hp": 2,
-        "pts": 2.5,
-        "speed": 8
-      }
-    ]
+    "duration": 30,
+    "rows": 6,
+    "cols": 8,
+    "kinds": 6,
+    "fullPoints": 1500,
+    "hintAfter": 4
   },
   "minigame": {
     "_설명": {
-      "comboTrigger": "콤보가 이 수의 배수에 닿으면 화면 가운데 미니게임 고르기 창(리듬 · 슈팅 · 글자 퍼즐)이 뜬다",
+      "comboTrigger": "콤보가 이 수의 배수에 닿으면 화면 가운데 미니게임 고르기 창(리듬 · 굿즈 맞추기 · 글자 퍼즐)이 뜬다",
       "maxPerStream": "방송 한 번에 할 수 있는 미니게임 수",
       "offerSeconds": "고르기 창이 떠 있는 시간(초). 안 고르면 사라진다",
       "from": "방송 시작 후 이 초부터",

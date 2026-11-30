@@ -251,7 +251,7 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g
     <div className="phase-panel studio" data-skin="panel">
       <PanelHead icon="🎙️" title={`#${no} 방송 준비`} sub={stamped ? '출석 완료' : `📺 오늘 방송 출석! 연속 ${g.stampDay === g.day - 1 ? g.streak : 0}일`} />
       {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
-      {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>🤝 NPC 합방 <small>리듬 · 슈팅 · 퍼즐 3판 2선승</small></button>}
+      {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>🤝 NPC 합방 <small>리듬 · 굿즈 · 퍼즐 3판 2선승</small></button>}
       <div className="topic-pick">
         {(['talk', 'game', 'song'] as Topic[]).map((t) => (
           <button key={t} className={'topic' + (topic === t ? ' on' : '')} data-skin="tile" disabled={!topics.includes(t)} onClick={() => { setTopic(t); }}>

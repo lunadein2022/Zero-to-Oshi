@@ -49,7 +49,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
   box-shadow: 0 0 40px rgba(91, 63, 143, .25); isolation: isolate;
   --safe-t: 0px; --safe-b: var(--sab); /* 홈 인디케이터 영역은 통째로 비운다 */
 }
-.screen { position: absolute; inset: 0; overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow: hidden; overflow: clip; } /* 화면은 스크롤 대상이 아니다: 화면 밖으로 나간 그림 때문에 브라우저가 몰래 밀어 올리지 않게 */
 .screen.outer { background: center/cover no-repeat; }
 
 /* ===== 버튼 ===== */

@@ -10,14 +10,14 @@ import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 import { cue, voice } from './cue';
 
-const GAME_NAME: Record<Topic, string> = { song: '리듬', game: '슈팅', talk: '퍼즐' };
+const GAME_NAME: Record<Topic, string> = { song: '리듬', game: '굿즈', talk: '퍼즐' };
 const stars = (rating: number) => '★'.repeat(Math.max(1, Math.min(5, Math.round((rating - 40) / 10)))).padEnd(5, '☆');
 
 /** 라이벌 고르기 */
 export function CollabPick({ g, act, onClose }: { g: GameState; act: Act; onClose: () => void }) {
   return (
     <Sheet title="NPC 합방 · 상대 고르기" icon="🤝" onClose={onClose}>
-      <p className="muted">리듬 → 슈팅 → 글자 퍼즐 3판 중 2판을 먼저 이기면 승리. 지면 보상 {Math.round(COLLAB.loseMul * 100)}%. 체력 −{COLLAB.stamina}</p>
+      <p className="muted">리듬 → 굿즈 맞추기 → 글자 퍼즐 3판 중 2판을 먼저 이기면 승리. 지면 보상 {Math.round(COLLAB.loseMul * 100)}%. 체력 −{COLLAB.stamina}</p>
       <div className="rival-list">
         {rivalsFor(g).map((r) => {
           const c = CHAR_BY_ID[r.char];
@@ -93,7 +93,7 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
       </div>
       <div className="cb-panel" data-skin="panel">
         {round === 0 && !last && <p className="cb-line">{rc.name}: "{r.hello}"</p>}
-        {last && <p className="cb-line">{last.me > last.them ? `🎉 ${last.topic === 'song' ? '리듬' : last.topic === 'game' ? '슈팅' : '퍼즐'} 라운드 승리! (${last.me} : ${last.them})` : `💧 ${rc.name}의 승리… (${last.me} : ${last.them})`}</p>}
+        {last && <p className="cb-line">{last.me > last.them ? `🎉 ${last.topic === 'song' ? '리듬' : last.topic === 'game' ? '굿즈 맞추기' : '퍼즐'} 라운드 승리! (${last.me} : ${last.them})` : `💧 ${rc.name}의 승리… (${last.me} : ${last.them})`}</p>}
         {!over ? (
           <button className="btn live big" data-skin="btn_live" onClick={() => { act((s) => beginRound(s)); setPlaying(true); }}>{round + 1}라운드 · {GAME_NAME[topic]} ({TOPIC_LABEL[topic]}) 시작</button>
         ) : (

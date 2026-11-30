@@ -22,6 +22,6 @@ export const RIVALS: RivalDef[] = [
 ];
 export const RIVAL_BY_ID: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
 
-// 합방 규칙 (제안서: 리듬 · 슈팅 · 글자 퍼즐 3라운드, 승리 100% · 패배 60%)
+// 합방 규칙 (제안서: 리듬 · 굿즈 맞추기 · 글자 퍼즐 3라운드, 승리 100% · 패배 60%)
 /** 합방 규칙 (수치: public/data/balance.json 의 collab) */
 export const COLLAB = BALANCE.collab as unknown as Omit<typeof BALANCE.collab, 'rounds' | 'reward'> & { rounds: Topic[]; reward: Reward };

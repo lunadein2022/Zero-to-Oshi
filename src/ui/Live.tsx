@@ -31,7 +31,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const reduce = st.reduceMotion;
   const ch = CHAR_BY_ID[g.outfit] ?? CHAR_BY_ID.luna;
   const [paused, setPaused] = useState(false);
-  // 미니게임: 지금 하는 종목(없으면 안 하는 중). 콤보로 뜬 버튼을 누르면 리듬 · 슈팅 · 글자 퍼즐 중 무작위
+  // 미니게임: 지금 하는 종목(없으면 안 하는 중). 콤보로 뜬 버튼을 누르면 리듬 · 굿즈 맞추기 · 글자 퍼즐 중 고른 것
   const [miniTopic, setMiniTopic] = useState<Topic | null>(null);
   const mini = miniTopic !== null;
   const [miniOffer, setMiniOffer] = useState<{ id: number; until: number } | null>(null);
@@ -451,7 +451,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
 }
 
 // 미니게임 고르기: 방송 주제와 상관없이 셋 중 하나
-const MINI_CHOICES: [Topic, string, string][] = [['song', '♫', '리듬'], ['game', '✦', '슈팅'], ['talk', '♡', '글자 퍼즐']];
+const MINI_CHOICES: [Topic, string, string][] = [['song', '♫', '리듬'], ['game', '✦', '굿즈 퍼즐'], ['talk', '♡', '글자 퍼즐']];
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 // design/landscape/assets/buttons 의 반응 버튼 (연결 순서 laugh, thank, wow, answer, block)
 const REACT_FILE: Record<Mood, string> = { lol: 'laugh', love: 'thank', wow: 'wow', ask: 'answer', troll: 'block' };

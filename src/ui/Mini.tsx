@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
 import { emit } from '../core/bus';
-import { BALANCE } from '../data/balance';
 import { RHYTHM, judgeOffset, randomChart, rhythmScore, type Chart } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
+import { GOODS, MATCH, adjacent, findMove, matchScore, newBoard, play, type Board, type Gem, type Pos } from '../game/match3';
 
 export type MiniResult = { score: number; grade: 'S' | 'A' | 'B' | 'C'; detail: string };
 type MiniProps = {
@@ -25,11 +25,10 @@ type Phase = 'intro' | 'play' | 'finish';
 const DURATION = RHYTHM.duration; // 미니게임 길이 (balance.json rhythm.duration)
 const TITLES = {
   song: { icon: '♫', title: '두근두근 리듬 라이브', short: 'RHYTHM LIVE', instruction: '노트가 판정선에 닿을 때 레인을 톡! 두 개가 같이 오면 동시에' },
-  game: { icon: '✦', title: '반짝반짝 버그 슈팅', short: 'STAR SHOOTER', instruction: '좌우로 드래그! 발사는 자동, 빨간 탄은 피해요' },
+  game: { icon: '✦', title: '와르르 굿즈 맞추기', short: 'GOODS MATCH', instruction: '같은 굿즈 3개를 한 줄로! 옆 칸으로 쓱 밀면 자리가 바뀌어요' },
   talk: { icon: '♡', title: '와글와글 채팅 퍼즐', short: 'CHAT PUZZLE', instruction: '흩어진 글자를 문장 순서대로 톡톡! (띄어쓰기 없음)' },
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const level = (n: number) => clamp(Number.isFinite(n) ? n : 1, 1, 10);
 function resultOf(score: number, detail: string): MiniResult {
   const n = Math.round(clamp(Number.isFinite(score) ? score : 0, 0, 100));
   return { score: n, grade: n >= 90 ? 'S' : n >= 70 ? 'A' : n >= 45 ? 'B' : 'C', detail };
@@ -44,8 +43,9 @@ export function MiniGame(props: MiniProps): JSX.Element {
 const SONG_SLACK = 3;
 function MiniSession(props: MiniProps): JSX.Element {
   const chart = useMemo(() => (props.topic === 'song' ? randomChart(Math.random()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const total = chart ? chart.song.duration + SONG_SLACK : DURATION; // 세션 타이머 상한
-  const shownTotal = chart ? Math.ceil(chart.song.duration) : DURATION; // 화면에 보이는 길이
+  const plain = props.topic === 'game' ? MATCH.duration : DURATION; // 굿즈 맞추기는 조금 더 길게
+  const total = chart ? chart.song.duration + SONG_SLACK : plain; // 세션 타이머 상한
+  const shownTotal = chart ? Math.ceil(chart.song.duration) : plain; // 화면에 보이는 길이
   useEffect(() => { if (chart?.song.file) emit('song:preload', { file: chart.song.file }); }, [chart]);
   const [phase, setPhase] = useState<Phase>('intro');
   const [countdown, setCountdown] = useState(3);
@@ -135,11 +135,11 @@ function MiniSession(props: MiniProps): JSX.Element {
       <div className="mg-time-track" aria-label="전체 남은 시간"><span style={{ width: `${(left / shownTotal) * 100}%` }} /></div>
       <div className="mg-game-label"><span>{meta.icon}</span> {meta.short} <span>{meta.icon}</span></div>
       {props.topic === 'song' && chart && <SongStage {...stageProps} chart={chart} onFinish={finish} />}
-      {props.topic === 'game' && <ShooterStage {...stageProps} char={props.char} onFinish={finish} />}
+      {props.topic === 'game' && <MatchStage {...stageProps} />}
       {props.topic === 'talk' && <TalkStage {...stageProps} />}
       {phase === 'intro' && <div className="mg-overlay mg-intro" role="status">
         <div className="mg-intro-emblem">{meta.icon}</div>
-        <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${DURATION}초의 반짝이는 도전!`}</div>
+        <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${plain}초의 반짝이는 도전!`}</div>
         <h2>{meta.title}</h2>
         <p>{meta.instruction}</p>
         <strong className="mg-count" key={countdown}>{countdown}</strong>
@@ -245,120 +245,110 @@ function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps 
   </div>;
 }
 
-// ===================== 슈팅: 적 4종 · 웨이브 · 시간이 갈수록 빨라짐 =====================
-// 0 일반 · 1 지그재그 · 2 단단함(3번 맞혀야) · 3 사수(빨간 탄을 쏜다)
-type Enemy = { id: number; x: number; y: number; baseX: number; speed: number; kind: number; hp: number; born: number; nextShot: number };
-type Shot = { id: number; x: number; y: number; vx?: number; vy?: number };
-type Burst = { id: number; x: number; y: number; at: number; text: string };
-type ShooterModel = {
-  x: number; hp: number; kills: number; killPts: number; spawnPts: number; hearts: number; nextEnemy: number; nextHeart: number; nextShot: number; wave: number;
-  last: number; invincibleUntil: number; enemies: Enemy[]; bullets: Shot[]; enemyShots: Shot[]; heartsOnField: Shot[]; bursts: Burst[];
-};
-const SH = BALANCE.shooter; // 슈팅 수치 (public/data/balance.json 의 shooter)
-const ENEMY = SH.enemies;
-function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: StageProps & { char: MiniProps['char']; onFinish: () => void }): JSX.Element {
-  const field = useRef<HTMLDivElement>(null);
+// ===================== 게임: 굿즈 맞추기 (3매치 퍼즐) =====================
+// 두 엄지로: 굿즈를 이웃 칸 쪽으로 밀거나, 하나 누르고 옆 칸을 누르면 자리를 바꾼다
+type Fx = { id: number; r: number; c: number; text: string; big?: boolean };
+const STEP_MS = 230; // 터짐 · 떨어짐 한 단계 시간
+function MatchStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
+  const [board, setBoard] = useState<Board>(() => newBoard(Math.random));
+  const [pick, setPick] = useState<Pos | null>(null);
+  const [popping, setPopping] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState<[Pos, Pos] | null>(null);
+  const [fx, setFx] = useState<Fx[]>([]);
+  const stats = useRef({ points: 0, moves: 0, best: 0, specials: 0, lastMove: 0 });
+  const drag = useRef<{ pointer: number; x: number; y: number; p: Pos } | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
   const serial = useRef(0);
-  const model = useRef<ShooterModel>({ x: 50, hp: SH.hp, kills: 0, killPts: 0, spawnPts: 0, hearts: 0, nextEnemy: 0.5, nextHeart: SH.heartEvery, nextShot: 0, wave: 0, last: 0, invincibleUntil: 0, enemies: [], bullets: [], enemyShots: [], heartsOnField: [], bursts: [] });
-  const [view, setView] = useState<ShooterModel>(() => ({ ...model.current }));
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ pointer: number; start: number; x: number } | null>(null);
-  const shotGap = Math.max(SH.shotGapMin, SH.shotGap - (level(skillLv) - 1) * SH.shotGapPerLv); // 분야 레벨이 높으면 조금 빨리 쏜다
-
-  useEffect(() => {
-    if (!active) return;
-    const m = model.current;
-    const dt = Math.min(0.075, Math.max(0, elapsed - m.last));
-    m.last = elapsed;
-    const heat = 1 + elapsed / DURATION * SH.heat; // 끝으로 갈수록 빠르고 많아진다
-    const spawn = (kind: number, x: number) => {
-      const d = ENEMY[kind];
-      m.enemies.push({ id: ++serial.current, x, baseX: x, y: -6, speed: d.speed * heat, kind, hp: d.hp, born: elapsed, nextShot: elapsed + 0.8 });
-      m.spawnPts += d.pts;
-    };
-    if (elapsed >= m.nextShot) { m.nextShot = elapsed + shotGap; m.bullets.push({ id: ++serial.current, x: m.x, y: 82 }); }
-    if (elapsed >= m.nextEnemy && elapsed < DURATION - 1.5) {
-      m.nextEnemy += Math.max(SH.spawnGap.min, SH.spawnGap.base / heat);
-      const r = Math.random();
-      const kind = elapsed < 4 ? (r < 0.75 ? 0 : 1) : r < 0.45 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3;
-      spawn(kind, 8 + Math.random() * 84);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
+  const report = useCallback(() => {
+    const s = stats.current;
+    onProgress(matchScore(s.points), `굿즈 맞추기 ${s.points.toLocaleString()}점 · ${s.moves}수 · 최대 ${s.best}연쇄 · 특수 굿즈 ${s.specials}개`);
+  }, [onProgress]);
+  const where = (g: Gem, b: Board): Pos | null => { for (let r = 0; r < b.length; r++) { const c = b[r].findIndex(x => x.id === g.id); if (c >= 0) return { r, c }; } return null; };
+  const tryMove = (a: Pos, z: Pos) => {
+    if (!active || busy || !adjacent(a, z)) return;
+    setPick(null);
+    const res = play(board, a, z, Math.random);
+    stats.current.lastMove = elapsed;
+    if (!res) {
+      // 안 터지면 바꿨다가 되돌린다
+      cue('miss'); setBad([a, z]); setBusy(true);
+      later(260, () => { setBad(null); setBusy(false); });
+      return;
     }
-    // 8초 · 16초 웨이브: 한 줄로 몰려온다
-    if (m.wave < SH.waves.length && elapsed >= SH.waves[m.wave]) {
-      m.wave++;
-      for (let i = 0; i < SH.waveSize; i++) spawn(m.wave >= 2 && i % 2 ? 3 : 0, 10 + i * (80 / Math.max(1, SH.waveSize - 1)));
-      m.bursts.push({ id: ++serial.current, x: 50, y: 30, at: elapsed, text: `WAVE ${m.wave}!` });
-    }
-    if (elapsed >= m.nextHeart && elapsed < DURATION - 3) { m.nextHeart += SH.heartEvery; m.heartsOnField.push({ id: ++serial.current, x: 12 + Math.random() * 76, y: -4 }); }
-    for (const b of m.bullets) b.y -= SH.bulletSpeed * dt;
-    for (const e of m.enemies) {
-      e.y += e.speed * dt;
-      if (e.kind === 1) e.x = clamp(e.baseX + Math.sin((elapsed - e.born) * 4) * 14, 6, 94);
-      if (e.kind === 3 && elapsed >= e.nextShot && e.y > 4 && e.y < 70) {
-        e.nextShot = elapsed + SH.enemyShotGap / heat;
-        const dx = m.x - e.x, dy = 86 - e.y, len = Math.hypot(dx, dy) || 1;
-        m.enemyShots.push({ id: ++serial.current, x: e.x, y: e.y + 3, vx: dx / len * SH.enemyShotSpeed, vy: dy / len * SH.enemyShotSpeed });
-      }
-    }
-    for (const s of m.enemyShots) { s.x += (s.vx ?? 0) * dt; s.y += (s.vy ?? 30) * dt; }
-    for (const h of m.heartsOnField) h.y += 16 * dt;
-    const burst = (x: number, y: number, text: string) => m.bursts.push({ id: ++serial.current, x: clamp(x, 8, 92), y: clamp(y, 8, 92), at: elapsed, text }); // 판 안쪽에만
-    for (const e of m.enemies) {
-      const b = m.bullets.find(b => b.y > -10 && Math.abs(b.x - e.x) < (e.kind === 2 ? 8 : 6.5) && Math.abs(b.y - e.y) < 4.5);
-      if (!b) continue;
-      b.y = -100; e.hp--;
-      if (e.hp <= 0) { burst(e.x, e.y, '✦'); e.y = 130; m.kills++; m.killPts += ENEMY[e.kind].pts; cue('hit', 1); }
-      else burst(e.x, e.y, '·');
-    }
-    const hurt = () => {
-      if (elapsed < m.invincibleUntil) return;
-      m.hp = Math.max(0, m.hp - 1); m.invincibleUntil = elapsed + 1; burst(m.x, 80, 'OUCH!'); cue('block');
-    };
-    for (const e of m.enemies) {
-      if (e.y > 110) continue;
-      if (Math.abs(e.x - m.x) < 9 && Math.abs(e.y - 86) < 5) { e.y = 130; hurt(); }
-      else if (e.y > 98) { e.y = 130; hurt(); } // 놓친 적도 아프다
-    }
-    for (const s of m.enemyShots) if (Math.abs(s.x - m.x) < 5 && Math.abs(s.y - 86) < 4) { s.y = 130; hurt(); }
-    for (const h of m.heartsOnField) if (Math.abs(h.x - m.x) < 11 && Math.abs(h.y - 86) < 7) { h.y = 130; m.hp = Math.min(SH.hp, m.hp + 1); m.hearts++; burst(m.x, 76, '♥ +1'); cue('coin'); }
-    m.enemies = m.enemies.filter(e => e.y < 105);
-    m.bullets = m.bullets.filter(b => b.y > -8);
-    m.enemyShots = m.enemyShots.filter(s => s.y < 105 && s.y > -10 && s.x > -5 && s.x < 105);
-    m.heartsOnField = m.heartsOnField.filter(h => h.y < 105);
-    m.bursts = m.bursts.filter(b => elapsed - b.at < 0.7);
-    // 점수: 생존 30 + 격파(나온 적 대비, 점수 가중) 70
-    const points = elapsed / DURATION * 30 + Math.min(1, m.killPts / Math.max(1, m.spawnPts * 0.85)) * 70 * Math.min(1, elapsed / 6);
-    onProgress(points, `격파 ${m.kills}마리 · 생존 ${Math.min(DURATION, elapsed).toFixed(1)}초 · 하트 ${m.hearts}개 · HP ${m.hp}/${SH.hp}`);
-    setView({ ...m, enemies: [...m.enemies], bullets: [...m.bullets], enemyShots: [...m.enemyShots], heartsOnField: [...m.heartsOnField], bursts: [...m.bursts] });
-    if (m.hp <= 0) onFinish();
-  }, [active, elapsed, onFinish, onProgress, shotGap]);
-
-  const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!active || !field.current || drag.current?.pointer !== event.pointerId) return;
-    const width = field.current.getBoundingClientRect().width;
-    model.current.x = clamp(drag.current.x + (event.clientX - drag.current.start) / Math.max(1, width) * 100, 6, 94);
+    const s = stats.current;
+    s.moves++;
+    setBusy(true);
+    // 바꾸는 모습 → 단계마다: 터짐 표시 → 다음 판
+    const swappedBoard = board.map(row => [...row]);
+    [swappedBoard[a.r][a.c], swappedBoard[z.r][z.c]] = [swappedBoard[z.r][z.c], swappedBoard[a.r][a.c]];
+    setBoard(swappedBoard.map(row => row.map(g => ({ ...g, fall: 0 }))));
+    let prev: Board = swappedBoard;
+    res.steps.forEach((step, i) => {
+      const t = 140 + i * STEP_MS * 2;
+      later(t, () => {
+        setPopping(new Set(step.cleared.map(g => g.id)));
+        s.points += step.points; s.best = Math.max(s.best, step.chain); s.specials += step.made.length;
+        const spot = step.cleared.map(g => where(g, prev)).filter((p): p is Pos => !!p);
+        const mid = spot[Math.floor(spot.length / 2)] ?? { r: 2, c: 3 };
+        setFx(f => [...f.slice(-5), { id: ++serial.current, r: mid.r, c: mid.c, text: step.chain >= 2 ? `${step.chain}연쇄! +${step.points}` : `+${step.points}`, big: step.chain >= 3 || step.made.length > 0 }]);
+        cue(step.chain >= 2 ? 'combo' : 'hit', step.chain);
+        report();
+      });
+      later(t + STEP_MS, () => { setPopping(new Set()); prev = res.boards[i]; setBoard(res.boards[i]); });
+    });
+    const end = 140 + res.steps.length * STEP_MS * 2;
+    if (res.boards.length > res.steps.length) later(end, () => { setBoard(res.board); setFx(f => [...f, { id: ++serial.current, r: 2, c: 3, text: 'SHUFFLE!', big: true }]); });
+    later(end + 40, () => { setBusy(false); });
   };
-  const release = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointer !== event.pointerId) return;
-    drag.current = null; setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  const cellAt = (x: number, y: number): Pos | null => {
+    const rect = grid.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const c = Math.floor((x - rect.left) / rect.width * board[0].length), r = Math.floor((y - rect.top) / rect.height * board.length);
+    return r >= 0 && c >= 0 && r < board.length && c < board[0].length ? { r, c } : null;
   };
-  return <div className="mg-shooter-body">
-    <div className="mg-shooter-stats"><span className="mg-hp" aria-label={`체력 ${view.hp} / ${SH.hp}`}>{Array.from({ length: SH.hp }, (_, i) => i).map(i => <i key={i} className={i < view.hp ? '' : 'mg-hp-empty'}>♥</i>)}</span><span>✦ 격파 <b>{view.kills}</b></span></div>
-    <div className={`mg-space-field ${elapsed < view.invincibleUntil ? 'mg-space-hit' : ''}`} ref={field}
-      role="application" aria-label="좌우로 드래그하여 버그를 격파하고 빨간 탄을 피하세요" tabIndex={active ? 0 : -1}
-      onPointerDown={event => { if (!active) return; event.preventDefault(); drag.current = { pointer: event.pointerId, start: event.clientX, x: model.current.x }; event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); }}
-      onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
-      onKeyDown={event => { if (active && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); model.current.x = clamp(model.current.x + (event.key === 'ArrowLeft' ? -6 : 6), 6, 94); } }}>
-      {view.bullets.map(b => <span className="mg-bullet" key={b.id} style={{ left: `${b.x}%`, top: `${b.y}%` }} />)}
-      {view.enemyShots.map(s => <span className="mg-enemy-shot" key={s.id} style={{ left: `${s.x}%`, top: `${s.y}%` }} />)}
-      {view.enemies.map(e => <span className={`mg-enemy mg-enemy-${e.kind}`} key={e.id} style={{ left: `${e.x}%`, top: `${e.y}%` }} aria-hidden="true">{ENEMY[e.kind].icon}{e.kind >= 2 && <i className="mg-enemy-hp" style={{ width: `${e.hp / ENEMY[e.kind].hp * 100}%` }} />}</span>)}
-      {view.heartsOnField.map(h => <span className="mg-heart-item" key={h.id} style={{ left: `${h.x}%`, top: `${h.y}%` }} aria-hidden="true">♥</span>)}
-      {view.bursts.map(b => <span className={'mg-space-burst' + (b.text.startsWith('WAVE') ? ' mg-wave' : '')} key={b.id} style={{ left: `${b.x}%`, top: `${b.y}%` }}>{b.text}</span>)}
-      <div className={`mg-player ${elapsed < view.invincibleUntil ? 'mg-player-invincible' : ''} ${dragging ? 'mg-player-moving' : ''}`} style={{ left: `${view.x}%` }}>
-        <img src={`${import.meta.env.BASE_URL}assets/avatar_${char}_happy.webp`} alt={`${char} 플레이어`} draggable={false} />
-      </div>
-      {!dragging && elapsed < 3 && <div className="mg-drag-tutorial">← 손가락으로 좌우 드래그 →</div>}
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!active || busy) return;
+    e.preventDefault();
+    const p = cellAt(e.clientX, e.clientY);
+    if (!p) return;
+    if (pick && adjacent(pick, p)) { tryMove(pick, p); return; }
+    setPick(p); cue('tap');
+    drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, p };
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.pointer !== e.pointerId || !grid.current) return;
+    const size = grid.current.getBoundingClientRect().width / board[0].length;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < size * 0.35) return;
+    drag.current = null;
+    const z = Math.abs(dx) > Math.abs(dy) ? { r: d.p.r, c: d.p.c + Math.sign(dx) } : { r: d.p.r + Math.sign(dy), c: d.p.c };
+    tryMove(d.p, z);
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>) => { if (drag.current?.pointer === e.pointerId) drag.current = null; };
+  // 가만히 있으면 둘 수 있는 곳을 살짝 알려 준다
+  const hint = active && !busy && elapsed - stats.current.lastMove > MATCH.hintAfter ? findMove(board) : null;
+  const isHint = (r: number, c: number) => !!hint && hint.some(p => p.r === r && p.c === c);
+  const isBad = (r: number, c: number) => !!bad && bad.some(p => p.r === r && p.c === c);
+  const rows = board.length, cols = board[0].length;
+  const shown = fx.filter(f => serial.current - f.id < 4);
+  return <div className="mg-match-body">
+    <div className="mg-match-board" style={{ '--rows': rows, '--cols': cols } as CSSProperties}
+      role="application" aria-label="같은 굿즈 3개 이상을 줄 세우세요. 굿즈를 옆으로 밀거나 두 칸을 차례로 누르면 자리를 바꿉니다"
+      ref={grid} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {board.map((row, r) => row.map((g, c) => {
+        const swapTo = bad && isBad(r, c) ? (bad[0].r === r && bad[0].c === c ? bad[1] : bad[0]) : null;
+        return <span key={g.id}
+          className={'mg-gem' + (g.sp ? ` mg-sp-${g.sp}` : '') + (popping.has(g.id) ? ' mg-pop' : '') + (pick?.r === r && pick?.c === c ? ' mg-picked' : '') + (isHint(r, c) ? ' mg-hint' : '') + (g.nu ? ' mg-fall' : '')}
+          style={{ '--r': swapTo ? swapTo.r : r, '--c': swapTo ? swapTo.c : c, '--fall': g.fall ?? 0 } as CSSProperties}>
+          <i>{g.sp === 'star' ? '🌈' : GOODS[g.k]}</i>
+        </span>;
+      }))}
+      {shown.map(f => <span key={f.id} className={'mg-match-fx' + (f.big ? ' big' : '')} style={{ '--r': f.r, '--c': f.c } as CSSProperties}>{f.text}</span>)}
     </div>
   </div>;
 }

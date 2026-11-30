@@ -19,7 +19,7 @@
 .mg-root *, .mg-root *::before, .mg-root *::after { box-sizing: border-box; }
 .mg-root button, .mg-root input { font-family: inherit; }
 .mg-root button { cursor: pointer; touch-action: manipulation; }
-.mg-root button:focus-visible, .mg-space-field:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.mg-root button:focus-visible, .mg-match-board:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
 .mg-sparkles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
 .mg-sparkles span { position: absolute; color: #fff; font-size: 25px; opacity: .65; text-shadow: 0 0 12px #fff; animation: mg-twinkle 2.7s ease-in-out infinite; animation-delay: calc(var(--mg-i) * -.23s); }
 .mg-hud { display: flex; gap: 9px; align-items: center; padding: max(12px, var(--sai-t)) 14px 9px; flex: 0 0 auto; position: relative; z-index: 12; }
@@ -59,7 +59,7 @@
 
 
 /* ===== 공통: 판 위의 반투명 유리 ===== */
-.mg-song-body, .mg-shooter-body, .mg-talk-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px max(10px, var(--sai-b)); }
+.mg-song-body, .mg-talk-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px max(10px, var(--sai-b)); }
 
 /* ===== 리듬: 바닥에 눕힌 원근 트랙 (멀리서 다가온다) ===== */
 .mg-song-title { flex: none; text-align: center; color: #fff; font-size: 15px; text-shadow: var(--mg-outline); padding-bottom: 6px; }
@@ -82,24 +82,6 @@
 .mg-judgement-perfect { color: #fff39b; } .mg-judgement-miss { color: #c7c2d6; }
 .mg-combo { position: absolute; z-index: 3; top: 26px; right: 18px; text-align: center; color: #fff; text-shadow: var(--mg-outline); pointer-events: none; animation: mg-count-pop .4s ease-out both; }
 .mg-combo strong { display: block; font-size: 34px; line-height: 1; color: #fff39b; } .mg-combo span { font-size: 11px; letter-spacing: 2px; }
-
-/* ===== 슈팅: 배경 전체가 전장 ===== */
-.mg-shooter-stats { flex: none; display: flex; justify-content: space-between; color: #fff; text-shadow: var(--mg-outline); font-size: 15px; padding: 0 4px 4px; }
-.mg-hp i { font-style: normal; color: #ff6fa8; margin-right: 2px; font-size: 18px; } .mg-hp .mg-hp-empty { color: #ffffff55; }
-.mg-space-field { position: relative; flex: 1; min-height: 120px; overflow: hidden; border-radius: 18px; touch-action: none; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45); }
-.mg-space-hit { box-shadow: inset 0 0 0 3px #ff5a7a, inset 0 0 30px #ff5a7a88; }
-.mg-bullet { position: absolute; width: 6px; height: 16px; transform: translate(-50%, -50%); border-radius: 99px; background: #fff8b0; box-shadow: 0 0 8px #fff39b; }
-.mg-enemy-shot { position: absolute; width: 11px; height: 11px; transform: translate(-50%, -50%); border-radius: 50%; background: #ff4f6d; box-shadow: 0 0 0 2px #fff, 0 0 10px #ff4f6d; }
-.mg-enemy { position: absolute; transform: translate(-50%, -50%); font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
-.mg-enemy-2 { font-size: 36px; } .mg-enemy-3 { font-size: 30px; }
-.mg-enemy-hp { position: absolute; left: 0; bottom: -6px; height: 4px; border-radius: 2px; background: #7dffb1; }
-.mg-heart-item { position: absolute; transform: translate(-50%, -50%); font-size: 26px; color: #ff6fa8; text-shadow: 0 0 8px #fff; }
-.mg-space-burst { position: absolute; transform: translate(-50%, -50%); color: #fff39b; text-shadow: var(--mg-outline); font-size: 18px; pointer-events: none; animation: mg-space-pop .7s ease-out both; }
-.mg-space-burst.mg-wave { font-size: 30px; color: #ff9ad2; }
-.mg-player { position: absolute; top: 86%; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-shadow: 0 0 14px #fff8; background: #f3eefe; }
-.mg-player img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; transform: scale(1.9); transform-origin: 50% 10%; }
-.mg-player-invincible { animation: mg-invincible .12s linear infinite alternate; }
-.mg-drag-tutorial { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); color: #fff; text-shadow: var(--mg-outline); font-size: 15px; white-space: nowrap; animation: mg-tutorial-pulse .6s ease-in-out infinite alternate; }
 
 /* ===== 잡담: 글자 퍼즐 ===== */
 .mg-puzzle-target { flex: none; width: min(100%, 560px); margin: 0 auto 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .88); box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(20, 10, 40, .3); text-align: center; }
@@ -127,11 +109,7 @@
 @keyframes mg-burst-turn { from { transform: rotate(-20deg) scale(.7); } to { transform: rotate(30deg) scale(1.2); } }
 @keyframes mg-light-sway { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
 @keyframes mg-judge-pop { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 1; } 20% { transform: translate(-50%, 0) scale(1.1); opacity: 1; } 100% { transform: translate(-50%, -35px) scale(.95); opacity: 0; } }
-@keyframes mg-star-scroll { to { transform: translateY(50%); } }
-@keyframes mg-flame { from { opacity: .8; transform: translateX(-50%) scaleY(.8); } to { opacity: 1; transform: translateX(-50%) scaleY(1.1); } }
 @keyframes mg-space-pop { from { transform: translate(-50%, -50%) scale(.5); opacity: 1; } 25% { transform: translate(-50%, -70%) scale(1.2); opacity: 1; } to { transform: translate(-50%, -140%) scale(.9); opacity: 0; } }
-@keyframes mg-invincible { from { opacity: .4; } to { opacity: 1; } }
-@keyframes mg-tutorial-pulse { from { opacity: .6; } to { opacity: 1; } }
 @keyframes mg-urgent { from { filter: brightness(1); } to { filter: brightness(1.2); } }
 @keyframes mg-feedback-in { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes mg-mascot-float { from { translate: 0 -4px; } to { translate: 0 5px; } }
@@ -144,8 +122,7 @@
   .mg-time-track { margin-top: 0; height: 6px; }
   .mg-game-label { display: none; }
   .mg-song-title { padding: 4px 0; }
-  .mg-song-body, .mg-shooter-body, .mg-talk-body { padding-left: max(12px, var(--sai-l)); padding-right: max(12px, var(--sai-r)); }
-  .mg-shooter-body { width: min(100%, 760px); margin: 0 auto; }
+  .mg-song-body, .mg-talk-body { padding-left: max(12px, var(--sai-l)); padding-right: max(12px, var(--sai-r)); }
   .mg-overlay { padding: 20px; }
   .mg-intro-emblem { display: none; } .mg-count { font-size: 72px; margin-top: 6px; }
 }
@@ -154,4 +131,36 @@
   .mg-highway { perspective: 700px; }
   .mg-track { height: 165%; transform: translateX(-50%) rotateX(48deg); width: 94%; }
   .mg-tapzones { width: 94%; }
+}
+
+/* ===== 게임: 굿즈 맞추기 (3매치) — 판은 정사각 칸, 가운데에 크게 ===== */
+.mg-match-body { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 12px max(10px, var(--sai-b)); container-type: size; }
+.mg-match-board { --cell: min(calc((100cqw - 8px) / var(--cols)), calc((100cqh - 8px) / var(--rows))); position: relative; flex: none;
+  width: calc(var(--cell) * var(--cols)); height: calc(var(--cell) * var(--rows)); border-radius: 18px; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: rgba(30, 18, 60, .42); backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5), 0 8px 24px rgba(20, 10, 40, .35); overflow: hidden; }
+.mg-gem { position: absolute; left: calc(var(--c) * var(--cell)); top: calc(var(--r) * var(--cell)); width: var(--cell); height: var(--cell);
+  display: grid; place-items: center; transition: left .16s ease, top .2s cubic-bezier(.5, 0, .9, .6); pointer-events: none; }
+.mg-gem i { font-style: normal; font-size: calc(var(--cell) * .62); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); transition: transform .12s; }
+.mg-gem::before { content: ''; position: absolute; inset: 7%; border-radius: 28%; background: rgba(255, 255, 255, .1); }
+.mg-fall { animation: mg-gem-fall .24s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes mg-gem-fall { from { translate: 0 calc(var(--fall) * -100%); } }
+.mg-picked::before { background: rgba(255, 243, 155, .45); box-shadow: 0 0 0 2px #fff39b; }
+.mg-picked i { transform: scale(1.15); }
+.mg-hint i { animation: mg-gem-hint .7s ease-in-out infinite alternate; }
+@keyframes mg-gem-hint { to { transform: scale(1.2) rotate(-8deg); } }
+.mg-pop i { animation: mg-gem-pop .23s ease-out both; }
+@keyframes mg-gem-pop { 40% { transform: scale(1.45); filter: brightness(1.8) drop-shadow(0 0 8px #fff); } to { transform: scale(.2); opacity: 0; } }
+/* 특수 굿즈: 줄 폭탄(가로/세로 빛줄) · 폭죽(반짝 테) · 무지개 별 */
+.mg-sp-row::after, .mg-sp-col::after { content: ''; position: absolute; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff, transparent); opacity: .9; animation: mg-sp-glow .8s ease-in-out infinite alternate; }
+.mg-sp-row::after { left: 6%; right: 6%; top: 46%; height: 8%; }
+.mg-sp-col::after { top: 6%; bottom: 6%; left: 46%; width: 8%; background: linear-gradient(transparent, #fff, transparent); }
+.mg-sp-bomb::before { background: radial-gradient(circle, rgba(255, 243, 155, .55), rgba(255, 111, 168, .25) 70%); box-shadow: 0 0 0 2px #ffd35c; animation: mg-sp-glow .6s ease-in-out infinite alternate; }
+.mg-sp-star::before { background: conic-gradient(#ff83b7, #ffd35c, #75e9ee, #c7a0ff, #ff83b7); opacity: .7; animation: mg-sp-spin 2s linear infinite; }
+@keyframes mg-sp-glow { from { opacity: .55; } to { opacity: 1; } }
+@keyframes mg-sp-spin { to { rotate: 1turn; } }
+.mg-match-fx { position: absolute; left: calc((var(--c) + .5) * var(--cell)); top: calc((var(--r) + .5) * var(--cell)); transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  color: #fff39b; font-size: 18px; text-shadow: var(--mg-outline); animation: mg-space-pop .8s ease-out both; z-index: 2; }
+.mg-match-fx.big { font-size: 26px; color: #ff9ad2; }
+@media (min-aspect-ratio: 5/4) {
+  .mg-match-body { padding-left: max(12px, var(--sai-l)); padding-right: max(12px, var(--sai-r)); }
 }

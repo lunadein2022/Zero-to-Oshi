@@ -4,6 +4,7 @@ import { SONGS } from '../data/songs';
 import { CHART_NAMES, RHYTHM, hand, judgeOffset, makeChart, randomChart, rhythmScore, trackChart } from './rhythm';
 import { TRACKS } from '../data/userSongs';
 import { PHRASES, PUZZLE, letters, makePuzzle, puzzleScore } from './puzzle';
+import { MATCH, findMove, findRuns, matchScore, newBoard, play } from './match3';
 
 const synth = SONGS.flatMap((_, s) => CHART_NAMES.map((__, v) => makeChart(s, v)));
 const tracks = TRACKS.flatMap((_, s) => CHART_NAMES.map((__, v) => trackChart(s, v)));
@@ -79,5 +80,51 @@ describe('글자 퍼즐', () => {
     expect(puzzleScore(48, 0)).toBe(100);
     expect(puzzleScore(48, 10)).toBeLessThan(100);
     expect(puzzleScore(24, 0)).toBeLessThan(puzzleScore(40, 0));
+  });
+});
+
+describe('굿즈 맞추기 (3매치)', () => {
+  const seeded = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  it('새 판: 처음부터 터지는 줄이 없고 둘 수 있는 수가 있다', () => {
+    const rand = seeded(11);
+    for (let i = 0; i < 30; i++) {
+      const b = newBoard(rand);
+      expect(b).toHaveLength(MATCH.rows);
+      expect(b[0]).toHaveLength(MATCH.cols);
+      expect(findRuns(b)).toHaveLength(0);
+      expect(findMove(b)).not.toBeNull();
+    }
+  });
+  it('수를 두면 줄이 터지고 판이 다시 꽉 찬다 · 안 되는 수는 거절', () => {
+    const rand = seeded(5);
+    let b = newBoard(rand);
+    for (let i = 0; i < 40; i++) {
+      const mv = findMove(b)!;
+      const res = play(b, mv[0], mv[1], rand)!;
+      expect(res.steps.length).toBeGreaterThan(0);
+      expect(res.steps[0].cleared.length).toBeGreaterThanOrEqual(3);
+      b = res.board;
+      expect(b.flat().every((g) => g && g.k >= 0 && g.k < MATCH.kinds)).toBe(true);
+      expect(findRuns(b)).toHaveLength(0);
+      expect(findMove(b)).not.toBeNull();
+      expect(new Set(b.flat().map((g) => g.id)).size).toBe(MATCH.rows * MATCH.cols);
+    }
+    expect(play(b, { r: 0, c: 0 }, { r: 2, c: 0 }, rand)).toBeNull();
+  });
+  it('4개 한 줄은 줄 폭탄, 5개 한 줄은 무지개 별을 만든다', () => {
+    // 둘째 줄 가운데 칸과 위 칸을 바꾸면 가로 4개 / 5개
+    const g = (k: number) => ({ id: Math.random(), k });
+    const row = (ks: number[]) => ks.map(g);
+    const four = [row([2, 3, 1, 4, 5]), row([1, 1, 0, 1, 2]), row([3, 4, 5, 2, 3]), row([4, 5, 3, 4, 5])];
+    const r4 = play(four, { r: 0, c: 2 }, { r: 1, c: 2 }, seeded(3))!;
+    expect(r4.steps[0].made.map((m) => m.sp)).toContain('row');
+    const five = [row([2, 3, 1, 4, 5]), row([1, 1, 0, 1, 1]), row([3, 4, 5, 2, 3]), row([4, 5, 3, 4, 5])];
+    const r5 = play(five, { r: 0, c: 2 }, { r: 1, c: 2 }, seeded(3))!;
+    expect(r5.steps[0].made.map((m) => m.sp)).toContain('star');
+  });
+  it('연쇄일수록 점수가 커지고, 점수는 0~100', () => {
+    expect(matchScore(0)).toBe(0);
+    expect(matchScore(MATCH.fullPoints * 2)).toBe(100);
+    expect(matchScore(MATCH.fullPoints / 2)).toBeCloseTo(50);
   });
 });

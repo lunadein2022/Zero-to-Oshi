@@ -2,7 +2,7 @@
    기준: design/landscape/preview (Oshi-talk/game/results/tips/fans) 와 design/landscape/stream/live.css
    합성 순서: 배경 → 캐릭터 → 빛 → 창(채팅·점수) → 글자·버튼. 세로 화면에서는 아래쪽 @media 가 다시 배치한다. */
 .ls, .lr {
-  position: fixed; inset: 0; z-index: 40; overflow: hidden; isolation: isolate;
+  position: fixed; inset: 0; z-index: 40; overflow: hidden; overflow: clip; isolation: isolate;
   color: #f7f6ff; background: #0f1019; font-family: var(--body);
   font-size: clamp(12px, 1.65vw, 24px);
   --sl: max(2.6%, var(--sai-l)); --sr: max(2%, var(--sai-r));
