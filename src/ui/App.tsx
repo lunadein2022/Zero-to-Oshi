@@ -8,6 +8,7 @@ import { finishCollab, type CollabResult } from '../game/collab';
 import { CollabPick, CollabResultModal, CollabScreen } from './Collab';
 import { PvpLobby, PvpScreen } from './Pvp';
 import { CollectionScreen } from './Collection';
+import { TreasureScreen } from './Treasure';
 import { AdminButton, AdminPanel } from './Admin';
 import { adminEnabled } from '../game/admin';
 import { initV3 } from '../game/progress';
@@ -30,7 +31,7 @@ import { APP_VERSION, unseenReleases, type Release } from '../data/changelog';
 import { UpdateNotes } from './UpdateNotes';
 import { goPhase } from '../game/fsm';
 import { emit } from '../core/bus';
-import { CafePage, DrawerPage, WardrobePage } from './Extra';
+import { CafePage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import {
@@ -368,7 +369,7 @@ export default function App() {
         {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
         {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
-        {tab === 'menu' && <MenuPage badge={{ book: collectionClaimable(s) + CARD_IDS.filter((id) => storyUnread(s, id)).length }} onOpen={(k) => {
+        {tab === 'menu' && <MenuPage badge={{ book: CARD_IDS.filter((id) => storyUnread(s, id)).length, drawer: collectionClaimable(s) }} onOpen={(k) => {
           if (k === 'install') setInstall(true);
           else if (k === 'title') setView('title');
           else setMenu(k);
@@ -390,11 +391,11 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
-          {menu === 'book' && <CollectionScreen g={s} act={act} got={got} />}
+          {menu === 'book' && <CollectionScreen g={s} act={act} />}
           {menu === 'endings' && <EndingList meta={meta} />}
-          {menu === 'drawer' && <DrawerPage g={s} />}
+          {menu === 'drawer' && <TreasureScreen g={s} act={act} got={got} />}
           {menu === 'cafe' && <CafePage g={s} />}
           {menu === 'closet' && <WardrobePage g={s} act={act} />}
           {menu === 'settings' && (

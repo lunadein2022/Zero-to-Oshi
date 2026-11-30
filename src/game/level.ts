@@ -30,30 +30,63 @@ export function levelSnap(lvB: number, xpB: number, lvA: number, xpA: number, ga
 }
 
 // ===== 레벨마다 열리는 것 =====
-export type UnlockKind = 'song' | 'squad' | 'mini' | 'emote';
-export interface Unlock { lv: number; kind: UnlockKind; text: string }
-export const UNLOCKS: Unlock[] = [
-  { lv: 4, kind: 'song', text: '리듬 게임 새 곡' },
-  { lv: 6, kind: 'emote', text: '합방 이모트 2개 (🎉 · 😭)' },
-  { lv: 8, kind: 'song', text: '리듬 게임 새 곡' },
-  { lv: 12, kind: 'song', text: '리듬 게임 새 곡' },
+// 1) 콘텐츠(곡 · 이모트 · 채팅 팩)는 '개수'가 아니라 '전체 중 몇 %'가 열리는지로 정한다.
+//    start: Lv.1 에 열려 있는 비율, fullAt: 전부 열리는 레벨. 그 사이는 레벨에 비례해 늘어난다.
+//    그래서 곡이나 채팅 팩을 새로 더하면, 따로 손대지 않아도 여러 레벨에 나눠 열린다.
+// 2) 기능(응원단 칸 · 미니게임 횟수)은 정해진 레벨에 열린다.
+import { TRACKS } from '../data/userSongs';
+import { EMOTES } from '../data/emotes';
+import { CHAT_PACKS } from '../data/chatLines';
+
+export type ContentId = 'song' | 'emote' | 'chat';
+export interface ContentDef { id: ContentId; total: () => number; start: number; fullAt: number; name: (i: number) => string }
+export const CONTENT: ContentDef[] = [
+  { id: 'song', total: () => TRACKS.length, start: 0.35, fullAt: 22, name: (i) => `리듬 곡 「${TRACKS[i].title}」` },
+  { id: 'emote', total: () => EMOTES.length, start: 0.55, fullAt: 18, name: (i) => `합방 이모트 ${EMOTES[i]}` },
+  { id: 'chat', total: () => CHAT_PACKS.length, start: 0.5, fullAt: 35, name: (i) => `채팅 반응 '${CHAT_PACKS[i].name}'` },
+];
+const C = (id: ContentId) => CONTENT.find((c) => c.id === id)!;
+/** 이 레벨에 열려 있는 비율 (0~1) */
+export const openShare = (c: ContentDef, lv: number) => Math.min(1, c.start + (1 - c.start) * Math.max(0, (lv - 1) / (c.fullAt - 1)));
+/** 이 레벨에 열려 있는 개수 (목록 앞에서부터) */
+export const openCount = (c: ContentDef, lv: number) => Math.max(1, Math.min(c.total(), Math.round(c.total() * openShare(c, lv))));
+
+export type PerkKind = 'squad' | 'mini';
+export const PERKS: { lv: number; kind: PerkKind; text: string }[] = [
   { lv: 15, kind: 'squad', text: '응원단 4번째 칸' },
-  { lv: 16, kind: 'song', text: '리듬 게임 새 곡' },
-  { lv: 18, kind: 'emote', text: '합방 이모트 2개 (🙇 · 👑)' },
-  { lv: 22, kind: 'song', text: '리듬 게임 새 곡 (8곡 모두)' },
   { lv: 25, kind: 'mini', text: '방송 한 번에 미니게임 3번' },
   { lv: 30, kind: 'squad', text: '응원단 5번째 칸' },
 ];
-const count = (s: GameState, k: UnlockKind) => UNLOCKS.filter((u) => u.kind === k && myLevel(s) >= u.lv).length;
-/** 리듬 게임에서 나올 수 있는 곡 수 (처음 3곡) */
-export const songsOpen = (s: GameState) => 3 + count(s, 'song');
+const perkCount = (s: GameState, k: PerkKind) => PERKS.filter((u) => u.kind === k && myLevel(s) >= u.lv).length;
+
+/** 리듬 게임에서 나올 수 있는 곡 수 */
+export const songsOpen = (s: GameState) => openCount(C('song'), myLevel(s));
+/** 합방 이모트 수 */
+export const emotesOpen = (s: GameState) => openCount(C('emote'), myLevel(s));
+/** 방송 채팅에 쓰이는 팩 */
+export const chatPacksOpen = (s: GameState) => CHAT_PACKS.slice(0, openCount(C('chat'), myLevel(s)));
 /** 응원단 칸 수 (처음 3칸) */
-export const squadSlots = (s: GameState) => 3 + count(s, 'squad');
-/** 방송 한 번에 할 수 있는 미니게임 수 (기본값은 balance.json minigame.maxPerStream) */
-export const miniMaxBonus = (s: GameState) => count(s, 'mini');
-export const emotesOpen = (s: GameState) => 5 + 2 * count(s, 'emote');
-export function unlocksAt(lv: number) { return UNLOCKS.filter((u) => u.lv === lv); }
-export function nextUnlock(s: GameState) { return UNLOCKS.find((u) => u.lv > myLevel(s)) ?? null; }
+export const squadSlots = (s: GameState) => 3 + perkCount(s, 'squad');
+/** 방송 한 번에 할 수 있는 미니게임 수에 더해지는 값 (기본값은 balance.json minigame.maxPerStream) */
+export const miniMaxBonus = (s: GameState) => perkCount(s, 'mini');
+
+/** from 레벨 다음부터 to 레벨까지 새로 열리는 것 (레벨업 창) */
+export function unlocksBetween(from: number, to: number): { lv: number; text: string }[] {
+  const out: { lv: number; text: string }[] = [];
+  for (let lv = from + 1; lv <= to; lv++) {
+    for (const p of PERKS) if (p.lv === lv) out.push({ lv, text: p.text });
+    for (const c of CONTENT) for (let i = openCount(c, lv - 1); i < openCount(c, lv); i++) out.push({ lv, text: c.name(i) });
+  }
+  return out;
+}
+/** 다음에 열리는 것 */
+export function nextUnlock(lv: number): { lv: number; text: string; more: number } | null {
+  for (let l = lv + 1; l <= 200; l++) {
+    const u = unlocksBetween(l - 1, l);
+    if (u.length) return { lv: l, text: u[0].text, more: u.length - 1 };
+  }
+  return null;
+}
 /** 응원단 칸을 레벨에 맞춘다 (늘어나기만 한다) */
 export function fitSquad(s: GameState) {
   s.squad ??= [null, null, null];

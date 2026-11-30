@@ -4,29 +4,11 @@ import { useState } from 'react';
 import { COS, COS_BY_ID, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
 import { BONUS_LABEL, RARITY_COLOR } from '../data/fans';
 import { crisisBlocks } from '../game/crisis';
-import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsStats } from '../game/closet';
+import { equipKey, PLATFORMS, cosPull, equipCos, perception, snsStats } from '../game/closet';
 import type { GameState } from '../game/types';
 import { asset, short } from './common';
 import type { Act } from './Sheets';
 import { cue } from './cue';
-export function DrawerPage({ g }: { g: GameState }) {
-  const items = drawerItems(g);
-  const [sel, setSel] = useState(items[0]?.id);
-  const cur = items.find((i) => i.id === sel) ?? items[0];
-  return (
-    <div className="xpage drawer">
-      <div className="xhead ribbon">내 서랍</div>
-      <div className="drawer-grid">
-        {items.map((i) => (
-          <button key={i.id} className={'dslot' + (i.id === cur.id ? ' on' : '')} onClick={() => { setSel(i.id); }}>
-            <span className="di">{i.icon}</span><small>{i.name}</small><em>{short(i.n)}</em>
-          </button>
-        ))}
-      </div>
-      <div className="dinfo"><b>{cur.icon} {cur.name}</b> <i>x {cur.n.toLocaleString()}</i><p>{cur.desc}</p></div>
-    </div>
-  );
-}
 export function CafePage({ g }: { g: GameState }) {
   const per = perception(g);
   return (

@@ -1319,3 +1319,21 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .ttl.lock { opacity: .55; }
 .mtile { position: relative; } .mtile .dot-badge { position: absolute; top: 4px; right: 6px; }
 .pvp-title { margin-left: 6px; font: 11px var(--body, sans-serif); font-style: normal; color: #c23f78; }
+
+/* ===== 보물창고 (src/ui/Treasure.tsx) ===== */
+.treasure { display: flex; flex-direction: column; gap: 8px; }
+.treasure .seg { flex-wrap: wrap; }
+.seg-n { margin-left: 4px; font: 10px var(--body, sans-serif); opacity: .7; }
+.rar-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.rar-filter button { padding: 4px 10px; border-radius: 99px; border: 1.5px solid var(--rc, #d9cff0); background: rgba(255, 255, 255, .85); color: var(--ink); font: 13px var(--font); }
+.rar-filter button.on { background: var(--rc, #b9a6e6); color: #fff; }
+.rar-filter small { font: 10px var(--body, sans-serif); opacity: .8; }
+.cos-tab { display: flex; flex-direction: column; gap: 10px; }
+.cos-head { font: 15px var(--font); font-weight: 400; } .cos-head small { font: 11px var(--body, sans-serif); color: var(--ink2); }
+.cos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 4px; }
+.cos-item { position: relative; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .92); box-shadow: inset 0 0 0 1.5px var(--rc); }
+.cos-item .ci { grid-row: span 2; font-size: 24px; text-align: center; }
+.cos-item b { font: 13px var(--font); font-weight: 400; } .cos-item small { font-size: 11px; color: var(--ink2); }
+.cos-item.locked { opacity: .5; box-shadow: inset 0 0 0 1.5px #e3dcf0; }
+.cos-item.on { background: linear-gradient(120deg, #fff, #ffeef5); }
+.cos-item em { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 10px; color: #c23f78; }

@@ -223,10 +223,10 @@ export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
-    ['book', '추억 도감', 'prop_letter', '팬 사연 · 세트 · 칭호'],
+    ['book', '추억 도감', 'prop_letter', '팬 사연 · 클립 · 일지'],
     ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],
     ['settings', '설정', 'ic_mission', '소리 · 모션'],
-    ['drawer', '내 서랍', 'ic_chest', '아이템 · 설명'],
+    ['drawer', '보물창고', 'ic_chest', '팬카드 · 세트 · 꾸미기 · 칭호'],
     ['cafe', '팬카페·SNS', 'ic_heart', '회원수 · 평판'],
     ['closet', '꾸미기 뽑기', 'prop_gacha', '마이크·배경·헤어·옷'],
     ['install', '앱 설치', 'prop_gift', '홈 화면에 추가'],

@@ -6,7 +6,7 @@ import { FAN_STORIES } from '../data/fanStories';
 import { albumClaimable, albumPct, checkTitles, claimAlbum, claimSet, setBonus, setProgress, storyOpen, storyText, titleList } from './collection';
 import { newGame, startLive } from './engine';
 import { LV_GATE, addXp, bonus, initV3 } from './progress';
-import { UNLOCKS, cumXp, fitSquad, showLevel, songsOpen, squadSlots } from './level';
+import { CONTENT, chatPacksOpen, cumXp, emotesOpen, fitSquad, nextUnlock, openCount, showLevel, songsOpen, squadSlots, unlocksBetween } from './level';
 import type { GameState } from './types';
 
 const fresh = (): GameState => { const s = newGame({ name: '루나', outfit: 'luna', favorite: 'talk', reason: '' }); initV3(s); s.missionLog = []; return s; };
@@ -37,7 +37,26 @@ describe('방송인 레벨', () => {
     expect(squadSlots(s)).toBe(5);
     fitSquad(s);
     expect(s.squad).toHaveLength(5);
-    expect(UNLOCKS.every((u, i) => i === 0 || u.lv >= UNLOCKS[i - 1].lv)).toBe(true);
+  });
+  it('콘텐츠는 개수가 아니라 비율로 열린다: 레벨이 오르면 늘기만 하고, fullAt 에 전부 열린다', () => {
+    for (const c of CONTENT) {
+      let prev = 0;
+      for (let lv = 1; lv <= c.fullAt + 5; lv++) { const n = openCount(c, lv); expect(n).toBeGreaterThanOrEqual(prev); prev = n; }
+      expect(openCount(c, c.fullAt)).toBe(c.total());
+      expect(openCount(c, 1)).toBeGreaterThanOrEqual(1);
+    }
+    // 목록이 두 배가 되면 Lv.1 에 열리는 개수도 대략 두 배 (비율이라서)
+    const big = { ...CONTENT[0], total: () => CONTENT[0].total() * 2 };
+    expect(openCount(big, 1)).toBeGreaterThanOrEqual(openCount(CONTENT[0], 1) * 2 - 1);
+  });
+  it('레벨업 창의 해금 목록은 각 레벨에 열린 것을 빠짐없이 센다', () => {
+    const all = unlocksBetween(1, 60);
+    const content = CONTENT.reduce((a, c) => a + c.total() - openCount(c, 1), 0);
+    expect(all.length).toBe(content + 3); // + 응원단 칸 2 · 미니게임 1
+    expect(nextUnlock(1)!.lv).toBeGreaterThan(1);
+    const s = fresh();
+    expect(chatPacksOpen(s).length).toBeGreaterThanOrEqual(5);
+    expect(emotesOpen(s)).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -107,5 +126,35 @@ describe('응원단 팬은 방송에 온다', () => {
     const v = s.live!.viewers.find((x) => x.id === 'lightcue');
     expect(v?.via).toBe('응원단');
     expect(v?.exit).toBe(75);
+  });
+});
+
+describe('채팅 다양성', () => {
+  it('기본 팩에 모든 반응 칸이 있고, 열린 팩이 늘수록 고를 문장이 많아진다', async () => {
+    const { CHAT_PACKS } = await import('../data/chatLines');
+    const { chatPool } = await import('./chatter');
+    for (const b of ['lol', 'love', 'wow', 'ask', 'troll', 'chat', 'open', 'end', 'reply', 'tip'] as const) expect(CHAT_PACKS[0].lines[b]?.length, b).toBeGreaterThan(0);
+    const s = fresh();
+    const low = chatPool(s, 'ask', 'talk').length;
+    addXp(s, cumXp(1500));
+    expect(chatPool(s, 'ask', 'talk').length).toBeGreaterThan(low);
+  });
+  it('반응 버튼용 채팅은 그 무드 칸의 문장이다 (ㅋㅋ 버튼에 질문이 오지 않게)', async () => {
+    const { CHAT_PACKS } = await import('../data/chatLines');
+    const s = fresh();
+    s.logs.push({ day: 0, chapter: 1, topic: 'talk', peak: 1, unique: 1, revisit: 0, newFollowers: 0, scene: '', sceneTitle: '', expr: 'happy', outfit: 'luna', tags: [], p: 0, won: 0 } as never);
+    s.followers = 3000; s.chapter = 3;
+    const texts = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      startLive(s, 'talk');
+      for (const c of s.live!.chats) {
+        texts.add(c.text);
+        if (!c.mood || c.kind || s.tone) continue;
+        const all = CHAT_PACKS.flatMap((p) => p.lines[c.mood!] ?? []).map((t) => t.replaceAll('{name}', s.name));
+        expect(all, `${c.mood}: ${c.text}`).toContain(c.text);
+      }
+      s.live = null;
+    }
+    expect(texts.size).toBeGreaterThan(40);
   });
 });

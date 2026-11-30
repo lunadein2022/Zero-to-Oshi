@@ -1,23 +1,21 @@
-// 추억 도감: 팬 · 사연 / 세트(도감 달성 보상) / 칭호 / 클립 / 일지
+// 추억 도감: 팬 · 사연 / 클립 / 일지 (모은 물건은 보물창고 src/ui/Treasure.tsx)
 import { useState } from 'react';
-import { ALBUM_MILESTONES, CARD_SETS } from '../data/collection';
-import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
-import { STORY_HOW, albumClaimable, albumPct, claimAlbum, claimSet, markStoryRead, owned, setProgress, storyOpen, storyText, storyUnread, titleList } from '../game/collection';
+import { CARD_DEF, CARD_IDS, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
+import { STORY_HOW, markStoryRead, storyOpen, storyText, storyUnread } from '../game/collection';
 import { fanRarity } from '../game/realtime';
-import type { GameState, Reward, Topic } from '../game/types';
+import type { GameState, Topic } from '../game/types';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
-import { Modal, RewardRow, asset, short } from './common';
+import { Modal, asset, short } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
-type Tab = 'fan' | 'set' | 'title' | 'clip' | 'log';
-export function CollectionScreen({ g, act, got }: { g: GameState; act: Act; got: (r: Reward | null | undefined, title?: string) => void }) {
+type Tab = 'fan' | 'clip' | 'log';
+export function CollectionScreen({ g, act }: { g: GameState; act: Act }) {
   const [tab, setTab] = useState<Tab>('fan');
   const [story, setStory] = useState<string | null>(null);
-  const claimable = CARD_SETS.filter((x) => { const p = setProgress(g, x.id); return p.done && !p.claimed; }).length + albumClaimable(g).filter((m) => m.ok && !m.claimed).length;
   const unread = CARD_IDS.filter((id) => storyUnread(g, id)).length;
-  const tabs: [Tab, string, number][] = [['fan', '💌 팬 · 사연', unread], ['set', '🃏 세트', claimable], ['title', '🏅 칭호', 0], ['clip', '🎬 클립', 0], ['log', '📖 일지', 0]];
+  const tabs: [Tab, string, number][] = [['fan', '💌 팬 · 사연', unread], ['clip', '🎬 클립', 0], ['log', '📖 일지', 0]];
   return (
     <div className="collection">
       <div className="seg">
@@ -26,8 +24,6 @@ export function CollectionScreen({ g, act, got }: { g: GameState; act: Act; got:
         ))}
       </div>
       {tab === 'fan' && <FanTab g={g} onOpen={(id) => { setStory(id); act((s) => markStoryRead(s, id)); }} />}
-      {tab === 'set' && <SetTab g={g} act={act} got={got} />}
-      {tab === 'title' && <TitleTab g={g} act={act} />}
       {tab === 'clip' && (
         <div className="clips">
           {g.clips.length === 0 && <p className="muted center">🎬 저녁에 클립 편집을 해 보세요</p>}
@@ -116,68 +112,3 @@ function StoryModal({ g, id, onClose }: { g: GameState; id: string; onClose: () 
   );
 }
 
-function SetTab({ g, act, got }: { g: GameState; act: Act; got: (r: Reward | null | undefined, title?: string) => void }) {
-  const pct = albumPct(g);
-  const ms = albumClaimable(g);
-  return (
-    <div className="set-tab">
-      <div className="album">
-        <div className="album-head"><b>팬카드 도감</b><span>{CARD_IDS.filter((id) => owned(g, id)).length}/{CARD_IDS.length} · {pct}%</span></div>
-        <div className="album-bar"><i style={{ width: `${pct}%` }} />{ALBUM_MILESTONES.map((m) => <span key={m.pct} style={{ left: `${m.pct}%` }} />)}</div>
-        <div className="album-ms">
-          {ms.map((m) => (
-            <button key={m.i} className={'btn small' + (m.ok && !m.claimed ? ' primary' : '')} disabled={!m.ok || m.claimed}
-              onClick={() => { let r: Reward | null = null; act((s) => { r = claimAlbum(s, m.i); }); got(r, `도감 ${m.pct}% 달성!`); }}>
-              {m.claimed ? '✓' : ''} {m.pct}%
-            </button>
-          ))}
-        </div>
-      </div>
-      {CARD_SETS.map((x) => {
-        const p = setProgress(g, x.id);
-        return (
-          <div key={x.id} className={'cset' + (p.claimed ? ' done' : p.done ? ' ready' : '')}>
-            <div className="cset-head">
-              <b>{x.icon} {x.name}</b>
-              <small>{p.have}/{p.need} · 완성하면 {BONUS_LABEL[x.kind]} +{Math.round(x.pct * 100 * (x.kind === 'quality' ? 0.5 : 1))}% 영구 · 칭호</small>
-            </div>
-            <div className="cset-cards">
-              {x.cards.map((id) => (
-                <span key={id} className={owned(g, id) ? 'on' : ''} style={{ ['--rc' as string]: RARITY_COLOR[CARD_DEF[id].r] }} title={owned(g, id) ? FAN_BY_ID[id].name : '???'}>
-                  <img src={asset('fan_' + id)} alt="" />
-                </span>
-              ))}
-            </div>
-            <div className="cset-foot">
-              <RewardRow r={x.reward} />
-              {p.claimed ? <em>✓ 완성</em> : (
-                <button className="btn small primary" data-skin="btn_primary" disabled={!p.done}
-                  onClick={() => { let r: Reward | null = null; act((s) => { r = claimSet(s, x.id); }); got(r, `${x.name} 완성!`); }}>받기</button>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function TitleTab({ g, act }: { g: GameState; act: Act }) {
-  const list = titleList(g);
-  const have = list.filter((t) => t.got).length;
-  return (
-    <div className="title-tab">
-      <p className="count">칭호 {have}/{list.length} · 단 칭호는 이름 옆과 합방 대기실에 보여요</p>
-      <div className="title-list">
-        {list.map((t) => (
-          <button key={t.id} className={'ttl' + (t.got ? '' : ' lock') + (g.title === t.id ? ' on' : '')} disabled={!t.got}
-            onClick={() => { cue('tap'); act((s) => { s.title = s.title === t.id ? null : t.id; }); }}>
-            <span>{t.got ? t.icon : '🔒'}</span>
-            <div><b>{t.got ? t.name : '???'}</b><small>{t.how}</small></div>
-            {g.title === t.id && <em>달고 있음</em>}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

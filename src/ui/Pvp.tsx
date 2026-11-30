@@ -8,6 +8,7 @@ import { PVP, type Peer, type PvpProfile } from '../game/pvp';
 import type { GameState, Outfit, Topic } from '../game/types';
 import * as net from '../net/session';
 import { emotesOpen } from '../game/level';
+import { EMOTES } from '../data/emotes'; // 방송인 레벨에 따라 앞에서부터 열린다
 import type { Status } from '../net/transport';
 import { Avatar, Sheet, asset } from './common';
 import { cue, voice } from './cue';
@@ -15,8 +16,7 @@ import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 
 const GAME_NAME: Record<Topic, string> = { song: '리듬', game: '굿즈', talk: '글자 퍼즐' };
-/** 이모트: 처음 5개, 방송인 Lv.6 · 18 에 2개씩 더 (src/game/level.ts) */
-const EMOTES = ['👏', 'ㅋㅋㅋ', '🔥', 'GG', '💜', '🎉', '😭', '🙇', '👑'];
+
 const outfitOf = (c: string): Outfit => (CHAR_BY_ID[c] ? (c as Outfit) : 'luna');
 const short = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만` : n.toLocaleString());
 
