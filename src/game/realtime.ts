@@ -6,7 +6,7 @@ import { BALANCE } from '../data/balance';
 // v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES } from '../data/fans';
-import { TOPIC_SKILL } from './data';
+import { skillPower } from './lesson';
 import { CROWD_LINES, FAN_LINES, ccvAt } from './engine';
 import { chance, pick, rand, randInt } from './store';
 import { persona, toneLine } from './persona';
@@ -169,7 +169,7 @@ export function useSkill(s: GameState, acc: number): 'perfect' | 'good' | 'miss'
   const L = s.live;
   if (!L || L.finished || L.pendingCard || L.hype === undefined) return 'cool';
   if (L.t < L.skillAt) return 'cool';
-  const lv = s.skills[TOPIC_SKILL[L.topic]].lv;
+  const lv = skillPower(s, L.topic); // 방송 실력 + 레슨
   L.skillAt = L.t + SKILL_CD;
   let res: 'perfect' | 'good' | 'miss';
   if (acc >= 0.85) {

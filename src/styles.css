@@ -519,6 +519,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 .sq-head { display: flex; align-items: baseline; gap: 6px; }
 .sq-head b { font-size: 17px; }
 .sq-head small { font-size: 11px; color: var(--mint); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-head small.sq-how { color: var(--ink2, #8a7fa8); font-weight: 400; }
 .sq-slots { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; } /* 칸 수는 방송인 레벨에 따라 3~5 (+ 잠긴 칸 1) */
 .sq-slot, .sq-book { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #f2ebff; border: 2.5px dashed #c7b5ff; display: flex; align-items: center; justify-content: center; }
 .sq-slot.empty span { font-size: 28px; color: var(--purple2); animation: pulse 1.6s infinite; }
@@ -1369,3 +1370,7 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 
 .wardrobe-stage { position: relative; display: block; overflow: hidden; }
 .wardrobe-stage .avatar.wear-preview { position: absolute; inset: 5px; width: auto; height: auto; aspect-ratio: auto; }
+/* 전문 레슨 고르기: 이름 아래 단계 · 레슨비 */
+.lesson-pick button { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.lesson-pick button small { font-size: 10.5px; opacity: .85; white-space: nowrap; }
+.skill-row .lesson-lv { font-size: 11px; color: var(--pink, #ff6fb0); }

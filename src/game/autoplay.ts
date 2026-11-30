@@ -12,11 +12,12 @@ import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { crisisBlocks, resolveCrisisIfDue } from './crisis';
 import {
   advanceLive, availableDayActions, buyModel, checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, eveningAllowed, finishLive,
-  regulars, resolveCard, resolveNoticeChoice, skipStream, startLive,
+  regulars, resolveCard, resolveNoticeChoice, skipStream, startLive, weeklyCost,
 } from './engine';
 import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, upgradeGear } from './progress';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
+import { canLesson, lessonCost } from './lesson';
 import { goPhase } from './fsm';
 
 export interface AutoOpts {
@@ -108,7 +109,10 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     }
   }
   if (s.phase === 'evening') {
+    // 레슨: 생활비 몇 주치를 남기고도 낼 수 있으면, 이틀에 한 번 (가장 싼 분야부터)
+    const lk = (['talk', 'game', 'song'] as Skill[]).filter((k) => canLesson(s, k) && s.money - (lessonCost(s, k) ?? 0) > weeklyCost(s) * 4).sort((a, b) => (lessonCost(s, a) ?? 0) - (lessonCost(s, b) ?? 0))[0];
     if ((s.stamina < 35 && !careless) || !eveningAllowed(s, 'clip')) doEvening(s, 'rest');
+    else if (lk && !careless && s.day % 2 === 0) doEvening(s, 'lesson', { skill: lk });
     else if (s.finaleDone) doEvening(s, 'upload', { platform: PLATFORM_IDS[s.day % 3] });
     else if (s.day % 4 === 0) doEvening(s, 'setup');
     else if (careless) doEvening(s, 'allnight');

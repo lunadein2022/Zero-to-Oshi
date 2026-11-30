@@ -151,7 +151,7 @@ export interface LiveState {
 // ===== 기록 =====
 export interface LogEntry {
   /** 결산의 '내가 키운 힘' (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
-  boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew'; label: string; pct: number }[];
+  boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson'; label: string; pct: number }[];
   day: number;
   chapter: number;
   topic: Topic | null; // null = 휴방
@@ -249,6 +249,7 @@ export interface GameState {
   p: number;
   followers: number;
   skills: Record<Skill, { lv: number; exp: number }>;
+  lessons?: Partial<Record<Skill, number>>; // 전문 레슨 단계 (방송 실력 Lv.10 이후 용돈으로)
   items: string[];
   controversy: number;
   monetized: boolean;

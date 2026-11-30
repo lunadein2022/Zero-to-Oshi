@@ -3,9 +3,11 @@ import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
 import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
 import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_RULES } from '../data/gear';
 import { RULES } from '../data/rules';
+import { lessonQuality } from './lesson';
+import { BALANCE } from '../data/balance';
 import { persona } from './persona';
 import { rand } from './store';
-import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
+import type { BonusKind, GameState, MissionKey, Rarity, Reward, Topic } from './types';
 import { cosBonus } from './closet';
 import { setBonus } from './collection';
 import { fitSquad, showLevel } from './level';
@@ -147,7 +149,7 @@ export function gearQuality(s: GameState, topic: string) {
 }
 
 /** 방송 결산의 '내가 키운 힘': 장비 · 응원단 · 꾸미기 · 세트 · 동료가 각각 얼마나 보탰나 (%, 실제 계산에 쓰는 값) */
-export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew'; label: string; pct: number }
+export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson'; label: string; pct: number }
 export function boostsOf(s: GameState, topic: string): Boost[] {
   const out: Boost[] = [];
   const add = (who: Boost['who'], label: string, v: number) => { const pct = Math.round(v * 1000) / 10; if (pct > 0) out.push({ who, label, pct }); };
@@ -158,6 +160,7 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('cos', L, cosBonus(s, k) * m);
     add('set', L, setBonus(s, k) * m);
   }
+  add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
   add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
   add('crew', '팔로워', clv(s, 'editor') * CREW_FX.editorFollow);
   add('crew', '수익', clv(s, 'manager') * CREW_FX.managerMoney);
@@ -172,16 +175,24 @@ export function cardBonus(id: string, lv: number) {
   const d = CARD_DEF[id];
   return RARITY_BASE[d.r] * (1 + 0.25 * (lv - 1));
 }
-/** 응원단(편성한 팬카드)만의 보너스 (배율 적용 전) */
+/** 그 팬의 애청자 레벨 (방송에 올 때마다 오른다. 응원단 팬은 매번 온다) */
+export const fanLv = (s: GameState, id: string) => s.fanExp?.[id]?.lv ?? 1;
+/** 애청자 레벨이 응원단 보너스에 곱해지는 배율: 레벨 1당 +squadPerLv, squadLvCap 까지 */
+export function fanMul(s: GameState, id: string) {
+  const G = BALANCE.fanGrowth;
+  return 1 + G.squadPerLv * (Math.min(G.squadLvCap, fanLv(s, id)) - 1);
+}
+/** 응원단에 넣은 그 팬 한 명의 힘 = 카드 보너스 × 애청자 배율 */
+export const memberBonus = (s: GameState, id: string) => (s.cards?.[id] ? cardBonus(id, s.cards[id].lv) * fanMul(s, id) : 0);
+/** 응원단(편성한 팬카드)만의 보너스 (배율 적용 전). 카드 레벨(뽑기) × 애청자 레벨(내 방송에 온 횟수) */
 export function squadBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const id of s.squad ?? []) {
     if (!id) continue;
-    const c = s.cards?.[id];
     const d = CARD_DEF[id];
-    if (!c || !d) continue;
-    if (d.kind === kind) b += cardBonus(id, c.lv);
-    if (id === 'raid3' && kind === 'xp') b += cardBonus(id, c.lv) / 2;
+    if (!s.cards?.[id] || !d) continue;
+    if (d.kind === kind) b += memberBonus(s, id);
+    if (id === 'raid3' && kind === 'xp') b += memberBonus(s, id) / 2;
   }
   return b;
 }

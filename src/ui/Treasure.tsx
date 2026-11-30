@@ -6,7 +6,7 @@ import { COS, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
 import { drawerItems } from '../game/closet';
 import { albumClaimable, albumPct, claimAlbum, claimSet, owned, setProgress, storyOpen, titleList } from '../game/collection';
-import { bonusMul, cardBonus, cardNextNeed } from '../game/progress';
+import { bonusMul, cardBonus, cardNextNeed, fanLv, fanMul, memberBonus } from '../game/progress';
 import type { GameState, Rarity, Reward } from '../game/types';
 import { Modal, RewardRow, asset, short } from './common';
 import { cue } from './cue';
@@ -85,7 +85,7 @@ function CardModal({ g, id, onClose }: { g: GameState; id: string; onClose: () =
         <div>
           <small style={{ color: RARITY_COLOR[d.r] }}>{d.r} · {d.title}</small>
           <b>{FAN_BY_ID[id].name}</b>
-          <span>응원단 보너스 · {BONUS_LABEL[d.kind]} +{Math.round(cardBonus(id, c.lv) * bonusMul(d.kind) * 1000) / 10}%</span>
+          <span>응원단 보너스 · {BONUS_LABEL[d.kind]} +{Math.round(memberBonus(g, id) * bonusMul(d.kind) * 1000) / 10}% <small className="muted">(카드 {Math.round(cardBonus(id, c.lv) * bonusMul(d.kind) * 1000) / 10}% × 💜애청 Lv.{fanLv(g, id)} ×{fanMul(g, id).toFixed(2)})</small></span>
           <small className="muted">카드 Lv.{c.lv}{next ? ` · 다음 레벨까지 중복 ${next.need - next.have}장` : ' · 최대 레벨'}{set ? ` · ${set.icon} ${set.name}` : ''} · 사연 {storyOpen(g, id)}/3화 (추억 도감)</small>
         </div>
       </div>

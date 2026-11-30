@@ -4,6 +4,7 @@ import { titleName } from '../game/collection';
 import { SKILL_LABEL } from '../game/data';
 import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
+import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonCost, lessonLv, lessonOpen } from '../game/lesson';
 import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab } from '../game/collab';
 import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
@@ -282,7 +283,7 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: Eveni
       <PanelHead icon="🌙" title="저녁 한 시간" sub="하나만!" />
       <div className="pp-grid">
         {list.map((x) => (
-          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { setSel(x.id); }}>
+          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { setSel(x.id); if (x.id === 'lesson' && !canLesson(g, skill)) { const k = (['talk', 'game', 'song'] as Skill[]).find((q) => canLesson(g, q)); if (k) setSkill(k); } }}>
             <span>{x.icon}</span><b>{x.name}</b>
           </button>
         ))}
@@ -293,13 +294,22 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: Eveni
           {(sel === 'practice' || sel === 'allnight') && (
             <div className="mini-pick">{(['talk', 'game', 'song'] as Skill[]).map((k) => <button key={k} className={skill === k ? 'on' : ''} onClick={() => setSkill(k)}>{TOPIC_ICON[k]}{SKILL_LABEL[k]}</button>)}</div>
           )}
+          {sel === 'lesson' && (
+            <div className="mini-pick lesson-pick">{(['talk', 'game', 'song'] as Skill[]).map((k) => {
+              const open = lessonOpen(g, k), lv = lessonLv(g, k), cost = lessonCost(g, k);
+              return <button key={k} className={skill === k ? 'on' : ''} disabled={!canLesson(g, k)} onClick={() => setSkill(k)}>
+                {LESSON_ICON[k]}{LESSON_NAME[k]}
+                <small>{!open ? `🔒 ${SKILL_LABEL[k]} Lv.${LESSON.unlockLv}` : cost === null ? `${lv}/${LESSON.max} 완료` : `${lv}→${lv + 1}단계 · ${won(cost)}`}</small>
+              </button>;
+            })}</div>
+          )}
           {sel === 'upload' && (
             <div className="mini-pick">{PLATFORM_IDS.map((id) => <button key={id} className={platform === id ? 'on' : ''} onClick={() => setPlatform(id)}>{UPLOADS[id].icon}{UPLOADS[id].content}<small> ⚡−{UPLOADS[id].stamina} · 구독 {short(platforms(g)[id].subs)}</small></button>)}</div>
           )}
           {(sel === 'clip' || sel === 'allnight') && scenes.length > 1 && (
             <div className="mini-pick">{scenes.slice(0, 3).map((_sc, i) => <button key={i} className={sceneIdx === i ? 'on' : ''} onClick={() => setSceneIdx(i)}>🎬{i + 1}</button>)}</div>
           )}
-          <button className="btn primary" data-skin="btn_primary" onClick={() => { onDo(sel!, { skill, sceneIdx, platform }); }}>{a.icon} 하기</button>
+          <button className="btn primary" data-skin="btn_primary" disabled={sel === 'lesson' && !canLesson(g, skill)} onClick={() => { onDo(sel!, { skill, sceneIdx, platform }); }}>{a.icon} 하기</button>
         </div>
       ) : <p className="pp-hint">활동을 골라요 · 🎁 굿즈 부업은 🎟️·💖 획득!</p>}
     </div>

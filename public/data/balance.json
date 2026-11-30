@@ -72,6 +72,36 @@
       "peak": 0.14
     }
   },
+  "quality": {
+    "_설명": {
+      "knee": "방송 품질이 이 값을 넘으면 넘는 만큼 덜 오른다",
+      "over": "knee 를 넘는 부분에 곱하는 값",
+      "max": "방송 품질 최대"
+    },
+    "knee": 1.7,
+    "over": 0.4,
+    "max": 2.6
+  },
+  "lesson": {
+    "_설명": {
+      "unlockLv": "방송 실력이 이 레벨이 되면 그 분야 레슨이 열린다",
+      "max": "분야마다 레슨 최대 단계",
+      "costBase": "1단계 레슨비(원)",
+      "costGrowth": "단계마다 레슨비 배율",
+      "quality": "레슨 1단계당 그 분야 방송 품질",
+      "power": "레슨 1단계당 필살기(텐션·점수)에 더하는 실력",
+      "stamina": "레슨 한 번 체력 소모",
+      "mental": "레슨 한 번 멘탈 변화"
+    },
+    "unlockLv": 10,
+    "max": 20,
+    "costBase": 500000,
+    "costGrowth": 1.28,
+    "quality": 0.03,
+    "power": 1,
+    "stamina": 10,
+    "mental": -2
+  },
   "crisisRules": {
     "_설명": {
       "repeatDays": "같은 위기가 이 일수 안에 다시 오면",
@@ -136,7 +166,9 @@
       "clubPerFan": "참석자 1명당 팬클럽 EXP",
       "fanNeed": "애청자 다음 레벨 = 레벨 × 이 값",
       "clubNeed": "팬클럽 다음 레벨 = 레벨 × 이 값",
-      "logMax": "방송 기록에 남기는 애청자 수"
+      "logMax": "방송 기록에 남기는 애청자 수",
+      "squadPerLv": "응원단 팬의 애청자 레벨 1당 응원단 보너스 증가 (0.05 = +5%)",
+      "squadLvCap": "응원단 보너스에 반영하는 애청자 레벨 상한"
     },
     "base": 5,
     "perChat": 2,
@@ -144,7 +176,9 @@
     "clubPerFan": 5,
     "fanNeed": 20,
     "clubNeed": 30,
-    "logMax": 20
+    "logMax": 20,
+    "squadPerLv": 0.05,
+    "squadLvCap": 21
   },
   "collab": {
     "_설명": {

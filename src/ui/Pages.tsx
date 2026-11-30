@@ -4,8 +4,8 @@ import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from 
 import { GEAR, GEAR_RULES } from '../data/gear';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
-  bonus, canCrewUp, canPull, canUpgrade, cardBonus,
-  cardNextNeed, clv, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
+  bonus, canCrewUp, canPull, canUpgrade,
+  cardNextNeed, clv, fanLv, memberBonus, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
 } from '../game/progress';
 import type { BonusKind, GameState } from '../game/types';
 import { Ico, Sheet, asset, short } from './common';
@@ -133,14 +133,14 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
         </button>
       </div>
       <div className="squad" data-skin="panel">
-        <div className="sq-head"><b>응원단</b><small>{kinds.length ? kinds.map((k) => `${BONUS_LABEL[k]} +${Math.round(bonus(g, k) * 100)}%`).join(' · ') : '카드를 넣으면 보너스!'}</small></div>
+        <div className="sq-head"><b>응원단</b><small className="sq-how">카드 Lv × 💜애청 Lv(내 방송에 올수록 ↑)</small><small>{kinds.length ? kinds.map((k) => `${BONUS_LABEL[k]} +${Math.round(bonus(g, k) * 100)}%`).join(' · ') : '카드를 넣으면 보너스!'}</small></div>
         <div className="sq-slots" style={{ ['--n' as string]: Math.min(6, g.squad.length + (g.squad.length < 5 ? 1 : 0)) }}>
           {g.squad.map((_, i) => {
             const id = g.squad[i];
             return (
               <button key={i} className={'sq-slot' + (id ? ' r-' + CARD_DEF[id].r : ' empty')} data-skin={id ? undefined : 'card_slot_empty'} style={id ? { ['--rc' as string]: RARITY_COLOR[CARD_DEF[id].r] } : undefined}
                 onClick={() => { setSlot(i); }}>
-                {id ? <><img src={asset('fan_' + id)} alt="" /><em>{CARD_DEF[id].r}</em><small>Lv.{g.cards[id]?.lv}</small></> : <span>＋</span>}
+                {id ? <><img src={asset('fan_' + id)} alt="" /><em>{CARD_DEF[id].r}</em><small>Lv.{g.cards[id]?.lv} · 💜{fanLv(g, id)}</small></> : <span>＋</span>}
               </button>
             );
           })}
@@ -166,7 +166,7 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
                   <img src={asset('fan_' + id)} alt="" />
                   <em>{d.r}</em>
                   <b>{c ? FAN_BY_ID[id]?.name : '???'}</b>
-                  {c && <small>Lv.{c.lv}{c.lv < GACHA.cardMax && nx ? ` (${nx.have}/${nx.need})` : ''} · {BONUS_LABEL[d.kind]}+{Math.round(cardBonus(id, c.lv) * 100)}%</small>}
+                  {c && <small>Lv.{c.lv}{c.lv < GACHA.cardMax && nx ? ` (${nx.have}/${nx.need})` : ''} · 💜{fanLv(g, id)} · {BONUS_LABEL[d.kind]}+{Math.round(memberBonus(g, id) * 100)}%</small>}
                   {inSquad && <i className="tag-in">출전</i>}
                 </button>
               );

@@ -1,3 +1,4 @@
+import { LESSON, lessonLv } from '../game/lesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
@@ -115,8 +116,8 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
         return (
           <div key={k} className="skill-row">
             <span>{TOPIC_ICON[k]} {SKILL_LABEL[k]}</span>
-            <b>Lv.{sk.lv}</b>
-            <div className="xpbar"><i style={{ width: need ? `${(sk.exp / need) * 100}%` : '100%' }} /></div>
+            <b>Lv.{sk.lv}{lessonLv(g, k) > 0 && <small className="lesson-lv"> +🎓{lessonLv(g, k)}</small>}</b>
+            <div className="xpbar"><i style={{ width: need ? `${(sk.exp / need) * 100}%` : `${(lessonLv(g, k) / LESSON.max) * 100}%` }} /></div>
           </div>
         );
       })}
