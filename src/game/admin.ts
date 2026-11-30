@@ -12,6 +12,10 @@ const K_ADMIN = 'zto.admin';
 const K_SLOTS = 'zto.admin.slots';
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
+/** 설정에서 켜고 끄기 (홈 화면에 추가한 앱은 주소창이 없고, 사파리와 저장 공간도 따로라 ?admin=1 을 쓸 수 없다) */
+export function setAdmin(on: boolean) {
+  try { if (on) localStorage.setItem(K_ADMIN, '1'); else localStorage.removeItem(K_ADMIN); } catch { /* 저장 불가 */ }
+}
 export function adminEnabled(): boolean {
   try {
     const q = new URLSearchParams(location.search).get('admin');

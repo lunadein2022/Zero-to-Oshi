@@ -10,6 +10,8 @@ import { tierName, xpNeed } from '../game/progress';
 import { broadcastPower, fanRarity } from '../game/realtime';
 import type { GameState, Meta, Skill, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';
+import { adminEnabled, setAdmin } from '../game/admin';
+import { APP_VERSION } from '../data/changelog';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { cue } from './cue';
 import { OnAirTransition } from './Transition';
@@ -233,6 +235,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
       <Backup />
+      <VersionTap />
       <button className="btn" onClick={onInstall}>📲 홈 화면에 추가</button>
       {inGame && <button className="btn" onClick={onTitle}>🏠 타이틀로</button>}
       {!confirm ? (
@@ -257,6 +260,26 @@ function Volume({ label, value, onChange, disabled, test }: { label: string; val
         onPointerUp={() => { if (test) cue('rPerfect', 0); }} onKeyUp={() => { if (test) cue('rPerfect', 0); }} />
       <b>{value}</b>
     </label>
+  );
+}
+/** 버전 표시. 7번 연달아 누르면 관리자 도구를 켜고 끈다 (홈 화면 앱에서도 쓸 수 있게) */
+function VersionTap() {
+  const [n, setN] = useState(0);
+  const [on, setOn] = useState(adminEnabled);
+  useEffect(() => { if (!n) return; const t = window.setTimeout(() => setN(0), 1500); return () => clearTimeout(t); }, [n]);
+  const tap = () => {
+    const k = n + 1;
+    if (k < 7) { setN(k); return; }
+    setN(0);
+    setAdmin(!on);
+    setOn(!on);
+    cue(on ? 'tap' : 'levelup');
+    window.setTimeout(() => location.reload(), 600); // 관리자 버튼은 앱을 다시 열 때 붙는다
+  };
+  return (
+    <button className="version-tap" data-sfx="off" onClick={tap}>
+      제로 투 오시 v{APP_VERSION}{on ? ' · 🛠 관리자 도구 켜짐' : ''}{n >= 3 ? ` (${7 - n}번 더 누르면 관리자 도구 ${on ? '끄기' : '켜기'})` : ''}
+    </button>
   );
 }
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {

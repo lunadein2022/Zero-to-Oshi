@@ -1167,7 +1167,7 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .collab-result { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 
 /* ===== 관리자 도구 (?admin=1) ===== */
-.admin-fab { position: absolute; left: 8px; bottom: calc(var(--tab-h) + var(--safe-b) + 92px); z-index: 90; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; background: #2b2a55; color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0, 0, 0, .3); opacity: .85; }
+.admin-fab { position: absolute; left: calc(max(var(--sai-l, 0px), var(--safe-l, 0px)) + 8px); bottom: calc(var(--tab-h) + var(--safe-b) + 92px); /* 가로로 든 아이폰: 왼쪽 카메라 자리를 피한다 */ z-index: 90; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; background: #2b2a55; color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0, 0, 0, .3); opacity: .85; }
 .sheet.admin .sheet-body { gap: 6px; }
 .sheet.admin h4 { margin: 10px 0 2px; font: 15px var(--font); color: var(--ink); }
 .sheet.admin h4 small { display: block; font: 11px var(--body); color: var(--ink2); }
@@ -1274,3 +1274,5 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .pvp-screen .cb-side { position: relative; }
 .pvp-screen .cb-side b small { font-family: var(--body); font-size: 11px; opacity: .85; }
 .pvp-bubble { position: absolute; top: 18%; z-index: 4; padding: 6px 14px; border-radius: 16px; background: #fff; color: #6a5c8c; font: 20px var(--font); box-shadow: 0 6px 16px rgba(20, 10, 40, .3); animation: pop .3s ease-out both; }
+
+.version-tap { align-self: center; padding: 8px 12px; border: 0; background: none; color: #a499bf; font: 12px var(--body, sans-serif); }
