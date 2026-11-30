@@ -1366,3 +1366,6 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 }
 
 .wardrobe-stage .avatar-motion, .debut-avatar.wear-safe .avatar-motion { -webkit-mask-image: linear-gradient(#000 94%, transparent 100%); mask-image: linear-gradient(#000 94%, transparent 100%); }
+
+.wardrobe-stage { position: relative; display: block; overflow: hidden; }
+.wardrobe-stage .avatar.wear-preview { position: absolute; inset: 5px; width: auto; height: auto; aspect-ratio: auto; }
