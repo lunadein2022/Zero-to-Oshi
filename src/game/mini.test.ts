@@ -1,0 +1,63 @@
+// 미니게임 규칙: 리듬 채보 · 판정 · 점수, 글자 퍼즐
+import { describe, expect, it } from 'vitest';
+import { SONGS } from '../data/songs';
+import { CHART_NAMES, RHYTHM, judgeOffset, makeChart, randomChart, rhythmScore } from './rhythm';
+import { PHRASES, PUZZLE, letters, makePuzzle, puzzleScore } from './puzzle';
+
+const all = SONGS.flatMap((_, s) => CHART_NAMES.map((__, v) => makeChart(s, v)));
+
+describe('리듬 채보', () => {
+  it('곡 3개 × 채보 3개 = 9개, 서로 다르다', () => {
+    expect(all).toHaveLength(9);
+    expect(new Set(all.map((c) => JSON.stringify(c.notes))).size).toBe(9);
+  });
+  it.each(all.map((c) => [`${c.song.title} ${c.name}`, c] as const))('%s: 시간 안 · 동시 최대 2개 · 같은 레인 간격', (_, c) => {
+    expect(c.notes.length).toBeGreaterThan(40);
+    const last = [-9, -9, -9, -9];
+    for (const n of c.notes) {
+      expect(n.at).toBeGreaterThanOrEqual(RHYTHM.firstNote);
+      expect(n.at).toBeLessThanOrEqual(RHYTHM.lastNote);
+      expect(c.notes.filter((x) => Math.abs(x.at - n.at) < 0.001).length).toBeLessThanOrEqual(2);
+      expect(n.at - last[n.lane]).toBeGreaterThanOrEqual(RHYTHM.laneGap - 1e-9);
+      last[n.lane] = n.at;
+    }
+  });
+  it('쉽지 않게: 채보 평균 초당 3노트 이상, 동시 누르기 있음', () => {
+    const nps = all.reduce((a, c) => a + c.notes.length, 0) / all.length / (RHYTHM.lastNote - RHYTHM.firstNote);
+    expect(nps).toBeGreaterThan(3);
+    for (const c of all) expect(c.notes.some((n, i) => i > 0 && Math.abs(c.notes[i - 1].at - n.at) < 0.001), c.name).toBe(true);
+  });
+  it('무작위 고르기는 9개를 모두 낼 수 있다', () => {
+    const seen = new Set(Array.from({ length: 9 }, (_, i) => { const c = randomChart((i + 0.5) / 9); return `${c.song.id}-${c.variant}`; }));
+    expect(seen.size).toBe(9);
+  });
+  it('판정 창과 점수', () => {
+    expect(judgeOffset(0.03)).toBe('perfect');
+    expect(judgeOffset(-0.09)).toBe('great');
+    expect(judgeOffset(0.2)).toBeNull();
+    expect(rhythmScore(100, 0, 100, 100)).toBe(100);
+    expect(rhythmScore(0, 0, 100, 0)).toBe(0);
+    expect(rhythmScore(60, 20, 100, 20)).toBeLessThan(70);
+  });
+});
+
+describe('글자 퍼즐', () => {
+  it('띄어쓰기 없는 글자 + 엉뚱한 글자 3개, 겹치지 않게 흩어진다', () => {
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const p of PHRASES) {
+      const { target, tiles } = makePuzzle(p, rand);
+      expect(target.join('')).toBe(p.replace(/\s/g, ''));
+      expect(tiles.filter((t) => !t.decoy).map((t) => t.ch).sort()).toEqual([...letters(p)].sort());
+      expect(tiles.filter((t) => t.decoy)).toHaveLength(PUZZLE.decoys);
+      for (const t of tiles.filter((x) => x.decoy)) expect(target).not.toContain(t.ch);
+      for (const a of tiles) for (const b of tiles) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y), p).toBeGreaterThan(5);
+    }
+  });
+  it('점수: 많이 · 정확하게 맞힐수록 높다', () => {
+    expect(puzzleScore(0, 0)).toBe(0);
+    expect(puzzleScore(48, 0)).toBe(100);
+    expect(puzzleScore(48, 10)).toBeLessThan(100);
+    expect(puzzleScore(24, 0)).toBeLessThan(puzzleScore(40, 0));
+  });
+});

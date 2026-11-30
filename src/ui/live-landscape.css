@@ -90,7 +90,6 @@
 .ls .card-sheet { display: flex; align-items: center; justify-content: center; }
 .ls .card-sheet .event-card { width: min(560px, 92vw); max-height: 92dvh; overflow: auto; color: var(--ink); font-family: var(--font); }
 .ls .mini-wrap { position: absolute; inset: 0; }
-@media (min-aspect-ratio: 5/4) { .ls .mini-wrap { inset: 8px calc(env(safe-area-inset-right, 0px) + 12px) 8px auto; width: min(46%, 560px); border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 10, 40, .45); } }
 
 /* ===== 방종 결산 (전면) ===== */
 .lr { display: flex; justify-content: flex-end; padding: 3vh max(4vw, env(safe-area-inset-right, 0px)) max(3vh, var(--sb)) 3vw;
@@ -208,3 +207,6 @@
 .lr-grow[data-xp='stream'] .lr-track i { background-image: var(--img-xp-stream); }
 .lr-grow[data-xp='regular'] .lr-track i { background-image: var(--img-xp-regular); }
 .lr-grow[data-xp='fanclub'] .lr-track i { background-image: var(--img-xp-fanclub); }
+
+/* 미니게임 중: 방송 배경 · 캐릭터만 남기고 창과 버튼은 숨긴다 (게임은 그 배경 위에서) */
+.ls.mini-on :is(.ls-gamefeed, .ls-avatar.mini, .ls-top, .ls-prog, .ls-score, .ls-log, .ls-pop-area, .ls-react, .ls-tray, .ls-foot, .nico, .heart-fountain) { visibility: hidden; }

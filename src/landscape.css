@@ -80,9 +80,6 @@
     position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); top: 50%; transform: translateY(-50%); margin: 0; max-height: calc(100% - 64px); overflow-y: auto; animation: none; }
   .debut-screen .roll-card .roll-row { min-height: 32px; }
 
-  /* ----- 미니게임: 오른쪽 패널 자리에서 (왼쪽엔 방송 · 합방 장면이 보인다) ----- */
-  .mini-wrap { inset: 8px calc(var(--safe-r) + 12px) 8px auto; width: var(--pane-w); border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 10, 40, .45); }
-
   /* ----- 합방: 왼쪽은 VS 무대, 오른쪽은 라운드 · 버튼 ----- */
   .collab-screen { display: block; }
   .screen.collab-screen > .cb-top { position: absolute; left: 0; right: 0; top: 0; padding: 8px calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px); }

@@ -269,14 +269,14 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => { const d = L.score - lastScore.current; lastScore.current = L.score; if (d > 0) setGain(d); }, [L.score]);
   const badge = (c: ChatLine) => chatBadge(g, c);
   const lines = L.chats.slice(0, L.shownChats);
-  const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자';
+  const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '글자 퍼즐';
   const avatar = (cls: string) => idol
     ? <div className={cls + ' ls-idol'}><div className={'avatar-motion ' + (reduce ? '' : rxOn ? rx.motion : '')}><img className="on" src={land('luna-idol.webp')} alt={`방송 중인 ${ch.name}`} /></div></div>
     : <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
 
   // 세로 앱 틀(.app) 밖, 화면 전체에 그린다
   return createPortal(
-    <div className={'screen live-screen ls ls-' + mode + ' topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '') + (tier === 3 ? ' gold' : tier === 2 ? ' special' : '')} style={broadcastVars}>
+    <div className={'screen live-screen ls ls-' + mode + ' topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '') + (tier === 3 ? ' gold' : tier === 2 ? ' special' : '') + (mini ? ' mini-on' : '')} style={broadcastVars}>
       {/* 1. 배경 · 2. 캐릭터(또는 게임 화면) */}
       <div className="ls-bg" style={{ backgroundImage: `url(${bgArt})` }} />
       {mode === 'a' && avatar('ls-avatar')}

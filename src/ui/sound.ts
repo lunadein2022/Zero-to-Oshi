@@ -1,4 +1,5 @@
 // WebAudio 효과음 + BGM 관리 (파일 없이 합성)
+import { degreeSemis, isFillBar, stepSec, type Song } from '../data/songs';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let enabled = true;
@@ -171,4 +172,63 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
     voiceEl.volume = 0.9;
     voiceEl.play().catch(() => {});
   } catch { /* 무시 */ }
+}
+
+// ===== 리듬 미니게임 곡 (src/data/songs.ts 악보를 그 자리에서 합성) =====
+/** 곡을 지금부터 seconds 초 동안 연주한다. 돌려준 함수를 부르면 멈춘다. BGM 은 그동안 작게 줄인다 */
+export function playSong(song: Song, seconds: number): () => void {
+  const c = enabled ? ac() : null;
+  const prevVol = bgmEl?.volume;
+  if (bgmEl) fade(bgmEl, 0.06, 300);
+  const restore = () => { if (bgmEl && prevVol !== undefined) fade(bgmEl, prevVol, 500); };
+  if (!c || !master) return restore;
+  const out = c.createGain();
+  out.gain.value = 0.9;
+  out.connect(master);
+  const t0 = c.currentTime + 0.05;
+  const sec = stepSec(song);
+  const steps = Math.ceil(seconds / sec);
+  const osc = (type: OscillatorType, freq: number, at: number, dur: number, vol: number, slide?: number) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, at);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.02);
+  };
+  const hiss = (at: number, dur: number, vol: number, hp: number) => {
+    const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+    src.connect(f).connect(g).connect(out); src.start(at);
+  };
+  const freq = (semis: number) => NOTE(song.root + semis);
+  for (let i = 0; i < steps; i++) {
+    const at = t0 + i * sec, bar = Math.floor(i / 16), st = i % 16, fill = isFillBar(bar);
+    // 멜로디: 다음 음이 나올 때까지 길게
+    const line = song.melody[bar % song.melody.length];
+    const ch = line[st];
+    if (ch >= '1' && ch <= '9') {
+      let len = 1; while (st + len < 16 && line[st + len] === '.' && len < 4) len++;
+      osc(song.lead, freq(degreeSemis(song.scale, Number(ch))), at, sec * len * 0.95, song.lead === 'sawtooth' ? 0.07 : 0.1);
+    }
+    // 베이스 · 화음 (마디 첫 칸과 8칸)
+    if (st === 0 || st === 8) {
+      const root = degreeSemis(song.scale, song.chords[bar % song.chords.length]) - 24;
+      osc('triangle', freq(root), at, sec * 7.5, 0.22);
+      if (st === 0) for (const d of [0, 2, 4]) osc('sine', freq(degreeSemis(song.scale, song.chords[bar % song.chords.length] + d) - 12), at, sec * 15, 0.035);
+    }
+    // 드럼
+    if ((fill ? song.fillKick : song.kick)[st] === 'x') osc('sine', 120, at, 0.16, 0.5, 0.35);
+    if ((fill ? song.fillSnare : song.snare)[st] === 'x') hiss(at, 0.12, 0.18, 1200);
+    if (song.hat[st] === 'x') hiss(at, 0.04, 0.07, 7000);
+  }
+  let stopped = false;
+  return () => {
+    if (stopped) return; stopped = true;
+    const now = c.currentTime;
+    out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25);
+    window.setTimeout(() => out.disconnect(), 400);
+    restore();
+  };
 }

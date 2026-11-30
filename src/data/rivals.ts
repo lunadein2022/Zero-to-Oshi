@@ -21,9 +21,9 @@ export const RIVALS: RivalDef[] = [
 ];
 export const RIVAL_BY_ID: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
 
-// 합방 규칙 (제안서: 리듬 · 슈팅 · 타자 3라운드, 승리 100% · 패배 60%)
+// 합방 규칙 (제안서: 리듬 · 슈팅 · 글자 퍼즐 3라운드, 승리 100% · 패배 60%)
 export const COLLAB = {
-  rounds: ['song', 'game', 'talk'] as Topic[], // 리듬 → 슈팅 → 타자
+  rounds: ['song', 'game', 'talk'] as Topic[], // 리듬 → 슈팅 → 글자 퍼즐
   bestBonus: 8, // 라이벌이 잘하는 라운드 점수 +
   swing: 30, // 라이벌 라운드 점수 흔들림 (±절반)
   stamina: 15, // 합방 체력 소모

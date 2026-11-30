@@ -1,0 +1,95 @@
+// 리듬 미니게임 채보: 곡마다 3가지 채보(멜로디 · 비트 · 믹스)를 곡의 악보에서 만든다.
+// 같은 곡·채보 번호면 항상 같은 채보가 나온다. 게임은 시작할 때 9개 중 하나를 무작위로 고른다.
+import { SONGS, isFillBar, stepSec, type Song } from '../data/songs';
+
+export const RHYTHM = {
+  duration: 25, // 초
+  firstNote: 0.9, // 첫 노트 시각
+  lastNote: 24.4,
+  travel: 1.15, // 노트가 위에서 판정선까지 내려오는 시간
+  perfect: 0.05, // ±초
+  great: 0.11,
+  laneGap: 0.12, // 같은 레인 노트 최소 간격
+};
+export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
+export interface ChartNote { at: number; lane: number }
+export interface Chart { song: Song; variant: number; name: string; notes: ChartNote[] }
+
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+const hit = (pattern: string, step: number) => pattern[step % 16] === 'x';
+
+/** 곡의 16분음표 칸마다 무엇이 울리는지 */
+function events(song: Song) {
+  const sec = stepSec(song);
+  const out: { at: number; step: number; bar: number; mel: number | null; kick: boolean; snare: boolean; hat: boolean }[] = [];
+  const steps = Math.ceil((RHYTHM.lastNote + 0.5) / sec);
+  for (let i = 0; i < steps; i++) {
+    const bar = Math.floor(i / 16), st = i % 16, fill = isFillBar(bar);
+    const ch = song.melody[bar % song.melody.length][st];
+    out.push({
+      at: i * sec, step: st, bar, mel: ch >= '1' && ch <= '9' ? Number(ch) : null,
+      kick: hit(fill ? song.fillKick : song.kick, st), snare: hit(fill ? song.fillSnare : song.snare, st), hat: hit(song.hat, st),
+    });
+  }
+  return out;
+}
+
+export function makeChart(songIndex: number, variant: number): Chart {
+  const song = SONGS[songIndex % SONGS.length];
+  const v = variant % CHART_NAMES.length;
+  const rand = seeded(1000 * (songIndex + 1) + 77 * (v + 1));
+  const raw: ChartNote[] = [];
+  let lane = 1, prevMel = 0, kickSide = 0;
+  for (const e of events(song)) {
+    if (e.at < RHYTHM.firstNote || e.at > RHYTHM.lastNote) continue;
+    const add = (l: number) => raw.push({ at: e.at, lane: ((l % 4) + 4) % 4 });
+    if (v === 0) { // 멜로디: 음이 오르면 오른쪽, 내리면 왼쪽으로. 마디 첫 박은 화음
+      if (e.mel === null) continue;
+      lane = e.mel > prevMel ? lane + 1 : e.mel < prevMel ? lane - 1 : lane + (rand() < 0.5 ? 2 : 0);
+      prevMel = e.mel; add(lane);
+      if (e.step === 0 && e.bar % 2 === 1) add(lane + 2);
+    } else if (v === 1) { // 비트: 킥은 바깥(0·3), 스네어는 안쪽(1·2). 짝수 마디는 하이햇도 친다
+      if (e.kick) { add(kickSide ? 3 : 0); kickSide ^= 1; }
+      if (e.snare) add(rand() < 0.5 ? 1 : 2);
+      else if (e.hat && e.bar % 2 === 0 && !e.kick && e.step % 4 === 2) add(rand() < 0.5 ? 1 : 2);
+      if (e.kick && e.step === 0 && e.bar % 2 === 1) add(kickSide ? 0 : 3);
+    } else { // 믹스: 멜로디 + 킥이 겹치면 두 레인 동시, fill 마디는 16분음 계단
+      if (isFillBar(e.bar) && e.step >= 8) { add(e.step % 4); continue; }
+      if (e.mel !== null) { lane = e.mel > prevMel ? lane + 1 : e.mel < prevMel ? lane - 1 : lane; prevMel = e.mel; add(lane); }
+      if (e.kick && e.step % 8 === 0) add(e.mel !== null ? lane + 2 : Math.floor(rand() * 4)); // 강박의 킥만
+    }
+  }
+  // 같은 시각 최대 2개, 같은 레인은 laneGap 이상 띄운다
+  raw.sort((a, b) => a.at - b.at || a.lane - b.lane);
+  const notes: ChartNote[] = [];
+  const lastAt = [-9, -9, -9, -9];
+  for (const n of raw) {
+    const same = notes.filter((x) => Math.abs(x.at - n.at) < 0.001);
+    if (same.length >= 2 || same.some((x) => x.lane === n.lane)) continue;
+    if (n.at - lastAt[n.lane] < RHYTHM.laneGap) continue;
+    notes.push(n); lastAt[n.lane] = n.at;
+  }
+  return { song, variant: v, name: CHART_NAMES[v], notes };
+}
+
+/** 9개 채보 중 하나 (pick = 0~1 난수) */
+export function randomChart(pick: number): Chart {
+  const total = SONGS.length * CHART_NAMES.length;
+  const i = Math.min(total - 1, Math.floor(pick * total));
+  return makeChart(Math.floor(i / CHART_NAMES.length), i % CHART_NAMES.length);
+}
+
+/** 판정 */
+export function judgeOffset(dt: number): 'perfect' | 'great' | null {
+  const a = Math.abs(dt);
+  return a <= RHYTHM.perfect ? 'perfect' : a <= RHYTHM.great ? 'great' : null;
+}
+/** 점수 0~100: 정확도 90% + 최대 콤보 15% (상한 100) */
+export function rhythmScore(perfect: number, great: number, total: number, maxCombo: number) {
+  if (!total) return 0;
+  const acc = (perfect + great * 0.6) / total;
+  return Math.max(0, Math.min(100, 100 * (acc * 0.9 + 0.15 * (maxCombo / total))));
+}
