@@ -31,3 +31,35 @@
 .b .result{background:linear-gradient(90deg,#0c182bf5 0%,#142239f5 53%,#11172e22 90%),url('../assets/backgrounds/stage.webp') center/cover;justify-content:flex-start}.b .result .portrait{left:auto;right:-8%;transform:scaleX(-1)}.b .result .rank{color:#bceeff;background:#294559;border-color:#abdff7}.b .result a{background:#c3ecff}.b .result .accent{color:#9ae5fa}
 .result article{display:flex;flex-direction:column;max-height:94vh}.resulttabs{display:flex;gap:1.1em;border-bottom:1px solid #d0c3db66;margin-bottom:1.4vh}.resulttabs button{padding:.4em 0;color:#bfb4cb;font-size:.82em}.resulttabs button[aria-pressed=true]{color:white;border-bottom:2px solid #ffc6eb;font-weight:750}.tabbody{overflow:auto;min-height:0;height:59vh;scrollbar-width:thin}.result .actions{margin-top:.8vh}.growthline{padding:.18em 0}.growthline div:first-child{display:flex;align-items:baseline;gap:.3em;font-size:.8em}.growthline span{color:#f3bde3}.growthline em,.ranks em{margin-left:auto;color:#ffd1eb;font-style:normal;font-weight:700}.growthline small{font-size:.6em;color:#e0d5e9}.track{height:4px;background:#ffffff29;margin-top:4px}.track i{display:block;height:100%;background:linear-gradient(90deg,#92cfff,#f6b3e8)}.ranks{padding:0;margin:0;list-style:none}.ranks li{display:flex;align-items:center;gap:1em;padding:.8em .3em;border-bottom:1px solid #ffffff40}.ranks small{color:#f6d8ac}.result .tail{padding:.6vh 0}
 .result .portrait{left:-10%;width:49%}.b .result .portrait{left:auto;right:-10%}
+
+/* Image layers for live overlays and the recap. */
+.score{background:url('../assets/broadcast/live-score-frame.svg') center/100% 100% no-repeat;padding:.28em .8em .36em .9em;min-width:7.3em}
+.score em:not(:empty){display:block;padding:.24em .65em .24em 1.55em;background:url('../assets/broadcast/combo-particle.svg') .62em center/.82em no-repeat,url('../assets/broadcast/live-combo-frame.svg') center/100% 100% no-repeat}
+.line .chat-badge{width:1.18em;height:1.18em;margin-right:.22em;vertical-align:-.22em}
+.line.tip{background:url('../assets/broadcast/tip-chat-highlight.svg') center/100% 100% no-repeat;border-left:0;padding-left:.6em}
+.stage .pop[data-effect]:not([data-effect=""]){box-shadow:none;border:0;transform:none;border-radius:0;background-color:transparent;background-position:center;background-size:100% 100%;background-repeat:no-repeat;padding:.6em 1.15em}
+.stage .pop[data-effect="tip-cut-in"]{background-image:url('../assets/broadcast/tip-cut-in.svg')}
+.stage .pop[data-effect="tip-special-frame"]{background-image:url('../assets/broadcast/tip-special-frame.svg')}
+.stage .pop[data-effect="tip-jackpot-frame"]{background-image:url('../assets/broadcast/tip-jackpot-frame.svg')}
+.stage .pop[data-effect="live-combo-frame"]{background-image:url('../assets/broadcast/live-combo-frame.svg')}
+.stage .pop[data-effect="buff-card-frame"]{padding:0}
+.buff-cards{display:flex;gap:.22em;flex-wrap:wrap}
+.buff-cards>div{display:grid;grid-template-columns:1.55em auto;align-items:center;gap:0 .25em;padding:.32em .85em;background:url('../assets/broadcast/buff-card-frame.svg') center/100% 100% no-repeat}
+.buff-cards img{width:1.42em;height:1.42em;grid-row:span 2}
+.buff-cards small,.buff-cards b{white-space:nowrap;font-size:.73em}
+.sparkfield.jackpot{background:url('../assets/broadcast/tip-jackpot-rays.svg') left bottom/76% 100% no-repeat;pointer-events:none}
+.sparkfield.jackpot i{border-radius:0;background:url('../assets/broadcast/tip-jackpot-particle.svg') center/contain no-repeat}
+.result .rank,.b .result .rank{background:url('../assets/broadcast/recap-grade-frame.svg') center/contain no-repeat;border:0;transform:none}
+.ranks li[data-rank="1"] small{background-image:url('../assets/broadcast/recap-medal-1.svg')}
+.ranks li[data-rank="2"] small{background-image:url('../assets/broadcast/recap-medal-2.svg')}
+.ranks li[data-rank="3"] small{background-image:url('../assets/broadcast/recap-medal-3.svg')}
+.ranks li:is([data-rank="1"],[data-rank="2"],[data-rank="3"]) small{display:grid;place-items:center;width:2em;height:2em;padding-bottom:.35em;background-position:center;background-size:contain;background-repeat:no-repeat;color:#fff;font-weight:800;text-shadow:0 1px 2px #171225}
+.growthline .xp-kind,.growthline .level-cue{width:1.35em;height:1.35em;align-self:center}
+.growthline .track{height:6px;background:url('../assets/broadcast/recap-xp-track.svg') center/100% 100% no-repeat}
+.growthline .track i{background-position:center;background-size:100% 100%;border-radius:5px}
+.growthline[data-xp="stream"] .track i{background-image:url('../assets/broadcast/recap-xp-fill-stream.svg')}
+.growthline[data-xp="regular"] .track i{background-image:url('../assets/broadcast/recap-xp-fill-regular.svg')}
+.growthline[data-xp="fanclub"] .track i{background-image:url('../assets/broadcast/recap-xp-fill-fanclub.svg')}
+@media(prefers-reduced-motion:reduce){.sparkfield.jackpot i{display:none}}
+.line:has(.chat-badge) b:before{content:none}
+.sparkfield.jackpot i{clip-path:none}
