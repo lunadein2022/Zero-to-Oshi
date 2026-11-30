@@ -20,6 +20,8 @@ export interface GameEvents {
   'song:play': { songId: string; seconds: number; file?: string; onStart?: (startPerf: number, heardAt?: () => number) => void }; // heardAt: 지금 오디오 시계로 다시 잰 첫 소리 시각(ms)
   'song:preload': { file: string };
   'song:stop': Record<string, never>;
+  // 리듬 싱크 자동 맞추기: 메트로놈 n번. onReady 로 i번째 틱이 들리는 시각(performance ms)을 준다
+  'sync:clicks': { n: number; interval: number; onReady: (heard: (i: number) => number) => void };
   'settings:audio': { sound: boolean; voice: boolean; bgm: number; sfx: number }; // 크기는 0~1
   // 화면 쪽에서 알리는 장면 (매니저가 배경음악 등을 고른다)
   'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase };

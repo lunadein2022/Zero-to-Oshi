@@ -285,6 +285,11 @@ export function drum(kind: number, vel = 1, songAt?: number) {
   const now = c.currentTime;
   let when = now;
   if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < 0.25) when = t; }
+  drumAt(c, kind, vel, when);
+}
+function drumAt(c: AudioContext, kind: number, vel: number, when: number) {
+  if (!master) return;
+  const now = c.currentTime;
   const out = c.createGain();
   out.gain.value = 0.85 * Math.max(0.2, Math.min(1, vel));
   out.connect(master);
@@ -304,6 +309,29 @@ export function drum(kind: number, vel = 1, songAt?: number) {
     toneAt(c, out, when, 'sine', 150, 48, 0.3, 0.8);
   }
   window.setTimeout(() => out.disconnect(), (when - now + 1.4) * 1000);
+}
+
+/**
+ * 싱크 맞추기용 메트로놈: interval 초 간격으로 n번 '틱'. onReady 로 i번째 틱이 '들리는' 시각(performance ms, 게임이 계산한 값)을 준다.
+ * 플레이어가 소리에 맞춰 친 시각과 이 값의 차이 = 이 기기에서 게임 시계가 소리와 어긋난 만큼 (설정의 리듬 싱크로 보정)
+ */
+export function playClicks(n: number, interval: number, onReady: (heard: (i: number) => number) => void): () => void {
+  const c = enabled ? ac() : null;
+  if (!c || !master) return () => {};
+  const el = bgmEl, prevVol = el?.volume;
+  if (el) fade(el, 0, 200);
+  let stopped = false;
+  const restore = () => { if (el && prevVol !== undefined && el === bgmEl) fade(el, prevVol, 400); };
+  const go = async () => {
+    if (c.state !== 'running') await c.resume().catch(() => {});
+    if (stopped) return;
+    const t0 = c.currentTime + 0.6;
+    for (let i = 0; i < n; i++) drumAt(c, i % 4 === 0 ? 0 : 2, i % 4 === 0 ? 1 : 0.8, t0 + i * interval);
+    onReady((i) => heardAt(c, t0 + i * interval));
+    window.setTimeout(() => { if (!stopped) restore(); }, (0.6 + n * interval + 0.5) * 1000);
+  };
+  void go();
+  return () => { stopped = true; restore(); };
 }
 
 // ===== 리듬 곡 시계 =====

@@ -6,7 +6,7 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { drum, playBgm, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
+import { drum, playBgm, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -57,6 +57,7 @@ export function startSoundManager() {
     on('song:preload', (e) => { void preloadTrack(e.file); }),
     on('song:play', (e) => { stopSong?.(); if (e.file) { stopSong = playTrack(e.file, e.onStart); return; } const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds, e.onStart) : null; if (!song) e.onStart?.(performance.now()); }),
     on('song:stop', () => { stopSong?.(); stopSong = null; }),
+    on('sync:clicks', (e) => { stopSong?.(); stopSong = playClicks(e.n, e.interval, e.onReady); }),
   ];
   return () => { window.removeEventListener('pointerdown', onPointerDown, true); offs.forEach((off) => off()); };
 }

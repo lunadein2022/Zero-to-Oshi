@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
@@ -14,6 +14,7 @@ import { showLevel } from '../game/level';
 import { APP_VERSION } from '../data/changelog';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { cue } from './cue';
+import { emit } from '../core/bus';
 import { OnAirTransition } from './Transition';
 import { lookMap } from '../game/closet';
 
@@ -156,6 +157,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
   const s = meta.settings;
   const set = (p: Partial<Meta['settings']>) => setMeta({ ...meta, settings: { ...s, ...p } });
   const [confirm, setConfirm] = useState(false);
+  const [calib, setCalib] = useState(false);
   return (
     <div className="settings">
       <Toggle label="🗣️ 캐릭터 음성" on={s.voice !== false} onChange={(v) => set({ voice: v })} />
@@ -164,11 +166,13 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <Volume label="💥 효과음" value={s.sfxVol ?? 100} disabled={!s.sound} onChange={(v) => set({ sfxVol: v })} test />
       <label className="volume sync">
         <span>🎧 리듬 싱크</span>
-        <input type="range" min={-150} max={150} step={10} value={s.rhythmSync ?? 0} aria-label="리듬 게임 소리 지연 보정"
-          style={{ ['--v' as string]: `${((s.rhythmSync ?? 0) + 150) / 3}%` }} onChange={(e) => { set({ rhythmSync: Number(e.currentTarget.value) }); }} />
+        <input type="range" min={-300} max={300} step={5} value={s.rhythmSync ?? 0} aria-label="리듬 게임 소리 지연 보정"
+          style={{ ['--v' as string]: `${((s.rhythmSync ?? 0) + 300) / 6}%` }} onChange={(e) => { set({ rhythmSync: Number(e.currentTarget.value) }); }} />
         <b>{(s.rhythmSync ?? 0) > 0 ? '+' : ''}{s.rhythmSync ?? 0}</b>
-        <small>박에 맞게 쳤는데 EARLY처럼 판정되면 + 쪽으로 (블루투스 이어폰은 +100 안팎)</small>
+        <small>소리에 맞춰 쳤는데 EARLY가 자주 뜨면 − 쪽, LATE가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
+        <button type="button" className="btn small" disabled={!s.sound} onClick={(e) => { e.preventDefault(); setCalib(true); }}>🎯 자동으로 맞추기</button>
       </label>
+      {calib && <SyncCalibrate onDone={(ms) => { setCalib(false); if (ms !== null) set({ rhythmSync: ms }); }} />}
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
@@ -200,6 +204,56 @@ function Volume({ label, value, onChange, disabled, test }: { label: string; val
     </label>
   );
 }
+/**
+ * 리듬 싱크 자동 맞추기: 메트로놈 14번을 '듣고' 화면 아무 데나 친다 (화면은 안 봐도 된다).
+ * 친 시각 − 게임이 계산한 '소리가 들리는 시각'의 중앙값 = 이 기기 · 이 이어폰에서 어긋난 만큼. 앞 두 번은 몸풀기로 뺀다.
+ */
+const CAL_N = 14, CAL_GAP = 0.6;
+function SyncCalibrate({ onDone }: { onDone: (ms: number | null) => void }) {
+  const heard = useRef<((i: number) => number) | null>(null);
+  const taps = useRef<number[]>([]);
+  const [n, setN] = useState(0);
+  const [phase, setPhase] = useState<'ready' | 'run' | 'done'>('ready');
+  const [result, setResult] = useState<number | null>(null);
+  const start = () => {
+    taps.current = []; setN(0); setResult(null); setPhase('run');
+    emit('sync:clicks', { n: CAL_N, interval: CAL_GAP, onReady: (h) => { heard.current = h; } });
+    window.setTimeout(() => {
+      const h = heard.current;
+      const diffs: number[] = [];
+      if (h) for (const t of taps.current) {
+        let best = Infinity, bi = -1;
+        for (let i = 0; i < CAL_N; i++) { const d = t - h(i); if (Math.abs(d) < Math.abs(best)) { best = d; bi = i; } }
+        if (bi >= 2 && Math.abs(best) < CAL_GAP * 500) diffs.push(best);
+      }
+      diffs.sort((a, b) => a - b);
+      setResult(diffs.length >= 6 ? Math.max(-300, Math.min(300, Math.round(diffs[Math.floor(diffs.length / 2)] / 5) * 5)) : null);
+      setPhase('done');
+    }, (0.6 + CAL_N * CAL_GAP + 0.6) * 1000);
+  };
+  const tap = (e: React.PointerEvent) => {
+    if (phase !== 'run') return;
+    const p = performance.now();
+    taps.current.push(e.timeStamp > 0 && Math.abs(p - e.timeStamp) < 500 ? e.timeStamp : p);
+    setN((x) => x + 1);
+  };
+  return (
+    <Modal onClose={() => onDone(null)} className="sync-cal">
+      <h3>🎯 리듬 싱크 자동 맞추기</h3>
+      {phase === 'ready' && <p>평소 리듬 게임 할 때처럼(이어폰이면 이어폰 그대로) 소리를 켜고,<br />들리는 '틱' 소리에 맞춰 아래를 톡 쳐 주세요. 화면은 안 봐도 돼요. {CAL_N}번 울려요.</p>}
+      {phase !== 'ready' && (
+        <div className="cal-pad" onPointerDown={tap} role="button" data-sfx="off" aria-label="소리에 맞춰 톡">
+          {phase === 'run' ? <><b>톡!</b><small>{n}번 쳤어요</small></> : result === null ? <b>조금 더 쳐 주세요</b> : <><b>{result > 0 ? '+' : ''}{result}ms</b><small>{result < 0 ? '소리가 화면보다 빨리 들려요' : result > 0 ? '소리가 화면보다 늦게 들려요' : '딱 맞아요'}</small></>}
+        </div>
+      )}
+      <div className="row">
+        {phase !== 'run' && <button className="btn" onClick={start}>{phase === 'ready' ? '시작' : '다시'}</button>}
+        {phase === 'done' && result !== null && <button className="btn primary" data-skin="btn_primary" onClick={() => onDone(result)}>이 값으로 맞추기</button>}
+      </div>
+    </Modal>
+  );
+}
+
 /** 버전 표시. 7번 연달아 누르면 관리자 도구를 켜고 끈다 (홈 화면 앱에서도 쓸 수 있게) */
 function VersionTap() {
   const [n, setN] = useState(0);

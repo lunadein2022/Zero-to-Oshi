@@ -227,3 +227,4 @@
 .mg-opp b { font: 22px/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; }
 .mg-opp i { font-style: normal; font-size: 11px; }
 .mg-opp.ahead { background: rgba(255, 226, 236, .9); color: #c23f78; }
+.mg-sync-hint { margin-top: 8px; font: 12px var(--body, sans-serif); color: #fff; text-shadow: var(--mg-outline); }

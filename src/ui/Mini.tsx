@@ -239,6 +239,7 @@ function MiniSession(props: MiniProps): JSX.Element {
         <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${plain}초의 반짝이는 도전!`}</div>
         <h2>{meta.title}</h2>
         <p>{meta.instruction}</p>
+        {chart && loadMeta().settings.rhythmSync === undefined && <small className="mg-sync-hint">소리와 노트가 어긋나 들리면 설정 → 🎧 리듬 싱크 → 자동으로 맞추기</small>}
         <strong className="mg-count" key={countdown}>{countdown}</strong>
         <span className="mg-ready">READY…</span>
       </div>}
