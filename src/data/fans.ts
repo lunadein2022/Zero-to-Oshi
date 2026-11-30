@@ -30,6 +30,7 @@ export const NEW_SUPPORTERS = [
   { id: 'popup', name: '종이대극장', title: '손바닥 무대 제작자', r: 'SSR', kind: 'money', likes: 'game', chatty: 0.35, desc: '보스전을 종이 팝업 무대로 만드는 끈기파.', line: '그 보스방 종이로 접었어요. 문 열면 2페이즈도 튀어나와요.', color: '#DABD65', shape: '★' },
   { id: 'a20', name: 'A20', title: '한 프레임의 잔소리', r: 'SR', kind: 'quality', likes: 'game', chatty: 0.3, desc: '마른 체구의 까칠한 게임 분석가. 칭찬은 짧지만 다음 판까지 리플레이를 돌려 본다.', line: '왼쪽 한 칸. …그래, 방금 그건 잘했네.', color: '#A78ACB', shape: '◆' },
   { id: 'kanghuindung', name: '강흰둥', title: '흰 강아지 스트리머', type: '스트리머', r: 'SSR', kind: 'hype', likes: 'any', chatty: 0.55, desc: '흰둥이 강아지를 의인화한 스트리머. 자기 방송을 끄면 친구 방송 첫 줄에 앉는 응원단이다.', line: '제 방송은 방종했고요, 이제 여기 시청자 1명 추가요. 마이크 잘 들려요!', color: '#89CBE7', shape: '★' },
+  { id: 'nikle', name: '나이클', title: '악마의 합방 초대장', type: '스트리머', r: 'SSR', kind: 'follow', likes: 'any', chatty: 0.6, desc: '붉은 뿔과 박쥐 날개를 가진 장난꾸러기 스트리머. 동료의 플레이를 보다가 즉석 합방을 제안한다.', line: '다음 합방 오프닝 내가 맡을까?', color: '#BA86E6', shape: '◆' },
 ] as const;
 
 export const SUPPORTER_LINES: Record<string, string> = Object.fromEntries(NEW_SUPPORTERS.map(f => [f.id, f.line]));

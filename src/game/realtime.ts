@@ -1,3 +1,4 @@
+import { peerChat, peerVoice } from './peerChat';
 import { BALANCE } from '../data/balance';
 // v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
 import { CREW_FX } from '../data/crew';
@@ -76,6 +77,12 @@ export function decorateChats(s: GameState, chats: ChatLine[], viewers: LiveView
       t, who: v?.name ?? pick(s, ANON_NAMES), color: v?.color ?? '#B9B4CC', shape: v?.shape ?? '·',
       text: `₩${amt.toLocaleString()} · ${pick(s, ['응원해요!', '맛있는 거 드세요', '오늘 최고', '목 관리 하세요'])}`, mood: 'love', kind: 'tip', tip: amt, fanId: v?.id,
     });
+  }
+  for (const chat of chats) {
+    const voice = peerVoice(chat.fanId);
+    if (!voice || chat.sys) continue;
+    if (chat.kind === 'tip') chat.text = `₩${chat.tip!.toLocaleString()} · ${pick(s, voice.tip)}`;
+    else if (!chat.kind) Object.assign(chat, peerChat(s, voice, topic));
   }
   // 팔로우 알림
   for (const v of viewers) {

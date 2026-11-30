@@ -1,3 +1,4 @@
+import { peerVoice } from './peerChat';
 import { CARDS } from './cards';
 import {
   CHAPTERS, TOPIC_LABEL, TOPIC_SKILL,
@@ -554,7 +555,10 @@ export function resolveCard(s: GameState, idx: number) {
     let v: LiveViewer | undefined;
     if (c.who === '*') v = present.length ? pick(s, present) : undefined;
     else if (c.who !== 'crowd') v = present.find((p) => p.id === c.who);
-    if (v) L.chats.push({ t: L.t + dt, who: v.name, color: v.color, shape: v.shape, text: c.text, fanId: v.id });
+    if (v) {
+      const voice = peerVoice(v.id);
+      L.chats.push({ t: L.t + dt, who: v.name, color: v.color, shape: v.shape, text: voice ? pick(s, voice.event) : c.text, fanId: v.id });
+    }
     else if (c.who === 'crowd' && crowdNow > 0) L.chats.push({ t: L.t + dt, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: c.text });
     else if (c.who === '*' && crowdNow > 2) L.chats.push({ t: L.t + dt, who: pick(s, ANON_NAMES), color: '#B9B4CC', shape: '·', text: c.text });
     dt += 1.3;
