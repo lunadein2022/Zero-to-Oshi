@@ -147,11 +147,25 @@ export function Avatar({ outfit, expr, pose, talking, reduce, className, model2,
   let show: string = pose ?? base;
   if (!pose && base === 'neutral' && talking) show = mouth ? 'talk' : 'neutral';
   else if (!pose && base === 'neutral' && blink) show = 'blink';
+  // 한 번이라도 보인 표정만 그린다 (17장을 한꺼번에 풀면 아이폰 메모리가 모자라 그림이 비어 보일 수 있다)
+  const used = useRef(new Set<string>());
+  used.current.add(show);
+  if (!pose && base === 'neutral') used.current.add('blink');
+  // 새 표정이 아직 안 풀렸으면 그동안은 직전 표정을 그대로 보인다 (깜빡 비지 않게)
+  const loaded = useRef(new Set<string>());
+  const lastOn = useRef(show);
+  const [, bump] = useState(0);
+  const src = (e: string) => asset(avatarFile(outfit, e));
+  const markLoaded = (e: string) => { const k = src(e); if (!loaded.current.has(k)) { loaded.current.add(k); bump((x) => x + 1); } };
+  const isLoaded = (e: string) => loaded.current.has(src(e));
+  if (isLoaded(show)) lastOn.current = show;
+  const on = isLoaded(show) || !isLoaded(lastOn.current) ? show : lastOn.current;
   return (
     <div className={'avatar ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
-        {AVATAR_FRAMES.map((e) => (
-          <img key={e} src={asset(avatarFile(outfit, e))} alt="" draggable={false} className={e === show ? 'on' : ''} />
+        {AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
+          <img key={e} src={src(e)} alt="" draggable={false} className={e === on ? 'on' : ''}
+            ref={(el) => { if (el?.complete && el.naturalWidth) markLoaded(e); }} onLoad={() => markLoaded(e)} />
         ))}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { useEffect, useRef, useLayoutEffect, useState } from 'react';
 import { CARD_DEF, FAN_BY_ID, RARITY_COLOR } from '../data/fans';
 import {
   ACT_CHESTS, DICE_FACES, LOGIN_REWARDS, MISSIONS, STAMP_REWARDS, claimAct, claimAll, claimLogin, claimMail, claimMission,
@@ -336,25 +337,48 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
 // ===================================================================
 export function Guide({ text, target, onSkip }: { text: string; target: string; onSkip: () => void }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [boxH, setBoxH] = useState(120);
   useLayoutEffect(() => {
     const find = () => {
       const el = document.querySelector(`[data-tut="${target}"]`);
       setRect(el ? el.getBoundingClientRect() : null);
+      if (box.current) setBoxH(box.current.offsetHeight);
     };
     find();
     const id = window.setInterval(find, 300);
     return () => clearInterval(id);
   }, [target]);
-  const H = window.innerHeight;
-  const below = rect ? rect.top + rect.height / 2 < H * 0.5 : true;
+  const W = window.innerWidth, H = window.innerHeight;
+  // 위 상태줄 · 아래 홈 인디케이터 · 양옆 카메라 자리는 피한다
+  const cs = getComputedStyle(document.documentElement);
+  const px = (v: string) => parseFloat(cs.getPropertyValue(v)) || 0;
+  const safeL = px('--sai-l'), safeR = px('--sai-r'), safeB = px('--sai-b');
+  const hudBottom = (document.querySelector('.hud, .top-hud, .topbar')?.getBoundingClientRect().bottom ?? 44) + 6;
+  const clampTop = (t: number) => Math.max(hudBottom, Math.min(H - safeB - boxH - 8, t));
+  let style: CSSProperties;
+  const wide = W > H * 1.25;
+  const roomR = rect ? W - safeR - rect.right - 16 : 0, roomL = rect ? rect.left - safeL - 16 : 0;
+  if (wide && rect && Math.max(roomR, roomL) >= 300) {
+    // 가로 화면: 대상 옆에 (대상과 겹치지 않게, 세로는 대상 가운데에 맞춤)
+    const right = roomR >= roomL;
+    const w = Math.min(460, (right ? roomR : roomL) - 8);
+    style = { width: w, transform: 'none', top: clampTop(rect.height > H * 0.5 ? rect.top : rect.top + rect.height / 2 - boxH / 2), left: right ? rect.right + 16 : rect.left - 16 - w }; // 키 큰 대상(캐릭터)은 위쪽에 맞춰 아래 패널을 가리지 않게
+  } else {
+    const below = rect ? rect.top + rect.height / 2 < H * 0.5 : true;
+    const t = rect ? (below ? rect.bottom + 34 : rect.top - 34 - boxH) : H * 0.4;
+    style = { top: clampTop(t) };
+  }
   return (
     <div className="guide-layer" aria-live="polite">
       {rect && <div className="guide-hole" style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }} />}
       {rect && <div className="guide-finger" data-skin="guide_finger" style={{ left: rect.left + rect.width / 2, top: rect.top + rect.height / 2 }}><span className="ico"><i>👆</i></span></div>}
-      <div className="guide-box" style={below ? { top: rect ? Math.min(H - 170, rect.bottom + 34) : H * 0.4 } : { bottom: rect ? Math.min(H - 120, H - rect.top + 34) : H * 0.4 }}>
+      <div className="guide-box" ref={box} style={style}>
         <img src={asset('comp_manager')} alt="" />
-        <div className="bubble"><small>가이드 · 한별</small><p>{text}</p></div>
-        <button className="guide-skip" onClick={onSkip}>건너뛰기</button>
+        <div className="bubble">
+          <small>가이드 · 한별 <button className="guide-skip" onClick={onSkip}>건너뛰기</button></small>
+          <p>{text}</p>
+        </div>
       </div>
     </div>
   );

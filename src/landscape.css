@@ -88,8 +88,15 @@
   .debut-screen > .debut-stage, .debut-screen > .roll-stage { position: absolute; left: var(--safe-l); width: var(--left-w); top: 48px; bottom: 0; }
   .debut-screen .nav-arrow.r { right: 4px; }
   .debut-screen > .debut-card, .debut-screen > .roll-card, .debut-screen > .profile-card {
-    position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); top: 50%; transform: translateY(-50%); margin: 0; max-height: calc(100% - 64px); overflow-y: auto; animation: none; }
+    position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); top: 46px; transform: none; margin: 0; max-height: calc(100% - 46px - var(--safe-b) - 8px); overflow-y: auto; animation: none; }
   .debut-screen .roll-card .roll-row { min-height: 32px; }
+  /* 단계 표시(1. 모습 · 2. 설정 뽑기 · 3. 이름)는 오른쪽 카드 바로 위에, 카드에 가리지 않게 */
+  .debut-screen > .debut-top { display: grid; grid-template-columns: auto 1fr; }
+  .debut-screen > .debut-top .steps { justify-self: end; width: var(--pane-w); justify-content: center; }
+  .debut-screen > .debut-top > span:last-child { display: none; }
+  /* 캐릭터 대사: 얼굴 위가 아니라 캐릭터 오른쪽 어깨 쪽, 꼬리는 캐릭터를 향해 */
+  .debut-screen .debut-bubble { top: 12%; left: auto; right: -4%; transform: none; max-width: 52%; font-size: 13px; text-align: left; padding: 8px 12px; }
+  .debut-screen .debut-bubble::after { left: 18px; }
 
   /* ----- 합방: 왼쪽은 VS 무대, 오른쪽은 라운드 · 버튼 ----- */
   .collab-screen { display: block; }

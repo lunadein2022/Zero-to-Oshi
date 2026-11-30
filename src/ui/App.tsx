@@ -192,7 +192,17 @@ export default function App() {
     autoDice.current = key;
     setSide('dice');
   });
-  useEffect(() => { PRELOAD.forEach((n) => { const i = new Image(); i.src = asset(n); }); }, []);
+  // 그림 미리 받기: 지금 캐릭터 · 자주 쓰는 배경을 먼저, 나머지 캐릭터는 한가할 때 조금씩 (한꺼번에 100장 넘게 받으면 아이폰에서 화면 그림이 늦게 뜬다)
+  useEffect(() => {
+    const mine = g?.outfit;
+    const first = PRELOAD.filter((n) => !n.startsWith('avatar_') || (mine && n.startsWith(`avatar_${mine}_`)));
+    first.forEach((n) => { const i = new Image(); i.src = asset(n); });
+    const rest = PRELOAD.filter((n) => !first.includes(n));
+    let i = 0, t = 0;
+    const step = () => { for (let k = 0; k < 3 && i < rest.length; k++, i++) { const im = new Image(); im.src = asset(rest[i]); } if (i < rest.length) t = window.setTimeout(step, 700); };
+    t = window.setTimeout(step, 5000);
+    return () => clearTimeout(t);
+  }, [g?.outfit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 
   const installed = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true);

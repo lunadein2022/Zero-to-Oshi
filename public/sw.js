@@ -1,6 +1,9 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
 const VERSION = 'zto-v3.28';
+// 그림 · 해시가 붙은 스크립트처럼 자주 안 바뀌는 파일은 따로 보관하고, 버전이 올라가도 지우지 않는다.
+// (예전엔 배포 때마다 그림 23MB를 통째로 지워서, 업데이트 직후 화면이 그림 없이 뜨곤 했다)
+const STATIC = 'zto-static-v1';
 const CORE = [
   './',
   './index.html',
@@ -17,7 +20,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== STATIC).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -54,17 +57,18 @@ self.addEventListener('fetch', (e) => {
   if (!sameOrigin && !font) return;
   // BGM은 범위 요청(206)이라 캐시하지 않고 브라우저 캐시에 맡긴다
   if (url.pathname.includes('/audio/') || req.headers.has('range')) return;
+  // 그림 · 스크립트 · 글꼴: 보관해 둔 것을 바로 쓰고(빠르게), 그림은 뒤에서 새것을 받아 다음부터 쓴다
+  const isImage = req.destination === 'image' || /\.(webp|png|jpe?g|svg|gif)$/i.test(url.pathname);
   e.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) {
-            const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(req, copy));
-          }
+    caches.open(STATIC).then((store) =>
+      store.match(req).then((hit) => {
+        const refresh = fetch(req).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) store.put(req, res.clone());
           return res;
-        }),
+        });
+        if (hit) { if (isImage) e.waitUntil(refresh.catch(() => {})); return hit; }
+        return refresh;
+      }),
     ),
   );
 });
