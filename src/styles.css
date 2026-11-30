@@ -1213,3 +1213,26 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
   .one .pcard { width: auto; height: calc(100dvh - var(--sai-t) - var(--sai-b) - 96px); }
   .pull-btns .btn { min-height: 44px; }
 }
+
+/* =====================================================================
+   창(시트) 다시 다듬기: 두꺼운 흰 상자 · 보라 테두리 · 큰 파란 제목 리본 대신
+   반투명 유리판 + 얇은 테두리 + 왼쪽 위 작은 제목 한 줄 (자리를 덜 차지하게)
+   ===================================================================== */
+.sheet { background: rgba(250, 248, 255, .8); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 14px 40px rgba(20, 10, 40, .35); padding-top: 10px; }
+.sheet-ribbon { position: static; transform: none; align-self: flex-start; margin: 0 44px 6px 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); gap: 6px; }
+.sheet-ribbon b { font-size: 17px; text-shadow: none; }
+.sheet-ribbon .ico { width: 20px; height: 20px; }
+.sheet-art { display: none; }
+.x-btn { top: 6px; right: 8px; width: 34px; height: 34px; background: rgba(61, 42, 102, .08); border: 0; box-shadow: none; }
+.x-btn:active { background: rgba(61, 42, 102, .18); }
+/* 시트 안 짙은 페이지(내 서랍 등): 꽉 찬 짙은 판 대신 은은한 유리 */
+.sheet .xpage { background: rgba(40, 26, 76, .82); border: 1px solid rgba(255, 255, 255, .18); }
+@media (min-aspect-ratio: 5/4) { .sheet { padding-top: 10px; } }
+
+/* 뽑기 결과 버튼: 무지개 그라데이션 · 두꺼운 테두리 대신 깔끔하게 — 확인은 투명 테두리, 한 번 더는 금색 한 가지 */
+.pull-btns .btn { border: 0; box-shadow: none; text-shadow: none; border-radius: 12px; font-size: 16px; }
+.pull-btns .btn:not(.primary) { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); }
+.pull-btns .btn.primary { color: #4a2a00; background: linear-gradient(#ffe8a6, #ffc54a); box-shadow: 0 4px 14px rgba(255, 197, 74, .45); }
+.pull-btns .btn.primary::after { display: none; }
+.pull-btns .btn.primary:disabled { opacity: .45; box-shadow: none; }

@@ -148,7 +148,7 @@
 
   /* 시트(미션 · 출석 · 주사위 · 우편 · 메뉴 화면): 화면 가운데 큰 창 */
   .sheet-back { align-items: center; justify-content: center; padding: calc(var(--sai-t) + 8px) calc(var(--sai-r) + 8px) calc(var(--sai-b) + 8px) calc(var(--sai-l) + 8px); }
-  .sheet { width: min(86%, 780px); height: auto; max-height: calc(100dvh - var(--sai-t) - var(--sai-b) - 24px); margin: 0; border-radius: 16px; padding: 46px 16px 14px; } /* 위 리본이 탭을 가리지 않게 */
+  .sheet { width: min(86%, 780px); height: auto; max-height: calc(100dvh - var(--sai-t) - var(--sai-b) - 24px); margin: 0; border-radius: 16px; padding: 10px 16px 14px; }
   .sheet > *:not(.sheet-ribbon):not(.sheet-art) { zoom: .9; }
 }
 
