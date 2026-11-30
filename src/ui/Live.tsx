@@ -1,3 +1,4 @@
+import { peerVoice } from '../game/peerChat';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
@@ -505,6 +506,7 @@ function ChatRow({ c, t, badge }: { c: ChatLine; t: number; badge: Badge }) {
         </span>
       )}
       {badge && <img className="ls-badge" src={bcast(`chat-${badge}`)} alt={BADGE_NAME[badge]} />}
+      {!c.sys && peerVoice(c.fanId) && <small className="peer-label">동료 스트리머 </small>}
       <b className={badge ? 'has-badge' : ''} style={{ color: c.color }}>{c.who}</b>
       <span>{c.text}</span>
     </div>

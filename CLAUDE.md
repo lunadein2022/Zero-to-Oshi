@@ -9,10 +9,10 @@
 
 | 배치 위치 | 이미지 파일 | 적용 방식 |
 | --- | --- | --- |
-| 타이틀 원본 | [title.png](public/brand/title.png) | 투명 배경 2172×724. 여백과 종횡비를 유지한다. |
+| 타이틀 원본 | [title.png](public/brand/title.png) | 투명 배경. 여백과 종횡비를 유지한다. |
 | 모바일 타이틀 | [title-compact.png](public/brand/title-compact.png) | 가로 768px. 타이틀 화면에서 브라우저가 표시 크기와 픽셀 밀도에 맞춰 선택한다. |
 | 공유 미리보기 | [share-1200x630.png](public/brand/share-1200x630.png) | 1200×630 불투명 배경. 링크 공유 카드에 사용한다. |
-| 심볼 원화 | [emblem.png](design/brand/emblem.png) | 마이크·전파·별을 모은 투명 정사각 원화. 작은 아이콘 제작의 기준이다. |
+| 심볼 원화 | [emblem.png](design/brand/emblem.png) | 번개 Z·방송 전파·별빛을 조합한 투명 심볼 원화. 작은 아이콘 제작의 기준이다. |
 | 브라우저 탭 | [favicon-32.png](public/icons/favicon-32.png) | 32×32 투명 심볼. |
 | iPhone 홈 화면 | [apple-touch-icon.png](public/icons/apple-touch-icon.png) | 180×180 불투명 배경. |
 | 설치 앱 | [icon-192.png](public/icons/icon-192.png), [icon-512.png](public/icons/icon-512.png) | 운영체제에 맞는 심볼 크기를 선택한다. |
