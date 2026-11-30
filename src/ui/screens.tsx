@@ -12,6 +12,8 @@ import type { GameState, Meta, Skill, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
 import { sfx } from './sound';
+import { OnAirTransition } from './Transition';
+import { lookMap } from '../game/closet';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
@@ -245,9 +247,11 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 // ===== 피날레 · 데뷔 편 완료 =====
+const CONCERT = `${import.meta.env.BASE_URL}landscape/concert.webp`;
 export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: boolean; onDone: () => void; onBack: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [step, setStep] = useState(-1);
+  const [intro, setIntro] = useState(false); // 무대로! → 콘서트 arena 전환 연출
   const script = useMemo(() => (step >= 0 ? finaleScript(g, picked) : null), [step >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const m2 = g.flags.includes('model2');
   if (step < 0) {
@@ -269,7 +273,7 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
               );
             })}
           </div>
-          <button className="btn finale big" data-skin="btn_finale" disabled={picked.length !== 3} onClick={() => { sfx.live(); setStep(0); }}>무대로! ({picked.length}/3)</button>
+          <button className="btn finale big" data-skin="btn_finale" disabled={picked.length !== 3} onClick={() => { sfx.live(); setStep(0); setIntro(true); }}>무대로! ({picked.length}/3)</button>
           <button className="btn ghost" onClick={onBack}>나중에</button>
         </div>
       </div>
@@ -278,8 +282,9 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
   const line = script!.lines[step];
   const pose = step % 3 === 0 ? 'sing' : step % 3 === 1 ? null : 'cheer';
   return (
-    <div className="screen finale run" onClick={() => { sfx.tap(); if (step < script!.lines.length - 1) setStep(step + 1); else onDone(); }}>
-      <div className="end-art" style={{ backgroundImage: `url(${asset('bg_stage')})` }} />
+    <div className="screen finale run" onClick={() => { if (intro) return; sfx.tap(); if (step < script!.lines.length - 1) setStep(step + 1); else onDone(); }}>
+      <div className="end-art" style={{ backgroundImage: `url(${CONCERT})` }} />
+      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('bg_stage')} toBg={CONCERT} arena idol={g.outfit === 'luna' && !lookMap(g).luna} reduce={reduce} model2={m2} onDone={() => setIntro(false)} />}
       <div className="stage-beams" />
       {!reduce && <Sparkles n={24} />}
       <Avatar key={step} outfit={g.outfit} expr={line.expr} pose={pose} talking={!pose} reduce={reduce} className="finale-avatar big" model2={m2} motion="m-pop" />

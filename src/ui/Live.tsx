@@ -16,6 +16,7 @@ import { Guide, type Act } from './Sheets';
 import { MiniGame, type MiniResult } from './Mini';
 import { sfx, say } from './sound';
 import './live-landscape.css';
+import { OnAirTransition } from './Transition';
 
 interface Fly { id: number; text: string; lane: number; color: string; dur: number; big?: boolean }
 interface Reaction { expr: Expr | null; pose: Pose | null; motion: string; until: number }
@@ -33,8 +34,10 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const [cutin, setCutin] = useState<{ who: string; amt: number; tier: number } | null>(null);
   const speedRef = useRef(st.speed);
   speedRef.current = st.speed;
+  // 방송 켜기 전환: 막 시작한 방송(0초)에서만. 새로고침으로 돌아온 방송에는 다시 틀지 않는다
+  const [intro, setIntro] = useState(() => L.t === 0 && !L.finished && !reduce);
   const pausedRef = useRef(paused);
-  pausedRef.current = paused || mini;
+  pausedRef.current = paused || mini || intro;
   const [aiming, setAiming] = useState(false);
   const aimT0 = useRef(0);
   const [aimPos, setAimPos] = useState(0);
@@ -254,9 +257,10 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const [mode, setMode] = useState<'a' | 'b'>(L.topic === 'game' ? 'b' : 'a');
   // 시작 2.4초: 응원단 · 착용 꾸미기 보너스를 따로 보여 준다 (서로 합치지 않음)
   const [buffs, setBuffs] = useState(() => liveBuffs(g));
-  useEffect(() => { const id = window.setTimeout(() => setBuffs([]), 2400); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (intro) return; const id = window.setTimeout(() => setBuffs([]), 2400); return () => clearTimeout(id); }, [intro]);
   const idol = ch.id === 'luna' && L.topic === 'song' && !lookMap(g).luna; // 루나 대표 공연 착장 (한 포즈 원화)
-  const bgArt = eqBg ? asset(eqBg) : mode === 'b' ? asset('life_day') : land('stage.webp');
+  const firstStream = g.logs.every((l) => l.topic === null); // 첫 방송은 작은 방
+  const bgArt = eqBg ? asset(eqBg) : mode === 'b' ? asset('life_day') : firstStream ? asset('bg_room0') : land('stage.webp');
   const tier = cutin?.tier ?? 0;
   const lines = L.chats.slice(0, L.shownChats);
   const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자';
@@ -391,7 +395,8 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
           </div>
         </div>
       )}
-      {tut && !card && !L.finished && <Guide target="react" text="채팅 옆 아이콘과 같은 리액션 버튼을 빨리 눌러요! 맞히면 콤보, 하트 채팅엔 애교가 나와요 💕" onSkip={onTut} />}
+      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('life_day')} toBg={bgArt} idol={idol && mode === 'a'} reduce={reduce} model2={g.flags.includes('model2')} onDone={() => setIntro(false)} />}
+      {tut && !intro && !card && !L.finished && <Guide target="react" text="채팅 옆 아이콘과 같은 리액션 버튼을 빨리 눌러요! 맞히면 콤보, 하트 채팅엔 애교가 나와요 💕" onSkip={onTut} />}
     </div>,
     document.body,
   );

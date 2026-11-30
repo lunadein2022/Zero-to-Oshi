@@ -149,3 +149,25 @@
   .lr dl { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .ls-spark i { animation: none; } }
+
+/* ===== 방송 켜기 전환 (transition.html): 일상 → 키링 반짝 → 빛 번짐 → 방송 화면, 1.45초 ===== */
+.onair-tr { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #0f1019; }
+.onair-tr .tr-day, .onair-tr .tr-night { position: absolute; inset: 0; background: center / cover no-repeat; }
+.onair-tr .tr-night { opacity: 0; animation: tr-enter .7s .55s forwards; }
+.onair-tr .tr-actor { position: absolute; left: 7%; bottom: -14%; width: 64%; height: 109%; }
+.onair-tr .tr-actor .avatar-motion, .onair-tr .tr-actor img { width: 100%; height: 100%; }
+.onair-tr .tr-actor img { object-fit: contain; object-position: center bottom; opacity: 1; }
+.onair-tr .tr-actor .avatar-motion img:not(.on) { opacity: 0; }
+.onair-tr .tr-charm { position: absolute; left: 26%; top: 63%; width: 6%; min-width: 34px; filter: drop-shadow(0 0 4px #fff); animation: tr-twinkle .7s both; }
+.onair-tr .tr-wash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 30% 65%, #fff5eb, #ffb1f1aa 10%, #9890ff77 40%, transparent 65%); animation: tr-shine 1.45s both; }
+@keyframes tr-enter { to { opacity: 1; } }
+@keyframes tr-shine { 0% { opacity: 0; transform: scale(.1); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes tr-twinkle { 50% { filter: drop-shadow(0 0 18px #fff); } 100% { opacity: 0; } }
+/* 콘서트: 별 조명과 응원봉 */
+.tr-arena { position: absolute; inset: 0; pointer-events: none; }
+.tr-arena i { position: absolute; bottom: 2%; left: calc(var(--i) * 5.6% + 1%); width: .5%; min-width: 3px; height: 9%; border-radius: 3px; transform-origin: 50% 100%;
+  background: linear-gradient(#fff, hsl(calc(var(--i) * 40 + 280) 90% 70%)); box-shadow: 0 0 10px hsl(calc(var(--i) * 40 + 280) 90% 70%); animation: tr-wave .6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.07s); }
+.tr-arena::before, .tr-arena::after { content: ''; position: absolute; top: -10%; width: 22%; height: 90%; background: linear-gradient(#fff8cc88, transparent); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); }
+.tr-arena::before { left: 22%; transform: rotate(14deg); } .tr-arena::after { right: 18%; transform: rotate(-14deg); }
+@keyframes tr-wave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@media (orientation: portrait) { .onair-tr .tr-actor { left: -8%; width: 116%; height: 72%; bottom: 10%; } .onair-tr .tr-charm { top: 70%; } }
