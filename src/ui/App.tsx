@@ -17,7 +17,7 @@ import { CHAPTERS } from '../game/data';
 import { canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward } from '../game/types';
-import { AVATAR_FRAMES, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
+import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
 import { CrisisCard, Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
@@ -321,6 +321,7 @@ export default function App() {
             </div>
           </>
         )}
+        {tab !== 'home' && <div className="ls-side-avatar" aria-hidden><Avatar outfit={s.outfit} expr="happy" reduce={reduce} model2={s.flags.includes('model2')} /></div>}
         {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
         {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}

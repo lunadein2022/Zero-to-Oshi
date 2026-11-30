@@ -1176,3 +1176,4 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .adm-slot { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: #fff; border: 2px solid #eee6ff; }
 .adm-slot span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .adm-slot b { font: 14px var(--font); } .adm-slot small { font-size: 11px; color: var(--ink2); }
 .adm-off { margin-top: 10px; font-size: 11px; color: var(--ink2); }
+.ls-side-avatar { display: none; }

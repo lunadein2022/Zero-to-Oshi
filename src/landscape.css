@@ -1,0 +1,99 @@
+/* =====================================================================
+   가로 화면 (design/landscape A 구도): 화면이 세로보다 넓을 때만 적용
+   - 배경은 화면 전체, 캐릭터는 왼쪽, 패널(방송 준비 · 강화 · 뽑기 · 동료 · 메뉴 · 시트)은 오른쪽
+   - 왼쪽 위 상태(HUD), 아래 메뉴 줄(탭바)
+   세로 화면은 styles.css 그대로. 라이브 · 방종 결산은 live-landscape.css 가 따로 맡는다.
+   ===================================================================== */
+@media (min-aspect-ratio: 5/4) {
+  :root { --pane-w: min(46%, 560px); --tab-h: 50px; }
+  .app { max-width: none; width: 100%; --safe-t: 0px; --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); }
+
+  /* ----- 홈 · 탭 공통 틀 ----- */
+  .hub { display: block; }
+  /* 상태: 위쪽 한 줄 (프로필 · 재화 · 게이지). 캐릭터 얼굴을 가리지 않는다 */
+  :root { --hud-h: 52px; }
+  .hub > .hud { position: absolute; z-index: 6; top: 4px; left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); padding: 0; flex-direction: row; align-items: center; gap: 6px; }
+  .hud .hud-top { flex: 0 0 auto; width: 196px; }
+  .hud .hud-prof { width: 42px; height: 42px; }
+  .hud .hud-name { padding: 2px 8px 4px; } .hud .hud-name span { display: none; }
+  .hud .hud-day { width: 42px; height: 42px; }
+  .hud .hud-cur { flex: 0 0 auto; min-width: 0; }
+  .hud .hud-cur .pill { flex: 0 0 auto; }
+  .hud .hud-gauges { flex: 1 1 0; min-width: 0; }
+  .hud .hud-gauges .gauge { flex: 1 1 0; min-width: 0; }
+  .hud .hud-gauges .gauge-bar { min-width: 18px; }
+  .hub > .questbar { position: absolute; z-index: 6; left: calc(var(--safe-l) + 8px); width: calc(100% - var(--pane-w) - var(--safe-l) - 34px); max-width: 460px; top: calc(var(--hud-h) + 4px); margin: 0; }
+  .hub > .tap-host { position: absolute; z-index: 2; left: var(--safe-l); width: calc(100% - var(--pane-w) - var(--safe-l) - 8px); top: calc(var(--hud-h) + 40px); bottom: var(--tab-h); min-height: 0; }
+  .hub .hub-avatar { height: 112%; margin-bottom: -8%; }
+  .hub > .side-icons { top: auto !important; right: auto; left: calc(var(--safe-l) + 8px); bottom: calc(var(--tab-h) + 6px); flex-direction: row; gap: 5px; }
+  .side-icons .side { width: 50px; height: 50px; }
+  .side-icons .side .ico { width: 28px; height: 28px; }
+
+  /* 오른쪽 패널: 방송 준비(phase-dock) · 강화 · 뽑기 · 동료 · 메뉴 페이지 */
+  .hub > .phase-dock, .hub > .page {
+    position: absolute; z-index: 4; top: calc(var(--hud-h) + 6px); bottom: calc(var(--tab-h) + 8px); right: calc(var(--safe-r) + 12px); width: var(--pane-w);
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 10px; border-radius: 22px;
+    background: rgba(250, 247, 255, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 0 0 2px #fff, 0 10px 30px rgba(40, 24, 70, .25);
+  }
+  .hub > .phase-dock { top: auto; max-height: calc(100% - var(--hud-h) - var(--tab-h) - 14px); display: flex; flex-direction: column; gap: 8px; }
+  .hub > .phase-dock > * { flex: none; }
+  .hub > .phase-dock::-webkit-scrollbar, .hub > .page::-webkit-scrollbar { display: none; }
+  /* 방송 준비 패널은 세로 여유가 적으니 촘촘하게 */
+  .phase-dock .btn.collab-go { min-height: 36px; margin-bottom: 4px; padding: 4px 10px; } .phase-dock .btn.collab-go small { display: none; }
+  .phase-dock .topic { flex-direction: row; gap: 4px; min-height: 0; padding: 4px; }
+  .phase-dock .topic span { font-size: 18px; }
+  .phase-dock .phase-panel { padding: 6px 8px 8px; }
+  /* 홈이 아닌 탭: 왼쪽에 캐릭터를 세워 둔다 */
+  .hub > .ls-side-avatar { display: block; position: absolute; z-index: 1; left: var(--safe-l); width: calc(100% - var(--pane-w) - var(--safe-l) - 8px); top: calc(var(--hud-h) + 10px); bottom: var(--tab-h); pointer-events: none; }
+  .ls-side-avatar .avatar { height: 112%; width: 100%; margin-bottom: -8%; position: absolute; bottom: 0; }
+
+  /* 아래 메뉴 줄 */
+  .hub > .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + var(--safe-b)); padding: 0 calc(var(--safe-r) + 8px) var(--safe-b) calc(var(--safe-l) + 8px);
+    background: linear-gradient(rgba(42, 30, 72, .9), rgba(30, 22, 52, .96)); box-shadow: 0 -2px 10px rgba(20, 10, 40, .3); justify-content: flex-start; gap: 4px; }
+  .tabbar .tab, .tabbar .tab.home { flex: 0 0 auto; width: 92px; height: var(--tab-h); flex-direction: row; justify-content: center; gap: 4px; padding: 0; }
+  .tabbar .tab .ico, .tabbar .tab.home .ico { width: 34px; height: 34px; margin: 0; }
+  .tabbar .tab.on .ico { transform: scale(1.12); animation: none; }
+  .tabbar .tab.on::before { top: 3px; width: 86px; height: 44px; border-radius: 22px; background: rgba(255, 255, 255, .16); animation: none; }
+  .tabbar .tab small { font-size: 14px; }
+
+  /* ----- 시트(아래에서 올라오던 창)는 오른쪽 패널 자리로 ----- */
+  .sheet-back { align-items: stretch; justify-content: flex-end; }
+  .sheet { width: var(--pane-w); max-height: none; height: 100%; margin-right: env(safe-area-inset-right, 0px); padding-top: 34px; border-radius: 26px 0 0 26px; overflow-y: auto; }
+  .sheet .sheet-art { top: 6px; width: 64px; }
+  .sheet .sheet-ribbon { top: 4px; }
+  .modal-back { padding: 10px; }
+  .modal { max-height: calc(100dvh - 20px); max-width: min(520px, 92vw); }
+
+  /* ----- 타이틀: 로고 · 메뉴는 왼쪽, 캐릭터는 오른쪽 크게 ----- */
+  .title-screen { align-items: flex-start; }
+  .title-screen .title-logo { margin: 18px 0 0 calc(var(--safe-l) + 6%); text-align: left; }
+  .title-screen .title-char { left: auto; right: calc(var(--safe-r) + 4%); width: 48%; top: 6px; bottom: 0; }
+  .title-screen .title-menu { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); bottom: calc(var(--safe-b) + 30px); }
+  .title-screen .title-dots { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); }
+
+  /* ----- 데뷔(캐릭터 · 설정 뽑기 · 이름): 캐릭터는 왼쪽, 카드는 오른쪽 ----- */
+  .debut-screen { display: block; }
+  .debut-screen > .debut-top { position: absolute; left: 0; right: 0; top: 0; padding: 8px calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px); }
+  .debut-screen > .debut-stage, .debut-screen > .roll-stage { position: absolute; left: var(--safe-l); width: calc(100% - var(--pane-w) - var(--safe-l) - 16px); top: 48px; bottom: 0; }
+  .debut-screen .nav-arrow.r { right: 4px; }
+  .debut-screen > .debut-card, .debut-screen > .roll-card, .debut-screen > .profile-card {
+    position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); top: 50%; transform: translateY(-50%); margin: 0; max-height: calc(100% - 64px); overflow-y: auto; animation: none; }
+  .debut-screen .roll-card .roll-row { min-height: 32px; }
+
+  /* ----- 미니게임: 오른쪽 패널 자리에서 (왼쪽엔 방송 · 합방 장면이 보인다) ----- */
+  .mini-wrap { inset: 8px calc(var(--safe-r) + 12px) 8px auto; width: var(--pane-w); border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 10, 40, .45); }
+
+  /* ----- 합방: 왼쪽은 VS 무대, 오른쪽은 라운드 · 버튼 ----- */
+  .collab-screen { display: block; }
+  .screen.collab-screen > .cb-top { position: absolute; left: 0; right: 0; top: 0; padding: 8px calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px); }
+  .screen.collab-screen > .cb-stage { position: absolute; left: var(--safe-l); width: calc(100% - var(--pane-w) - var(--safe-l) - 16px); top: 44px; bottom: 0; }
+  .screen.collab-screen > .cb-rounds { position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); top: 56px; }
+  .screen.collab-screen > .cb-panel { position: absolute; right: calc(var(--safe-r) + 12px); width: var(--pane-w); bottom: calc(var(--safe-b) + 10px); margin: 0; }
+
+  /* ----- 기념 라이브 · 데뷔 편 완료: 캐릭터 왼쪽, 패널 오른쪽 ----- */
+  .ending, .finale { justify-content: center; align-items: flex-end; }
+  .end-avatar, .finale-avatar, .finale-avatar.big { left: calc(var(--safe-l) + 2%); transform: none; width: calc(100% - var(--pane-w) - var(--safe-l) - 24px); top: 6px; bottom: 0; }
+  .end-avatar .avatar-motion, .finale-avatar .avatar-motion { left: 0; right: 0; }
+  .end-body, .finale-panel, .finale-text { width: var(--pane-w); margin: 0 calc(var(--safe-r) + 12px) 0 0; max-height: calc(100% - 24px); overflow-y: auto; }
+}
+

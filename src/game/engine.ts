@@ -59,7 +59,7 @@ function newGame0(opts: { name: string; outfit: Outfit; favorite: Skill; reason:
       {
         id: 'intro', title: `${opts.name}, 데뷔하는 밤`, art: 'bg_room0',
         body: `시청자 0명에서 최애까지!
-체력·멘탈·현생 중 하나라도 0이 되면 배드엔딩.`,
+체력·멘탈·현생 중 하나라도 0이 되면 위기가 와서 한동안 방송을 쉬어야 해요.`,
       },
     ],
     ending: null, finaleDone: false, milestones: [], lastAux: [],

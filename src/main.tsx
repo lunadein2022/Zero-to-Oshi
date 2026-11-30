@@ -5,6 +5,7 @@ import App from './ui/App';
 import KitShowcase from './ui/kit/Showcase';
 import MockScreen, { type MockId } from './ui/kit/Mock';
 import './styles.css';
+import './landscape.css';
 
 // 안드로이드 설치 프롬프트 보관 (홈 화면 추가 버튼에서 사용)
 window.addEventListener('beforeinstallprompt', (e) => {
