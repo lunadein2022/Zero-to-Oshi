@@ -239,3 +239,44 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
     restore();
   };
 }
+
+// ===== 리듬 미니게임 곡 파일 (public/audio/songs) =====
+const trackCache = new Map<string, Promise<AudioBuffer | null>>();
+/** 곡 파일을 미리 받아 둔다 (미니게임 준비 3초 동안) */
+export function preloadTrack(file: string): Promise<AudioBuffer | null> {
+  const c = ac();
+  if (!c) return Promise.resolve(null);
+  let p = trackCache.get(file);
+  if (!p) {
+    p = fetch(`${import.meta.env.BASE_URL}${file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then((buf) => new Promise<AudioBuffer>((res, rej) => c.decodeAudioData(buf, res, rej)))
+      .catch(() => { trackCache.delete(file); return null; });
+    trackCache.set(file, p);
+  }
+  return p;
+}
+/** 곡 파일 재생. 받아지는 대로 시작하고, 첫 소리가 실제로 들리는 시각을 onStart 로 알린다. 돌려준 함수로 멈춘다 */
+export function playTrack(file: string, onStart?: (startPerf: number) => void): () => void {
+  const el = bgmEl, prevVol = el?.volume;
+  let restored = false, stopped = false;
+  if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
+  const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 500); } };
+  let src: AudioBufferSourceNode | null = null, out: GainNode | null = null;
+  const c = enabled ? ac() : null;
+  if (!c || !master) { onStart?.(performance.now()); return restore; }
+  preloadTrack(file).then((buf) => {
+    if (stopped) return;
+    if (!buf || !master) { onStart?.(performance.now()); return; } // 못 받으면 소리 없이 채보만
+    out = c.createGain(); out.gain.value = 0.95; out.connect(master);
+    src = c.createBufferSource(); src.buffer = buf; src.connect(out);
+    const t0 = c.currentTime + 0.05;
+    const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+    src.start(t0);
+    onStart?.(performance.now() + (t0 - c.currentTime + lag) * 1000);
+  });
+  return () => {
+    if (stopped) return; stopped = true;
+    if (out && src) { const now = c.currentTime; out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25); const s = src; window.setTimeout(() => { try { s.stop(); } catch { /* 이미 멈춤 */ } }, 300); }
+    restore();
+  };
+}

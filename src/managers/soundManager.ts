@@ -6,7 +6,7 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { playBgm, playSong, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './audio';
+import { playBgm, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -50,7 +50,8 @@ export function startSoundManager() {
     on('sound', (e) => CUES[e.cue]?.(e.arg)),
     on('voice', (e) => say(e.char, e.key, e.minGap)),
     on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); }),
-    on('song:play', (e) => { stopSong?.(); const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds, e.onStart) : null; if (!song) e.onStart?.(performance.now()); }),
+    on('song:preload', (e) => { void preloadTrack(e.file); }),
+    on('song:play', (e) => { stopSong?.(); if (e.file) { stopSong = playTrack(e.file, e.onStart); return; } const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds, e.onStart) : null; if (!song) e.onStart?.(performance.now()); }),
     on('song:stop', () => { stopSong?.(); stopSong = null; }),
   ];
   return () => { window.removeEventListener('pointerdown', onPointerDown, true); offs.forEach((off) => off()); };

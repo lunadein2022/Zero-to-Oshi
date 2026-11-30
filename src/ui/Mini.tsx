@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
 import { emit } from '../core/bus';
 import { BALANCE } from '../data/balance';
-import { RHYTHM, judgeOffset, randomChart, rhythmScore } from '../game/rhythm';
+import { RHYTHM, judgeOffset, randomChart, rhythmScore, type Chart } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
 
 export type MiniResult = { score: number; grade: 'S' | 'A' | 'B' | 'C'; detail: string };
@@ -40,7 +40,13 @@ export function MiniGame(props: MiniProps): JSX.Element {
   return <MiniSession key={`${props.topic}-${props.char}-${props.skillLv}`} {...props} />;
 }
 
+// 리듬 게임은 곡 길이만큼. 곡 파일을 받는 데 걸리는 시간을 감안해 여유를 두고, 곡이 끝나면 스스로 끝낸다
+const SONG_SLACK = 3;
 function MiniSession(props: MiniProps): JSX.Element {
+  const chart = useMemo(() => (props.topic === 'song' ? randomChart(Math.random()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const total = chart ? chart.song.duration + SONG_SLACK : DURATION; // 세션 타이머 상한
+  const shownTotal = chart ? Math.ceil(chart.song.duration) : DURATION; // 화면에 보이는 길이
+  useEffect(() => { if (chart?.song.file) emit('song:preload', { file: chart.song.file }); }, [chart]);
   const [phase, setPhase] = useState<Phase>('intro');
   const [countdown, setCountdown] = useState(3);
   const [elapsed, setElapsed] = useState(0);
@@ -99,8 +105,8 @@ function MiniSession(props: MiniProps): JSX.Element {
         if (lastCount !== nextCount) { lastCount = nextCount; setCountdown(nextCount); cue('tap'); }
       } else {
         if (!playing) { playing = true; setPhase('play'); cue('live'); }
-        const seconds = Math.min(DURATION, age - 3);
-        if (seconds >= DURATION) { setElapsed(DURATION); finish(); return; }
+        const seconds = Math.min(total, age - 3);
+        if (seconds >= total) { setElapsed(total); finish(); return; }
         if (now - lastPaint >= 1000 / 30) { setElapsed(seconds); lastPaint = now; }
       }
       frame.current = requestAnimationFrame(tick);
@@ -111,9 +117,10 @@ function MiniSession(props: MiniProps): JSX.Element {
       cancelAnimationFrame(frame.current);
       if (deliveryTimer.current !== null) clearTimeout(deliveryTimer.current);
     };
-  }, [finish]);
+  }, [finish, total]);
 
   const active = phase === 'play';
+  const left = Math.max(0, shownTotal - elapsed);
   const stageProps = { active, elapsed, skillLv: props.skillLv, onProgress: report };
   return (
     <section className={`mg-root mg-${props.topic}`} aria-label={meta.title} data-sfx="off" /* 레인 · 글자는 각자 판정 소리를 낸다 */>
@@ -122,17 +129,17 @@ function MiniSession(props: MiniProps): JSX.Element {
       </div>
       <header className="mg-hud">
         <div className="mg-scorebox"><small>SCORE</small><strong>{score.toString().padStart(3, '0')}</strong></div>
-        <div className={`mg-clock ${DURATION - elapsed <= 5 ? 'mg-clock-urgent' : ''}`}><small>TIME</small><strong>{Math.ceil(Math.max(0, DURATION - elapsed))}<span>s</span></strong></div>
+        <div className={`mg-clock ${left <= 5 ? 'mg-clock-urgent' : ''}`}><small>TIME</small><strong>{Math.ceil(left)}<span>s</span></strong></div>
         <button type="button" className="mg-close" onClick={cancel} aria-label="미니게임 닫기">×</button>
       </header>
-      <div className="mg-time-track" aria-label="전체 남은 시간"><span style={{ width: `${(1 - elapsed / DURATION) * 100}%` }} /></div>
+      <div className="mg-time-track" aria-label="전체 남은 시간"><span style={{ width: `${(left / shownTotal) * 100}%` }} /></div>
       <div className="mg-game-label"><span>{meta.icon}</span> {meta.short} <span>{meta.icon}</span></div>
-      {props.topic === 'song' && <SongStage {...stageProps} />}
+      {props.topic === 'song' && chart && <SongStage {...stageProps} chart={chart} onFinish={finish} />}
       {props.topic === 'game' && <ShooterStage {...stageProps} char={props.char} onFinish={finish} />}
       {props.topic === 'talk' && <TalkStage {...stageProps} />}
       {phase === 'intro' && <div className="mg-overlay mg-intro" role="status">
         <div className="mg-intro-emblem">{meta.icon}</div>
-        <div className="mg-intro-kicker">{DURATION}초의 반짝이는 도전!</div>
+        <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${DURATION}초의 반짝이는 도전!`}</div>
         <h2>{meta.title}</h2>
         <p>{meta.instruction}</p>
         <strong className="mg-count" key={countdown}>{countdown}</strong>
@@ -151,8 +158,8 @@ function MiniSession(props: MiniProps): JSX.Element {
 // ===================== 리듬: 곡 3개 × 채보 3개 중 무작위 =====================
 type Note = { id: number; lane: number; at: number; state: 'pending' | 'perfect' | 'great' | 'miss' };
 type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'MISS'; at: number };
-function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
-  const chart = useMemo(() => randomChart(Math.random()), []);
+function SongStage({ active, elapsed, onProgress, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
+  const SONG_END = chart.song.duration;
   const notes = useMemo<Note[]>(() => chart.notes.map((n, id) => ({ id, lane: n.lane, at: n.at, state: 'pending' })), [chart]);
   const stats = useRef({ perfect: 0, great: 0, miss: 0, combo: 0, best: 0 });
   const [combo, setCombo] = useState(0);
@@ -163,11 +170,11 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   const songStart = useRef<number | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
-  const songNow = () => (songStart.current === null ? -1 : Math.min(DURATION, (performance.now() - songStart.current) / 1000));
+  const songNow = () => (songStart.current === null ? -1 : Math.min(SONG_END + 1, (performance.now() - songStart.current) / 1000));
   // 곡: 플레이가 시작되는 순간부터 연주, 끝나거나 닫으면 멈춤
   useEffect(() => {
     if (!active) return;
-    emit('song:play', { songId: chart.song.id, seconds: DURATION + 0.5, onStart: (t) => { songStart.current = t; } });
+    emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t) => { songStart.current = t; } });
     return () => emit('song:stop', {});
   }, [active, chart]);
   // 노트가 부드럽게 움직이도록 매 프레임 다시 그린다
@@ -200,8 +207,9 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     if (!active) return;
     const now = songNow();
     for (const note of notes) if (note.state === 'pending' && now - note.at > RHYTHM.great) judge(note, 'miss', now);
+    if (now >= SONG_END + 0.4) onFinish(); // 곡이 끝나면 끝
     reportSong();
-  }, [active, elapsed, judge, notes, reportSong]);
+  }, [active, elapsed, judge, notes, reportSong, onFinish, SONG_END]);
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {

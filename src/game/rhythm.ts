@@ -1,7 +1,10 @@
-// 리듬 미니게임 채보: 곡마다 3가지 채보(멜로디 · 비트 · 믹스)를 곡의 악보에서 만든다.
-// 같은 곡·채보 번호면 항상 같은 채보가 나온다. 게임은 시작할 때 9개 중 하나를 무작위로 고른다.
+// 리듬 미니게임 채보: 곡마다 3가지 채보(멜로디 · 비트 · 믹스).
+// - 게임에서 나오는 곡: 사용자 곡 8개(src/data/userSongs.ts) × 3 채보 = 24개 중 무작위 (trackChart / randomChart)
+// - 게임 안에서 합성하는 곡 3개(src/data/songs.ts)의 채보(makeChart)는 소리 파일이 없을 때를 위한 예비
+// 어느 쪽이든 두 엄지 규칙(playable)을 거친다.
 import { BALANCE } from '../data/balance';
 import { SONGS, isFillBar, stepSec, type Song } from '../data/songs';
+import { TRACKS } from '../data/userSongs';
 
 /** 판정 · 속도 수치 (public/data/balance.json 의 rhythm) */
 export const RHYTHM = BALANCE.rhythm;
@@ -9,7 +12,9 @@ export const RHYTHM = BALANCE.rhythm;
 export const hand = (lane: number) => (lane < 2 ? 0 : 1);
 export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
 export interface ChartNote { at: number; lane: number }
-export interface Chart { song: Song; variant: number; name: string; notes: ChartNote[] }
+/** 곡 정보: 파일 곡이면 file, 합성 곡이면 synth */
+export interface ChartSong { id: string; title: string; bpm: number; duration: number; file?: string; synth?: Song }
+export interface Chart { song: ChartSong; variant: number; name: string; notes: ChartNote[] }
 
 function seeded(seed: number) {
   let s = seed >>> 0;
@@ -58,11 +63,17 @@ export function makeChart(songIndex: number, variant: number): Chart {
       if (e.kick && e.step % 8 === 0) add(e.mel !== null ? lane + 2 : Math.floor(rand() * 4)); // 강박의 킥만
     }
   }
+  const notes = playable(raw);
+  return { song: { id: song.id, title: song.title, bpm: song.bpm, duration: RHYTHM.duration, synth: song }, variant: v, name: CHART_NAMES[v], notes };
+}
+
+/** 두 엄지 규칙을 적용한 노트 */
+export function playable(raw: ChartNote[]): ChartNote[] {
   // 두 엄지로 칠 수 있게: 왼쪽 엄지 = 레인 0·1, 오른쪽 엄지 = 레인 2·3
   //  - 동시 노트는 최대 2개, 반드시 양손에 하나씩 (한 엄지로 두 레인 동시는 불가능)
   //  - 같은 엄지로 같은 레인 다시: handGap 이상, 옆 레인으로 옮기기: handSwitchGap 이상
   //  - 같은 레인 노트 사이 laneGap 이상
-  raw.sort((a, b) => a.at - b.at || a.lane - b.lane);
+  raw = [...raw].sort((a, b) => a.at - b.at || a.lane - b.lane);
   const notes: ChartNote[] = [];
   const lastAt = [-9, -9, -9, -9];
   const handLast: { at: number; lane: number }[] = [{ at: -9, lane: 0 }, { at: -9, lane: 2 }];
@@ -74,14 +85,24 @@ export function makeChart(songIndex: number, variant: number): Chart {
     if (n.at - h.at < (h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap)) continue;
     notes.push(n); lastAt[n.lane] = n.at; handLast[hand(n.lane)] = { at: n.at, lane: n.lane };
   }
-  return { song, variant: v, name: CHART_NAMES[v], notes };
+  return notes;
 }
 
-/** 9개 채보 중 하나 (pick = 0~1 난수) */
+const VARIANT_KEY = ['melody', 'beat', 'mix'] as const;
+/** 사용자 곡 채보 */
+export function trackChart(trackIndex: number, variant: number): Chart {
+  const tr = TRACKS[trackIndex % TRACKS.length];
+  const v = variant % CHART_NAMES.length;
+  const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane]) => ({ at, lane })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
+  // 0.07초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다 — 거의 동시인데 따로 누르게 하면 애매하다
+  for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.07 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
+  return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };
+}
+/** 사용자 곡 8개 × 3 채보 중 하나 (pick = 0~1 난수) */
 export function randomChart(pick: number): Chart {
-  const total = SONGS.length * CHART_NAMES.length;
+  const total = TRACKS.length * CHART_NAMES.length;
   const i = Math.min(total - 1, Math.floor(pick * total));
-  return makeChart(Math.floor(i / CHART_NAMES.length), i % CHART_NAMES.length);
+  return trackChart(Math.floor(i / CHART_NAMES.length), i % CHART_NAMES.length);
 }
 
 /** 판정 */
