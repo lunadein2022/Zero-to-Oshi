@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SKILL_LABEL } from '../game/data';
 import type { Expr, Outfit, Pose, Reward, StatDelta } from '../game/types';
 
-export const asset = (n: string) => `${import.meta.env.BASE_URL}assets/${n}.webp`;
+export const asset = (n: string) => `${import.meta.env.BASE_URL}assets/${n}.webp${/^avatar_(ian|sera)_/.test(n) ? '?fit=2' : ''}`;
 export const won = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
 export const num = (n: number) => Math.round(n).toLocaleString('ko-KR');
 // 짧은 숫자 (1.2만, 3.4억)
@@ -123,6 +123,19 @@ export function avatarFile(outfit: string, e: string) {
   }
   return `avatar_${outfit}_${MALE_IDS.includes(outfit) ? MALE_ALIAS[e] ?? e : e}`;
 }
+const HEAD_SCALE: Record<string, number> = { luna: .86, momo: .88, mint: .84, duke: .82, butler: .72, undine: .83, sera: .83, ian: .73 };
+export function WearFigure({ outfit, body, hair, pin, thumbnail }: {
+  outfit: string; body?: string; hair?: string; pin?: string; thumbnail?: 'hair' | 'body' | 'look';
+}) {
+  const scale = HEAD_SCALE[outfit] ?? 1;
+  const transform = `translate(240 ${outfit === 'ian' ? 249 : 237}) scale(${scale}) translate(-240 -237)`;
+  const viewBox = thumbnail === 'hair' ? '86 0 308 332' : thumbnail === 'body' ? '40 135 400 465' : '0 0 480 600';
+  return <svg className={thumbnail ? 'cthumb' : 'wear-figure'} viewBox={viewBox} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <image href={asset(body ?? `wear/${outfit}_body_0`)} width="480" height="600" />
+    <image href={asset(hair ?? `wear/${outfit}_hair_0`)} width="480" height="600" transform={transform} />
+    {pin && <image href={asset(pin)} width="480" height="600" />}
+  </svg>;
+}
 export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap, previewHanbok }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
   previewHanbok?: boolean;
@@ -173,11 +186,11 @@ export function Avatar({ outfit, expr, pose, talking, reduce, className, model2,
   return (
     <div className={'avatar ' + (layers.length || pin || outfit === 'sera' || outfit === 'ian' ? 'wear-safe ' : '') + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
-        {layers.length ? layers.map(layer) : AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
+        {layers.length ? <WearFigure outfit={outfit} body={body} hair={hair} pin={pin} /> : AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
           <img key={e} src={src(e)} alt="" draggable={false} className={e === on ? 'on' : ''}
             ref={(el) => { if (el?.complete && el.naturalWidth) markLoaded(e); }} onLoad={() => markLoaded(e)} />
         ))}
-        {pin && layer(pin)}
+        {!layers.length && pin && layer(pin)}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
       {!reduce && (expr === 'happy' || expr === 'laugh') && !pose && <span className="emote e-spark">✨</span>}

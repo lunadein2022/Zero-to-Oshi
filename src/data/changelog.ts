@@ -4,6 +4,7 @@
 export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '3.35', date: '2026-12-01', notes: ['옷장의 머리·목 비율과 아이템 썸네일을 조정했어요. 가로 화면에서는 착용 모습과 목록을 나란히 볼 수 있어요.', '첫 대사를 캐릭터 소개 카드로 옮겼어요.'] },
   {
     version: '3.34', date: '2026-12-01',
     notes: [
