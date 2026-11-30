@@ -2,6 +2,8 @@
    Zero to Oshi v3 — 고정 전체화면 · 스크롤 없음 · 밝은 g123풍
    ===================================================================== */
 :root {
+  /* 기기 안전영역(카메라 · 다이내믹 아일랜드 · 홈 인디케이터). 모든 화면은 env() 대신 이 값을 쓴다 (테스트에서 흉내 낼 수 있게) */
+  --sai-t: env(safe-area-inset-top, 0px); --sai-r: env(safe-area-inset-right, 0px); --sai-b: env(safe-area-inset-bottom, 0px); --sai-l: env(safe-area-inset-left, 0px);
   --pink: #4f86ff;
   --pink2: #8fb2ff;
   --purple: #9b7fe0;
@@ -16,8 +18,8 @@
   --paper: #fffaf3;
   --line: #5b3f8f;
   /* 기기 안전영역. 화면 안쪽은 .app 이 정한 --safe-t / --safe-b 만 쓴다 */
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
+  --sat: var(--sai-t);
+  --sab: var(--sai-b);
   --band: #1d1830; /* 상태바 띠 색 */
   --tab-h: 66px;
   --font: 'Jua', 'Noto Sans KR', system-ui, sans-serif;
@@ -45,7 +47,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
   position: fixed; inset: 0; top: var(--sat); bottom: calc(-1 * var(--gap-b, 0px)); margin: 0 auto; width: 100%; max-width: 480px;
   overflow: hidden; background: #f3eefe;
   box-shadow: 0 0 40px rgba(91, 63, 143, .25); isolation: isolate;
-  --safe-t: 0px; --safe-b: calc(var(--sab) * .5);
+  --safe-t: 0px; --safe-b: var(--sab); /* 홈 인디케이터 영역은 통째로 비운다 */
 }
 .screen { position: absolute; inset: 0; overflow: hidden; }
 .screen.outer { background: center/cover no-repeat; }
@@ -220,7 +222,7 @@ b, h1, h2, h3, .font { font-family: var(--font); font-weight: 400; }
 .title-bg { background-position: center top; animation: kenburns 18s ease-in-out infinite alternate; }
 @keyframes kenburns { to { transform: scale(1.08) translate(-1%, 1%); } }
 .title-glow { position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 50%, color-mix(in srgb, var(--cc, #4f86ff) 45%, transparent), transparent 70%), linear-gradient(rgba(20,5,50,.35), rgba(0,0,0,0) 30%, rgba(30,5,60,.7) 100%); transition: background .6s; }
-.title-char { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 118px); bottom: 190px; display: flex; justify-content: center; animation: charIn .6s cubic-bezier(.3, 1.4, .5, 1); z-index: 3; }
+.title-char { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 118px); bottom: calc(var(--safe-b) + 218px); /* 아래 메뉴 위 */ display: flex; justify-content: center; animation: charIn .6s cubic-bezier(.3, 1.4, .5, 1); z-index: 3; }
 @keyframes charIn { 0% { transform: translateX(40%) scale(.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .debut-avatar, .roll-avatar, .hub-avatar, .recap-avatar, .end-avatar, .finale-avatar { -webkit-mask-image: linear-gradient(#000 82%, transparent 99%); mask-image: linear-gradient(#000 82%, transparent 99%); }
 .title-avatar { height: 100%; filter: drop-shadow(0 0 16px var(--cc)) drop-shadow(0 12px 14px rgba(20,0,50,.5)); }
@@ -1186,3 +1188,5 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .update-notes section.older { padding-top: 8px; border-top: 2px dashed #e6e0f3; opacity: .8; }
 .update-notes small { color: var(--ink2); font-size: 12px; }
 .update-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+/* 오른쪽 아이콘 줄: 아래 방송 준비 패널까지 내려가면 왼쪽으로 한 열 더 (화면이 짧은 다이내믹 아일랜드 기기 등) */
+.side-icons { flex-wrap: wrap-reverse; align-content: flex-start; max-height: calc(100% - var(--safe-t) - 172px - 400px); }

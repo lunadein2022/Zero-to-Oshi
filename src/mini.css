@@ -22,7 +22,7 @@
 .mg-root button:focus-visible, .mg-space-field:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
 .mg-sparkles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
 .mg-sparkles span { position: absolute; color: #fff; font-size: 25px; opacity: .65; text-shadow: 0 0 12px #fff; animation: mg-twinkle 2.7s ease-in-out infinite; animation-delay: calc(var(--mg-i) * -.23s); }
-.mg-hud { display: flex; gap: 9px; align-items: center; padding: max(12px, env(safe-area-inset-top)) 14px 9px; flex: 0 0 auto; position: relative; z-index: 12; }
+.mg-hud { display: flex; gap: 9px; align-items: center; padding: max(12px, var(--sai-t)) 14px 9px; flex: 0 0 auto; position: relative; z-index: 12; }
 .mg-scorebox, .mg-clock { border: 3px solid var(--mg-ink); border-radius: 16px; box-shadow: 0 4px 0 var(--mg-ink), inset 0 3px 0 #ffffffb3; display: flex; align-items: center; gap: 9px; min-height: 51px; padding: 6px 12px; }
 .mg-scorebox { flex: 1; background: linear-gradient(#fff, #ffe7b7); }
 .mg-scorebox small, .mg-clock small { font-size: 11px; letter-spacing: .8px; }
@@ -37,7 +37,7 @@
 .mg-time-track span { display: block; height: 100%; background: linear-gradient(90deg, #fff294, #fff, #ffb5ef); border-radius: inherit; transition: width .09s linear; }
 .mg-game-label { color: #fff; text-shadow: var(--mg-outline); letter-spacing: 1.8px; font-size: 13px; text-align: center; padding: 13px 8px 9px; flex: 0 0 auto; }
 .mg-game-label span { color: #fff490; margin: 0 6px; }
-.mg-bottom-hint { flex: 0 0 auto; font-size: 13px; text-align: center; padding: 12px 6px max(17px, env(safe-area-inset-bottom)); color: #fff; text-shadow: var(--mg-outline); }
+.mg-bottom-hint { flex: 0 0 auto; font-size: 13px; text-align: center; padding: 12px 6px max(17px, var(--sai-b)); color: #fff; text-shadow: var(--mg-outline); }
 .mg-bottom-hint span { margin-left: 10px; color: #fff49c; }
 .mg-overlay { position: absolute; inset: 0; z-index: 11; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 100px 20px 30px; text-align: center; overflow: hidden; }
 .mg-intro { background: rgba(40, 24, 72, .62); backdrop-filter: blur(3px); color: #fff; }
@@ -59,7 +59,7 @@
 
 
 /* ===== 공통: 판 위의 반투명 유리 ===== */
-.mg-song-body, .mg-shooter-body, .mg-talk-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px max(10px, env(safe-area-inset-bottom)); }
+.mg-song-body, .mg-shooter-body, .mg-talk-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px max(10px, var(--sai-b)); }
 
 /* ===== 리듬: 바닥에 눕힌 원근 트랙 (멀리서 다가온다) ===== */
 .mg-song-title { flex: none; text-align: center; color: #fff; font-size: 15px; text-shadow: var(--mg-outline); padding-bottom: 6px; }
@@ -137,14 +137,14 @@
 @keyframes mg-mascot-float { from { translate: 0 -4px; } to { translate: 0 5px; } }
 /* 가로 화면: 위쪽 점수 줄을 얇게 해서 게임 영역을 넓힌다 */
 @media (min-aspect-ratio: 5/4) {
-  .mg-hud { padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left)); }
+  .mg-hud { padding: max(6px, var(--sai-t)) max(12px, var(--sai-r)) 4px max(12px, var(--sai-l)); }
   .mg-scorebox, .mg-clock { min-height: 36px; padding: 2px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--mg-ink); }
   .mg-scorebox strong { font-size: 22px; } .mg-clock strong { font-size: 20px; }
   .mg-close { flex-basis: 40px; width: 40px; height: 40px; font-size: 26px; }
   .mg-time-track { margin-top: 0; height: 6px; }
   .mg-game-label { display: none; }
   .mg-song-title { padding: 4px 0; }
-  .mg-song-body, .mg-shooter-body, .mg-talk-body { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .mg-song-body, .mg-shooter-body, .mg-talk-body { padding-left: max(12px, var(--sai-l)); padding-right: max(12px, var(--sai-r)); }
   .mg-shooter-body { width: min(100%, 760px); margin: 0 auto; }
   .mg-overlay { padding: 20px; }
   .mg-intro-emblem { display: none; } .mg-count { font-size: 72px; margin-top: 6px; }

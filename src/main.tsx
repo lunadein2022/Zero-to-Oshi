@@ -65,7 +65,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     const app = document.querySelector('.app')?.getBoundingClientRect();
     const tab = document.querySelector('.tabbar')?.getBoundingClientRect();
     const probe = document.createElement('div');
-    probe.style.cssText = 'position:fixed;left:0;top:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px)';
+    probe.style.cssText = 'position:fixed;left:0;top:0;height:0;padding-bottom:var(--sai-b)';
     document.body.appendChild(probe);
     const sab = probe.getBoundingClientRect().height;
     probe.remove();
