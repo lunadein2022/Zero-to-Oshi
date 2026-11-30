@@ -198,24 +198,27 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, tapLane]);
+  // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다 (가로 화면에서도 노트가 오는 거리가 길다)
   const travel = RHYTHM.travel;
-  const LINE = 84; // 판정선 위치(%)
+  const LINE = 93; // 트랙 위 판정선 위치(%)
   return <div className="mg-song-body">
     <div className="mg-song-title">♫ {chart.song.title} <small>{chart.name} 채보 · {chart.song.bpm} BPM · {notes.length}노트</small></div>
     {combo >= 2 && <div className="mg-combo" key={combo}><strong>{combo}</strong><span>COMBO</span></div>}
-    <div className="mg-rhythm-board">
-      {[0, 1, 2, 3].map(lane => <button type="button" key={lane}
-        className={`mg-lane mg-lane-${lane} ${elapsed - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`}
-        aria-label={`${lane + 1}번 레인`} disabled={!active}
-        onPointerDown={event => { event.preventDefault(); tapLane(lane); }}
-        onClick={event => { if (event.detail === 0) tapLane(lane); }}>
-        <span className="mg-lane-target" style={{ top: `${LINE}%` }}>{lane % 2 === 0 ? '♥' : '★'}</span>
-        <span className="mg-lane-key">{['A', 'S', 'D', 'F'][lane]}</span>
-      </button>)}
-      <div className="mg-judgement-line" style={{ top: `${LINE}%` }} />
-      {notes.filter(n => n.state === 'pending' && n.at - elapsed < travel && elapsed - n.at < RHYTHM.great + 0.02).map(n => <span key={n.id}
-        className={`mg-note mg-note-${n.lane}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${LINE - (n.at - elapsed) / travel * LINE}%` }} aria-hidden="true" />)}
-      {judgements.filter(j => elapsed - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%`, top: `${LINE - 14}%` }}>{j.text}</span>)}
+    <div className="mg-highway">
+      <div className="mg-track" aria-hidden="true">
+        {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${elapsed - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`} />)}
+        <div className="mg-judgement-line" style={{ top: `${LINE}%` }} />
+        {notes.filter(n => n.state === 'pending' && n.at - elapsed < travel && elapsed - n.at < RHYTHM.great + 0.02).map(n => <span key={n.id}
+          className={`mg-note mg-note-${n.lane}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${LINE - (n.at - elapsed) / travel * LINE}%` }} />)}
+      </div>
+      <div className="mg-tapzones">
+        {[0, 1, 2, 3].map(lane => <button type="button" key={lane} className={`mg-tap mg-lane-${lane}`} aria-label={`${lane + 1}번 레인`} disabled={!active}
+          onPointerDown={event => { event.preventDefault(); tapLane(lane); }}
+          onClick={event => { if (event.detail === 0) tapLane(lane); }}>
+          <span className="mg-lane-key">{['A', 'S', 'D', 'F'][lane]}</span>
+        </button>)}
+        {judgements.filter(j => elapsed - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%` }}>{j.text}</span>)}
+      </div>
     </div>
   </div>;
 }

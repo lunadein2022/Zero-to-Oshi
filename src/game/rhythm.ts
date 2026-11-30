@@ -6,7 +6,7 @@ export const RHYTHM = {
   duration: 25, // 초
   firstNote: 0.9, // 첫 노트 시각
   lastNote: 24.4,
-  travel: 1.15, // 노트가 위에서 판정선까지 내려오는 시간
+  travel: 1.6, // 노트가 트랙 끝(멀리)에서 판정선까지 오는 시간
   perfect: 0.05, // ±초
   great: 0.11,
   laneGap: 0.12, // 같은 레인 노트 최소 간격

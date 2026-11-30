@@ -61,22 +61,24 @@
 /* ===== 공통: 판 위의 반투명 유리 ===== */
 .mg-song-body, .mg-shooter-body, .mg-talk-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px max(10px, env(safe-area-inset-bottom)); }
 
-/* ===== 리듬: 배경 위 4레인 ===== */
+/* ===== 리듬: 바닥에 눕힌 원근 트랙 (멀리서 다가온다) ===== */
 .mg-song-title { flex: none; text-align: center; color: #fff; font-size: 15px; text-shadow: var(--mg-outline); padding-bottom: 6px; }
 .mg-song-title small { font-family: var(--body, sans-serif); font-size: 11px; color: #ffe9a8; margin-left: 6px; }
-.mg-rhythm-board { position: relative; flex: 1; min-height: 120px; width: min(100%, 520px); margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 18px; overflow: hidden;
-  background: rgba(20, 12, 40, .35); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
-.mg-lane { position: relative; border: 0; border-right: 1px solid rgba(255, 255, 255, .25); background: linear-gradient(transparent 55%, color-mix(in srgb, var(--mg-lane) 30%, transparent)); padding: 0; }
-.mg-lane:last-of-type { border-right: 0; }
+.mg-highway { position: relative; flex: 1; min-height: 140px; perspective: 420px; perspective-origin: 50% -10%; overflow: hidden; }
+.mg-track { position: absolute; left: 50%; bottom: 0; width: min(82%, 620px); height: 340%; transform: translateX(-50%) rotateX(66deg); transform-origin: 50% 100%;
+  display: grid; grid-template-columns: repeat(4, 1fr); background: linear-gradient(rgba(20, 12, 40, 0), rgba(20, 12, 40, .55) 30%); box-shadow: inset 2px 0 0 #fff8, inset -2px 0 0 #fff8; }
+.mg-lane { position: relative; border-right: 1px solid rgba(255, 255, 255, .28); background: linear-gradient(transparent 50%, color-mix(in srgb, var(--mg-lane) 22%, transparent)); }
+.mg-lane:nth-child(4) { border-right: 0; }
 .mg-lane-0 { --mg-lane: #ff83b7; } .mg-lane-1 { --mg-lane: #ffde7a; } .mg-lane-2 { --mg-lane: #75e9ee; } .mg-lane-3 { --mg-lane: #c7a0ff; }
-.mg-lane-flash { background: linear-gradient(transparent 20%, color-mix(in srgb, var(--mg-lane) 70%, transparent)); }
-.mg-lane-target { position: absolute; left: 50%; transform: translate(-50%, -50%); width: min(54px, 78%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: #fff;
-  border: 3px solid #fff; background: color-mix(in srgb, var(--mg-lane) 45%, transparent); box-shadow: 0 0 12px var(--mg-lane); }
-.mg-lane-key { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); font-size: 10px; color: #fff; opacity: .7; }
-.mg-judgement-line { position: absolute; left: 0; right: 0; height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 10px #fff; pointer-events: none; }
-.mg-note { position: absolute; width: min(48px, 19%); aspect-ratio: 2.2; transform: translate(-50%, -50%); border-radius: 99px; border: 3px solid #fff; pointer-events: none; box-shadow: 0 0 10px #fff8; }
+.mg-lane-flash { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--mg-lane) 75%, transparent)); }
+.mg-judgement-line { position: absolute; left: 0; right: 0; height: 1.4%; transform: translateY(-50%); background: #fff; box-shadow: 0 0 18px #fff, 0 0 6px var(--mg-lane, #fff); pointer-events: none; }
+.mg-note { position: absolute; width: 21%; height: 1.6%; transform: translate(-50%, -50%); border-radius: 6px; border: 3px solid #fff; pointer-events: none; box-shadow: 0 0 14px #fffa; }
 .mg-note-0 { background: #ff83b7; } .mg-note-1 { background: #ffd35c; } .mg-note-2 { background: #5ee0e6; } .mg-note-3 { background: #b78cff; }
-.mg-judgement { position: absolute; transform: translateX(-50%); pointer-events: none; font-size: 15px; color: #fff; text-shadow: var(--mg-outline); animation: mg-judge-pop .6s ease-out both; white-space: nowrap; }
+/* 누르는 칸: 화면에 평평하게, 트랙 아래쪽 레인과 같은 너비 */
+.mg-tapzones { position: absolute; left: 50%; bottom: 0; top: 0; width: min(82%, 620px); transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 1fr); }
+.mg-tap { position: relative; border: 0; padding: 0; background: none; }
+.mg-tap .mg-lane-key { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 11px; color: #fff; opacity: .75; text-shadow: var(--mg-outline); }
+.mg-judgement { position: absolute; bottom: 22%; transform: translateX(-50%); pointer-events: none; font-size: 16px; color: #fff; text-shadow: var(--mg-outline); animation: mg-judge-pop .6s ease-out both; white-space: nowrap; }
 .mg-judgement-perfect { color: #fff39b; } .mg-judgement-miss { color: #c7c2d6; }
 .mg-combo { position: absolute; z-index: 3; top: 26px; right: 18px; text-align: center; color: #fff; text-shadow: var(--mg-outline); pointer-events: none; animation: mg-count-pop .4s ease-out both; }
 .mg-combo strong { display: block; font-size: 34px; line-height: 1; color: #fff39b; } .mg-combo span { font-size: 11px; letter-spacing: 2px; }
@@ -146,4 +148,10 @@
   .mg-shooter-body { width: min(100%, 760px); margin: 0 auto; }
   .mg-overlay { padding: 20px; }
   .mg-intro-emblem { display: none; } .mg-count { font-size: 72px; margin-top: 6px; }
+}
+/* 세로 화면: 트랙이 이미 길어서 덜 눕힌다 */
+@media (max-aspect-ratio: 1/1) {
+  .mg-highway { perspective: 700px; }
+  .mg-track { height: 165%; transform: translateX(-50%) rotateX(48deg); width: 94%; }
+  .mg-tapzones { width: 94%; }
 }
