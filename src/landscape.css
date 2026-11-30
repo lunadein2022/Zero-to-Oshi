@@ -72,13 +72,15 @@
   .modal { max-height: calc(100dvh - 20px); max-width: min(520px, 92vw); }
 
   /* ----- 타이틀: 로고 · 메뉴는 왼쪽, 캐릭터는 오른쪽 크게 ----- */
-  .title-screen { align-items: flex-start; }
-  .title-screen .title-logo { margin: 18px 0 0 calc(var(--safe-l) + 6%); text-align: left; }
-  /* 로고 이미지(Zero to Oshi): 왼쪽 메뉴 열 위, 메뉴와 같은 너비 */
-  .title-screen .brand-title { width: min(44%, 420px, 46vh * 3); margin: max(12px, calc(var(--sai-t) + 8px)) 0 0 calc(var(--safe-l) + 5%); }
-  .title-screen .title-char { left: auto; right: calc(var(--safe-r) + 4%); width: 48%; top: 6px; bottom: var(--safe-b); }
-  .title-screen .title-menu { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); bottom: calc(var(--safe-b) + 30px); }
-  .title-screen .title-dots { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); }
+  /* 왼쪽 열(로고 · 메뉴 · 점)은 세로 가운데에 함께, 캐릭터는 오른쪽에서 화면 아래 끝까지 (그림은 홈 인디케이터 밑까지 깔려도 된다) */
+  .title-screen { --title-col: min(42vw, 420px); justify-content: center; align-items: flex-start; gap: 12px;
+    padding: max(10px, var(--sai-t)) 0 max(10px, var(--safe-b)) calc(var(--safe-l) + 5%); }
+  .title-screen .title-logo { margin: 0; text-align: left; }
+  .title-screen .brand-title { width: min(var(--title-col), calc((100dvh - 300px) * 3)); margin: 0; }
+  .title-screen .title-char { left: auto; right: calc(var(--safe-r) + 3%); width: 48%; top: 5%; bottom: 0; }
+  .title-screen .title-nameplate { bottom: calc(var(--safe-b) + 12px); } /* 이름표는 홈 인디케이터 위 */
+  .title-screen .title-menu { position: relative; left: auto; right: auto; bottom: auto; width: var(--title-col); }
+  .title-screen .title-dots { position: relative; left: auto; right: auto; bottom: auto; width: var(--title-col); }
 
   /* ----- 데뷔(캐릭터 · 설정 뽑기 · 이름): 캐릭터는 왼쪽, 카드는 오른쪽 ----- */
   .debut-screen { display: block; }
