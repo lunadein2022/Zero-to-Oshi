@@ -1,10 +1,11 @@
-// Zero to Oshi 서비스 워커 — 오프라인 실행용
+// Bang ON! 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v3.16';
+const VERSION = 'zto-v3.17';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './brand/title-compact.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
