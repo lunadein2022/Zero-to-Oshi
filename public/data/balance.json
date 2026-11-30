@@ -1,0 +1,385 @@
+{
+  "_안내": "게임 밸런스 수치. 이 파일만 고쳐 올리면 다음 접속부터 반영된다(코드 수정 · 빌드 불필요). 키는 그대로 두고 값만 바꾼다. '_' 로 시작하는 키는 설명이다. 텍스트(이름 · 대사)는 src/data/*.ts 에 있다.",
+  "rules": {
+    "_설명": {
+      "weeklyCost": "7일마다 내는 생활비(원)",
+      "idleCapHours": "방치 하트가 쌓이는 최대 시간"
+    },
+    "weeklyCost": 150000,
+    "idleCapHours": 8
+  },
+  "challenge": {
+    "_설명": {
+      "winFollowMul": "도전 성공 시 새 팔로워 배율",
+      "winFollowAdd": "성공 시 새 팔로워 추가",
+      "winP": "성공 시 P 보너스",
+      "loseFollowMul": "실패 시 새 팔로워 배율",
+      "loseMental": "실패 시 멘탈 감소"
+    },
+    "winFollowMul": 1.5,
+    "winFollowAdd": 2,
+    "winP": 10,
+    "loseFollowMul": 0.8,
+    "loseMental": 8
+  },
+  "live": {
+    "_설명": {
+      "stamina": "주제별 방송 체력 소모",
+      "mental": "방종 후 멘탈: 시청자 0명 / 품질 0.9 초과 / 그 외, bonusMul = 멘탈 보너스 × 이 값",
+      "gradeMul": "등급별 EXP 배율",
+      "xp": "방송 EXP = (base + chapterSq×장² + peak×최고동시 + score×점수 + follow×새팔로워) × 등급배율",
+      "hearts": "방종 하트 = base + perHit×적중 + perThanks×감사",
+      "stars": "등급별 스타",
+      "p": "방종 P = base + perChapter×장 + peak×최고동시×품질"
+    },
+    "stamina": {
+      "talk": 12,
+      "game": 15,
+      "song": 17
+    },
+    "mental": {
+      "empty": -3,
+      "great": 5,
+      "normal": 2,
+      "greatQuality": 0.9,
+      "bonusMul": 20
+    },
+    "gradeMul": {
+      "S": 1.6,
+      "A": 1.3,
+      "B": 1,
+      "C": 0.8
+    },
+    "xp": {
+      "base": 30,
+      "chapterSq": 45,
+      "peak": 0.75,
+      "score": 0.12,
+      "follow": 1.2
+    },
+    "hearts": {
+      "base": 20,
+      "perHit": 3,
+      "perThanks": 10
+    },
+    "stars": {
+      "S": 30,
+      "A": 15
+    },
+    "p": {
+      "base": 8,
+      "perChapter": 2,
+      "peak": 0.14
+    }
+  },
+  "crisisRules": {
+    "_설명": {
+      "repeatDays": "같은 위기가 이 일수 안에 다시 오면",
+      "repeatMul": "대기 시간 · 비용 배율",
+      "shortenHeartBase": "하트로 대기 절반 단축 = base + 레벨×perLv",
+      "lifeActionHearts": "현생 비상: 하트로 현생 행동 1번 대신",
+      "debtStars": "연체: 스타로 빚 상환",
+      "debtWon": "스타 상환 1회 금액"
+    },
+    "repeatDays": 7,
+    "repeatMul": 1.5,
+    "shortenHeartBase": 100,
+    "shortenHeartPerLv": 5,
+    "lifeActionHearts": 150,
+    "debtStars": 100,
+    "debtWon": 50000
+  },
+  "crisis": {
+    "_설명": {
+      "waitHours": "실시간 대기로 풀리는 시간",
+      "lifeActions": "현생 행동 횟수로 풀림",
+      "repayDebt": "용돈 0 이상이 되면 풀림",
+      "restore": "회복 시 게이지"
+    },
+    "burnout": {
+      "waitHours": 4,
+      "restore": {
+        "stat": "mental",
+        "value": 35
+      }
+    },
+    "collapse": {
+      "waitHours": 4,
+      "restore": {
+        "stat": "stamina",
+        "value": 35
+      }
+    },
+    "broke": {
+      "repayDebt": true
+    },
+    "reallife": {
+      "lifeActions": 3,
+      "restore": {
+        "stat": "life",
+        "value": 35
+      }
+    },
+    "scandal": {
+      "waitHours": 8,
+      "restore": {
+        "stat": "controversy",
+        "value": 40
+      }
+    }
+  },
+  "fanGrowth": {
+    "_설명": {
+      "base": "방송 참석 EXP",
+      "perChat": "일반 채팅 1회당",
+      "chatCap": "채팅 EXP 최대 횟수",
+      "clubPerFan": "참석자 1명당 팬클럽 EXP",
+      "fanNeed": "애청자 다음 레벨 = 레벨 × 이 값",
+      "clubNeed": "팬클럽 다음 레벨 = 레벨 × 이 값",
+      "logMax": "방송 기록에 남기는 애청자 수"
+    },
+    "base": 5,
+    "perChat": 2,
+    "chatCap": 10,
+    "clubPerFan": 5,
+    "fanNeed": 20,
+    "clubNeed": 30,
+    "logMax": 20
+  },
+  "collab": {
+    "_설명": {
+      "rounds": "라운드 순서 (song 리듬 · game 슈팅 · talk 글자 퍼즐)",
+      "bestBonus": "라이벌 주종목 점수 +",
+      "swing": "라이벌 점수 흔들림",
+      "stamina": "체력 소모",
+      "loseMul": "패배 보상 배율",
+      "followBase": "승리 새 팔로워 = followBase + 팔로워 × followPct",
+      "firstWinTickets": "라이벌별 첫 승 뽑기권"
+    },
+    "rounds": [
+      "song",
+      "game",
+      "talk"
+    ],
+    "bestBonus": 8,
+    "swing": 30,
+    "stamina": 15,
+    "loseMul": 0.6,
+    "reward": {
+      "hearts": 300,
+      "stars": 80,
+      "p": 15
+    },
+    "followBase": 40,
+    "followPct": 0.008,
+    "xp": 200,
+    "mentalWin": 6,
+    "mentalLose": -2,
+    "firstWinTickets": 3
+  },
+  "gacha": {
+    "_설명": {
+      "pullStar": "뽑기권 없을 때 1회 스타",
+      "fanCardRates": "팬카드 등급 확률(합 1)",
+      "rarityBase": "등급별 응원단 보너스(0.03 = +3%)",
+      "lvNeed": "누적 중복 수 → 카드 레벨",
+      "cardMax": "카드 최대 레벨",
+      "cosCost": "꾸미기 뽑기 1회 하트",
+      "cosRates": "꾸미기 등급 확률(합 1)"
+    },
+    "pullStar": 150,
+    "fanCardRates": [
+      [
+        "SSR",
+        0.035
+      ],
+      [
+        "SR",
+        0.135
+      ],
+      [
+        "R",
+        0.33
+      ],
+      [
+        "N",
+        0.5
+      ]
+    ],
+    "rarityBase": {
+      "N": 0.03,
+      "R": 0.05,
+      "SR": 0.08,
+      "SSR": 0.12
+    },
+    "lvNeed": [
+      0,
+      1,
+      3,
+      6,
+      10
+    ],
+    "cardMax": 5,
+    "cosCost": 30,
+    "cosRates": [
+      [
+        "SSR",
+        0.04
+      ],
+      [
+        "SR",
+        0.16
+      ],
+      [
+        "R",
+        0.36
+      ],
+      [
+        "N",
+        0.44
+      ]
+    ]
+  },
+  "gear": {
+    "_설명": {
+      "max": "장비 최대 레벨",
+      "cost": "강화 비용: P = base × pGrowth^레벨, 하트 = heartBase × (레벨+1)^heartExp",
+      "fx": "레벨 1당 효과(0.006 = +0.6%)"
+    },
+    "max": 10,
+    "cost": {
+      "pGrowth": 1.36,
+      "heartBase": 40,
+      "heartExp": 1.7
+    },
+    "fx": {
+      "micQuality": 0.006,
+      "camQuality": 0.004,
+      "camTap": 0.3,
+      "pcQuality": 0.004,
+      "pcFollow": 0.01,
+      "lightSong": 0.006,
+      "lightOther": 0.002,
+      "audioSong": 0.01,
+      "padGame": 0.01,
+      "chairStamina": 0.03,
+      "bedSleep": 1,
+      "kitchenMental": 0.4,
+      "shoesDecay": 0.03,
+      "alarmLife": 0.3,
+      "plannerCost": 0.02
+    }
+  },
+  "crew": {
+    "_설명": {
+      "max": "동료 최대 레벨",
+      "cost": "강화 비용",
+      "fx": "레벨 1당 효과"
+    },
+    "max": 10,
+    "cost": {
+      "pBase": 6,
+      "pGrowth": 1.38,
+      "heartBase": 80,
+      "heartExp": 1.7
+    },
+    "fx": {
+      "managerMoney": 0.04,
+      "managerCost": 0.02,
+      "managerIdle": 0.15,
+      "modBase": 0.1,
+      "modBlock": 0.08,
+      "editorFollow": 0.02,
+      "designerQuality": 0.004,
+      "designerHype": 0.02
+    }
+  },
+  "rhythm": {
+    "_설명": {
+      "duration": "미니게임 길이(초)",
+      "travel": "노트가 멀리서 판정선까지 오는 시간",
+      "perfect": "PERFECT 판정(±초)",
+      "great": "GREAT 판정(±초)",
+      "laneGap": "같은 레인 노트 최소 간격"
+    },
+    "duration": 25,
+    "firstNote": 0.9,
+    "lastNote": 24.4,
+    "travel": 1.6,
+    "perfect": 0.05,
+    "great": 0.11,
+    "laneGap": 0.12
+  },
+  "puzzle": {
+    "_설명": {
+      "phraseTime": "문장 하나 제한 시간",
+      "decoys": "섞는 엉뚱한 글자 수",
+      "wrongPenalty": "틀리면 줄어드는 초",
+      "fullChars": "속도 점수 만점 글자 수"
+    },
+    "phraseTime": 9,
+    "decoys": 3,
+    "wrongPenalty": 0.8,
+    "fullChars": 48
+  },
+  "shooter": {
+    "_설명": {
+      "hp": "체력",
+      "shotGap": "자동 발사 간격(초)",
+      "shotGapPerLv": "분야 레벨당 간격 감소",
+      "bulletSpeed": "내 탄 속도",
+      "heat": "끝으로 갈수록 빨라지는 정도(0.9 = 마지막엔 1.9배)",
+      "spawnGap": "적 등장 간격 = max(min, base ÷ 열기)",
+      "waves": "웨이브 시각(초)",
+      "waveSize": "웨이브 적 수",
+      "heartEvery": "회복 하트 간격(초)",
+      "enemyShotSpeed": "적 탄 속도",
+      "enemyShotGap": "사수 발사 간격",
+      "enemies": "적 종류: 일반 · 지그재그 · 단단함 · 사수"
+    },
+    "hp": 3,
+    "shotGap": 0.2,
+    "shotGapPerLv": 0.004,
+    "shotGapMin": 0.15,
+    "bulletSpeed": 80,
+    "heat": 0.9,
+    "spawnGap": {
+      "base": 0.72,
+      "min": 0.32
+    },
+    "waves": [
+      8,
+      16
+    ],
+    "waveSize": 6,
+    "heartEvery": 8,
+    "enemyShotSpeed": 34,
+    "enemyShotGap": 1.3,
+    "enemies": [
+      {
+        "icon": "👾",
+        "hp": 1,
+        "pts": 1,
+        "speed": 17
+      },
+      {
+        "icon": "🐛",
+        "hp": 1,
+        "pts": 1.5,
+        "speed": 15
+      },
+      {
+        "icon": "🦠",
+        "hp": 3,
+        "pts": 3,
+        "speed": 9
+      },
+      {
+        "icon": "😈",
+        "hp": 2,
+        "pts": 2.5,
+        "speed": 8
+      }
+    ]
+  }
+}

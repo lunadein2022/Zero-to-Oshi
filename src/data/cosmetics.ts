@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 // 꾸미기 아이템(마이크 · 배경 · 캐릭터별 의상·헤어)과 꾸미기 뽑기 확률.
 import type { BonusKind, Rarity } from '../game/types';
 
@@ -30,6 +31,5 @@ export const COS: CosDef[] = [
 ];
 export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));
 // 꾸미기 뽑기 1회 비용(하트). 10연차는 10% 할인
-export const COS_COST = 30;
 // 꾸미기 뽑기 등급별 확률(합 1)
-export const COS_RATES: [Rarity, number][] = [['SSR', 0.04], ['SR', 0.16], ['R', 0.36], ['N', 0.44]];
+export const COS_RATES = BALANCE.gacha.cosRates as [Rarity, number][]; // 1회 하트 = GACHA.cosCost

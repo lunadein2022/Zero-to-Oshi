@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 // 이름 있는 시청자(팬) 캐릭터와 팬카드 수치.
 import type { BonusKind, NamedFan, Rarity } from '../game/types';
 
@@ -46,13 +47,13 @@ export const CARD_DEF: Record<string, { r: Rarity; kind: BonusKind; title: strin
 export const CARD_IDS = Object.keys(CARD_DEF);
 export const RARITY_COLOR: Record<Rarity, string> = { N: '#9AA0B5', R: '#4FA3FF', SR: '#B66BFF', SSR: '#FFB020' };
 // 응원단에 넣었을 때 보너스 (0.03 = +3%). 카드 레벨이 1 오를 때마다 이 값의 25%씩 더해진다.
-export const RARITY_BASE: Record<Rarity, number> = { N: 0.03, R: 0.05, SR: 0.08, SSR: 0.12 };
-export const LV_NEED = [0, 1, 3, 6, 10]; // 누적 중복 수 → 레벨
-export const CARD_MAX = 5;
+export const RARITY_BASE = BALANCE.gacha.rarityBase as Record<Rarity, number>;
+export const LV_NEED = BALANCE.gacha.lvNeed; // 누적 중복 수 → 레벨
+/** 뽑기 가격 · 확률 · 카드 최대 레벨 (수치: public/data/balance.json 의 gacha) */
+export const GACHA = BALANCE.gacha;
 export const BONUS_LABEL: Record<BonusKind, string> = { xp: 'EXP', hearts: '하트', follow: '팔로워', money: '후원', hype: '텐션', mental: '멘탈', quality: '품질' };
 
 // ===== 팬카드 뽑기 =====
 // 등급별 확률(합 1). 10연차 마지막 장은 SR 이상 보장, 50번째 뽑기마다 SSR 천장.
-export const FAN_CARD_RATES: [Rarity, number][] = [['SSR', 0.035], ['SR', 0.135], ['R', 0.33], ['N', 0.5]];
+export const FAN_CARD_RATES = BALANCE.gacha.fanCardRates as [Rarity, number][];
 // 뽑기권이 없을 때 1회에 드는 스타(10연차는 10% 할인)
-export const PULL_STAR = 150;

@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 // NPC 합방: 라이벌 스트리머와 합방 규칙. 수치는 밸런스 전 초안이다.
 // 라이벌은 플레이 캐릭터 6명 중 내가 고르지 않은 캐릭터다 (그림 · 음성을 그대로 쓴다).
 import type { Outfit, Reward, Topic } from '../game/types';
@@ -22,17 +23,5 @@ export const RIVALS: RivalDef[] = [
 export const RIVAL_BY_ID: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
 
 // 합방 규칙 (제안서: 리듬 · 슈팅 · 글자 퍼즐 3라운드, 승리 100% · 패배 60%)
-export const COLLAB = {
-  rounds: ['song', 'game', 'talk'] as Topic[], // 리듬 → 슈팅 → 글자 퍼즐
-  bestBonus: 8, // 라이벌이 잘하는 라운드 점수 +
-  swing: 30, // 라이벌 라운드 점수 흔들림 (±절반)
-  stamina: 15, // 합방 체력 소모
-  loseMul: 0.6, // 패배 시 보상 배율
-  reward: { hearts: 300, stars: 80, p: 15 } as Reward, // 승리 기본 보상
-  followBase: 40, // 승리 시 새 팔로워 = followBase + 팔로워 × followPct
-  followPct: 0.008,
-  xp: 200,
-  mentalWin: 6,
-  mentalLose: -2,
-  firstWinTickets: 3, // 라이벌마다 첫 승리 보너스
-};
+/** 합방 규칙 (수치: public/data/balance.json 의 collab) */
+export const COLLAB = BALANCE.collab as unknown as Omit<typeof BALANCE.collab, 'rounds' | 'reward'> & { rounds: Topic[]; reward: Reward };

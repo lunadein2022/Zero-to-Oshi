@@ -5,6 +5,7 @@ import App from './ui/App';
 import KitShowcase from './ui/kit/Showcase';
 import MockScreen, { type MockId } from './ui/kit/Mock';
 import './styles.css';
+import { loadBalance } from './data/balance';
 import './landscape.css';
 
 // 안드로이드 설치 프롬프트 보관 (홈 화면 추가 버튼에서 사용)
@@ -47,11 +48,12 @@ keepStorage();
 const qs = new URLSearchParams(location.search);
 const showKit = qs.has('kit');
 const mockId = qs.get('mock') as MockId | null;
-createRoot(document.getElementById('root')!).render(
+// 배포된 최신 밸런스 수치(public/data/balance.json)를 받은 뒤 화면을 그린다. 못 받으면(오프라인) 빌드 때 값으로
+loadBalance().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {mockId ? <MockScreen id={mockId} /> : showKit ? <KitShowcase /> : <App />}
   </StrictMode>,
-);
+));
 // ?debug=1 : 하단 흰 띠 진단용 오버레이 (실기기에서 높이 값을 확인)
 if (new URLSearchParams(location.search).has('debug')) {
   const el = document.createElement('div');

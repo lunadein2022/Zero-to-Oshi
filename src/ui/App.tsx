@@ -12,7 +12,7 @@ import { initV3 } from '../game/progress';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
-import { IDLE_CAP_HOURS } from '../data/rules';
+import { RULES } from '../data/rules';
 import { CHAPTERS } from '../game/data';
 import { canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
@@ -273,7 +273,7 @@ export default function App() {
     if (k === 'idle') {
       let n = 0;
       act((x) => { n = collectIdle(x); });
-      if (n > 0) got({ hearts: n }, '방치 선물!'); else toast.show(`💤 조금 뒤에 다시 와요 (최대 ${IDLE_CAP_HOURS}시간)`);
+      if (n > 0) got({ hearts: n }, '방치 선물!'); else toast.show(`💤 조금 뒤에 다시 와요 (최대 ${RULES.idleCapHours}시간)`);
       return;
     }
     setSide(k);

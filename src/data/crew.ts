@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 // 동료(매니저 · 모더 · 편집자 · 디자이너), 레벨당 효과 계수, 강화 비용 곡선.
 
 export interface CrewDef { id: string; name: string; role: string; icon: string; eff: string; join: string; line: string }
@@ -8,19 +9,11 @@ export const CREW: CrewDef[] = [
   { id: 'designer', name: '하루', role: '디자이너', icon: 'comp_designer', eff: '품질 +0.4% · 텐션 +2% (레벨당)', join: '신의상 공개 후 합류', line: '새 의상, 제가 제일 예쁘게 만들어 줄게요.' },
 ];
 export const CREW_BY_ID: Record<string, CrewDef> = Object.fromEntries(CREW.map((c) => [c.id, c]));
-export const CREW_MAX = 10;
+/** 동료 최대 레벨 · 강화 비용 · 효과 (수치: public/data/balance.json 의 crew) */
+export const CREW_RULES = BALANCE.crew;
 
 // 강화 비용: P = pBase × pGrowth^현재레벨, 하트 = heartBase × (현재레벨+1)^heartExp
-export const CREW_COST = { pBase: 6, pGrowth: 1.38, heartBase: 80, heartExp: 1.7 };
+export const CREW_COST = BALANCE.crew.cost;
 
 // 동료 레벨 1당 효과 (0.04 = +4%). 위 CREW.eff 설명 문구와 같이 고쳐야 한다.
-export const CREW_FX = {
-  managerMoney: 0.04, // 매니저: 후원 수익
-  managerCost: 0.02, // 매니저: 주간 생활비 절약
-  managerIdle: 0.15, // 매니저: 방치 하트
-  modBase: 0.1, // 모더: 악플 자동 차단 기본 확률
-  modBlock: 0.08, // 모더: 악플 자동 차단 확률
-  editorFollow: 0.02, // 편집자: 새 팔로워
-  designerQuality: 0.004, // 디자이너: 방송 품질
-  designerHype: 0.02, // 디자이너: 텐션 상승
-};
+export const CREW_FX = BALANCE.crew.fx;

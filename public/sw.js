@@ -39,6 +39,15 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  // 밸런스 수치(data/*.json): 네트워크 우선. 고친 값이 바로 반영되고, 오프라인이면 마지막으로 받은 값
+  if (url.pathname.includes('/data/')) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); return res; })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
   // 그 외(그림·스크립트·폰트): 캐시 우선, 없으면 받아서 저장
   const sameOrigin = url.origin === self.location.origin;
   const font = url.host.includes('fonts.googleapis.com') || url.host.includes('fonts.gstatic.com');

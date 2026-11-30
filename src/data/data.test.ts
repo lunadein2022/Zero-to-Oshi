@@ -74,3 +74,22 @@ describe('페르소나', () => {
     }
   });
 });
+
+describe('밸런스 수치 파일 (public/data/balance.json)', () => {
+  it('덮어쓰기는 제자리에서: 다른 모듈이 들고 있는 객체에도 바로 반영된다', async () => {
+    const { BALANCE, applyBalance } = await import('./balance');
+    const { CHALLENGE, CRISIS, RULES } = await import('./rules');
+    const { FAN_CARD_RATES } = await import('./fans');
+    const before = JSON.parse(JSON.stringify(BALANCE));
+    const skipped = applyBalance({ rules: { weeklyCost: 1 }, challenge: { winP: 99 }, crisis: { burnout: { waitHours: 1 } }, gacha: { fanCardRates: [['N', 1]] }, nope: 1, live: { stars: { S: 'x' } } });
+    expect(RULES.weeklyCost).toBe(1);
+    expect(CHALLENGE.winP).toBe(99);
+    expect(CRISIS.burnout.waitHours).toBe(1);
+    expect(CRISIS.burnout.restore?.stat).toBe('mental'); // 안 준 값은 그대로
+    expect(FAN_CARD_RATES).toEqual([['N', 1]]);
+    expect(skipped).toEqual(['nope (없는 키)', 'live.stars.S (number 이어야 함)']);
+    applyBalance(before); // 되돌리기
+    expect(RULES.weeklyCost).toBe(before.rules.weeklyCost);
+    expect(CRISIS.burnout.waitHours).toBe(before.crisis.burnout.waitHours);
+  });
+});

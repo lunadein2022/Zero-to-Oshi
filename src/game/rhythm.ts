@@ -1,16 +1,10 @@
 // 리듬 미니게임 채보: 곡마다 3가지 채보(멜로디 · 비트 · 믹스)를 곡의 악보에서 만든다.
 // 같은 곡·채보 번호면 항상 같은 채보가 나온다. 게임은 시작할 때 9개 중 하나를 무작위로 고른다.
+import { BALANCE } from '../data/balance';
 import { SONGS, isFillBar, stepSec, type Song } from '../data/songs';
 
-export const RHYTHM = {
-  duration: 25, // 초
-  firstNote: 0.9, // 첫 노트 시각
-  lastNote: 24.4,
-  travel: 1.6, // 노트가 트랙 끝(멀리)에서 판정선까지 오는 시간
-  perfect: 0.05, // ±초
-  great: 0.11,
-  laneGap: 0.12, // 같은 레인 노트 최소 간격
-};
+/** 판정 · 속도 수치 (public/data/balance.json 의 rhythm) */
+export const RHYTHM = BALANCE.rhythm;
 export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
 export interface ChartNote { at: number; lane: number }
 export interface Chart { song: Song; variant: number; name: string; notes: ChartNote[] }

@@ -2,6 +2,7 @@ import '../mini.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { playSong, sfx } from './sound';
+import { BALANCE } from '../data/balance';
 import { RHYTHM, judgeOffset, randomChart, rhythmScore } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
 
@@ -20,7 +21,7 @@ type StageProps = {
   onProgress: (score: number, detail: string) => void;
 };
 type Phase = 'intro' | 'play' | 'finish';
-const DURATION = 25;
+const DURATION = RHYTHM.duration; // 미니게임 길이 (balance.json rhythm.duration)
 const TITLES = {
   song: { icon: '♫', title: '두근두근 리듬 라이브', short: 'RHYTHM LIVE', instruction: '노트가 판정선에 닿을 때 레인을 톡! 두 개가 같이 오면 동시에' },
   game: { icon: '✦', title: '반짝반짝 버그 슈팅', short: 'STAR SHOOTER', instruction: '좌우로 드래그! 발사는 자동, 빨간 탄은 피해요' },
@@ -232,25 +233,23 @@ type ShooterModel = {
   x: number; hp: number; kills: number; killPts: number; spawnPts: number; hearts: number; nextEnemy: number; nextHeart: number; nextShot: number; wave: number;
   last: number; invincibleUntil: number; enemies: Enemy[]; bullets: Shot[]; enemyShots: Shot[]; heartsOnField: Shot[]; bursts: Burst[];
 };
-const ENEMY = [
-  { icon: '👾', hp: 1, pts: 1, speed: 17 }, { icon: '🐛', hp: 1, pts: 1.5, speed: 15 },
-  { icon: '🦠', hp: 3, pts: 3, speed: 9 }, { icon: '😈', hp: 2, pts: 2.5, speed: 8 },
-];
+const SH = BALANCE.shooter; // 슈팅 수치 (public/data/balance.json 의 shooter)
+const ENEMY = SH.enemies;
 function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: StageProps & { char: MiniProps['char']; onFinish: () => void }): JSX.Element {
   const field = useRef<HTMLDivElement>(null);
   const serial = useRef(0);
-  const model = useRef<ShooterModel>({ x: 50, hp: 3, kills: 0, killPts: 0, spawnPts: 0, hearts: 0, nextEnemy: 0.5, nextHeart: 8, nextShot: 0, wave: 0, last: 0, invincibleUntil: 0, enemies: [], bullets: [], enemyShots: [], heartsOnField: [], bursts: [] });
+  const model = useRef<ShooterModel>({ x: 50, hp: SH.hp, kills: 0, killPts: 0, spawnPts: 0, hearts: 0, nextEnemy: 0.5, nextHeart: SH.heartEvery, nextShot: 0, wave: 0, last: 0, invincibleUntil: 0, enemies: [], bullets: [], enemyShots: [], heartsOnField: [], bursts: [] });
   const [view, setView] = useState<ShooterModel>(() => ({ ...model.current }));
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ pointer: number; start: number; x: number } | null>(null);
-  const shotGap = Math.max(0.15, 0.2 - (level(skillLv) - 1) * 0.004); // 분야 레벨이 높으면 조금 빨리 쏜다
+  const shotGap = Math.max(SH.shotGapMin, SH.shotGap - (level(skillLv) - 1) * SH.shotGapPerLv); // 분야 레벨이 높으면 조금 빨리 쏜다
 
   useEffect(() => {
     if (!active) return;
     const m = model.current;
     const dt = Math.min(0.075, Math.max(0, elapsed - m.last));
     m.last = elapsed;
-    const heat = 1 + elapsed / DURATION * 0.9; // 끝으로 갈수록 빠르고 많아진다
+    const heat = 1 + elapsed / DURATION * SH.heat; // 끝으로 갈수록 빠르고 많아진다
     const spawn = (kind: number, x: number) => {
       const d = ENEMY[kind];
       m.enemies.push({ id: ++serial.current, x, baseX: x, y: -6, speed: d.speed * heat, kind, hp: d.hp, born: elapsed, nextShot: elapsed + 0.8 });
@@ -258,26 +257,26 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
     };
     if (elapsed >= m.nextShot) { m.nextShot = elapsed + shotGap; m.bullets.push({ id: ++serial.current, x: m.x, y: 82 }); }
     if (elapsed >= m.nextEnemy && elapsed < DURATION - 1.5) {
-      m.nextEnemy += Math.max(0.32, 0.72 / heat);
+      m.nextEnemy += Math.max(SH.spawnGap.min, SH.spawnGap.base / heat);
       const r = Math.random();
       const kind = elapsed < 4 ? (r < 0.75 ? 0 : 1) : r < 0.45 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3;
       spawn(kind, 8 + Math.random() * 84);
     }
     // 8초 · 16초 웨이브: 한 줄로 몰려온다
-    if (m.wave < 2 && elapsed >= 8 + m.wave * 8) {
+    if (m.wave < SH.waves.length && elapsed >= SH.waves[m.wave]) {
       m.wave++;
-      for (let i = 0; i < 6; i++) spawn(m.wave === 2 && i % 2 ? 3 : 0, 10 + i * 16);
+      for (let i = 0; i < SH.waveSize; i++) spawn(m.wave >= 2 && i % 2 ? 3 : 0, 10 + i * (80 / Math.max(1, SH.waveSize - 1)));
       m.bursts.push({ id: ++serial.current, x: 50, y: 30, at: elapsed, text: `WAVE ${m.wave}!` });
     }
-    if (elapsed >= m.nextHeart && elapsed < DURATION - 3) { m.nextHeart += 8; m.heartsOnField.push({ id: ++serial.current, x: 12 + Math.random() * 76, y: -4 }); }
-    for (const b of m.bullets) b.y -= 80 * dt;
+    if (elapsed >= m.nextHeart && elapsed < DURATION - 3) { m.nextHeart += SH.heartEvery; m.heartsOnField.push({ id: ++serial.current, x: 12 + Math.random() * 76, y: -4 }); }
+    for (const b of m.bullets) b.y -= SH.bulletSpeed * dt;
     for (const e of m.enemies) {
       e.y += e.speed * dt;
       if (e.kind === 1) e.x = clamp(e.baseX + Math.sin((elapsed - e.born) * 4) * 14, 6, 94);
       if (e.kind === 3 && elapsed >= e.nextShot && e.y > 4 && e.y < 70) {
-        e.nextShot = elapsed + 1.3 / heat;
+        e.nextShot = elapsed + SH.enemyShotGap / heat;
         const dx = m.x - e.x, dy = 86 - e.y, len = Math.hypot(dx, dy) || 1;
-        m.enemyShots.push({ id: ++serial.current, x: e.x, y: e.y + 3, vx: dx / len * 34, vy: dy / len * 34 });
+        m.enemyShots.push({ id: ++serial.current, x: e.x, y: e.y + 3, vx: dx / len * SH.enemyShotSpeed, vy: dy / len * SH.enemyShotSpeed });
       }
     }
     for (const s of m.enemyShots) { s.x += (s.vx ?? 0) * dt; s.y += (s.vy ?? 30) * dt; }
@@ -300,7 +299,7 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
       else if (e.y > 98) { e.y = 130; hurt(); } // 놓친 적도 아프다
     }
     for (const s of m.enemyShots) if (Math.abs(s.x - m.x) < 5 && Math.abs(s.y - 86) < 4) { s.y = 130; hurt(); }
-    for (const h of m.heartsOnField) if (Math.abs(h.x - m.x) < 11 && Math.abs(h.y - 86) < 7) { h.y = 130; m.hp = Math.min(3, m.hp + 1); m.hearts++; burst(m.x, 76, '♥ +1'); sfx.coin(); }
+    for (const h of m.heartsOnField) if (Math.abs(h.x - m.x) < 11 && Math.abs(h.y - 86) < 7) { h.y = 130; m.hp = Math.min(SH.hp, m.hp + 1); m.hearts++; burst(m.x, 76, '♥ +1'); sfx.coin(); }
     m.enemies = m.enemies.filter(e => e.y < 105);
     m.bullets = m.bullets.filter(b => b.y > -8);
     m.enemyShots = m.enemyShots.filter(s => s.y < 105 && s.y > -10 && s.x > -5 && s.x < 105);
@@ -308,7 +307,7 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
     m.bursts = m.bursts.filter(b => elapsed - b.at < 0.7);
     // 점수: 생존 30 + 격파(나온 적 대비, 점수 가중) 70
     const points = elapsed / DURATION * 30 + Math.min(1, m.killPts / Math.max(1, m.spawnPts * 0.85)) * 70 * Math.min(1, elapsed / 6);
-    onProgress(points, `격파 ${m.kills}마리 · 생존 ${Math.min(DURATION, elapsed).toFixed(1)}초 · 하트 ${m.hearts}개 · HP ${m.hp}/3`);
+    onProgress(points, `격파 ${m.kills}마리 · 생존 ${Math.min(DURATION, elapsed).toFixed(1)}초 · 하트 ${m.hearts}개 · HP ${m.hp}/${SH.hp}`);
     setView({ ...m, enemies: [...m.enemies], bullets: [...m.bullets], enemyShots: [...m.enemyShots], heartsOnField: [...m.heartsOnField], bursts: [...m.bursts] });
     if (m.hp <= 0) onFinish();
   }, [active, elapsed, onFinish, onProgress, shotGap]);
@@ -324,7 +323,7 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   return <div className="mg-shooter-body">
-    <div className="mg-shooter-stats"><span className="mg-hp" aria-label={`체력 ${view.hp} / 3`}>{[0, 1, 2].map(i => <i key={i} className={i < view.hp ? '' : 'mg-hp-empty'}>♥</i>)}</span><span>✦ 격파 <b>{view.kills}</b></span></div>
+    <div className="mg-shooter-stats"><span className="mg-hp" aria-label={`체력 ${view.hp} / ${SH.hp}`}>{Array.from({ length: SH.hp }, (_, i) => i).map(i => <i key={i} className={i < view.hp ? '' : 'mg-hp-empty'}>♥</i>)}</span><span>✦ 격파 <b>{view.kills}</b></span></div>
     <div className={`mg-space-field ${elapsed < view.invincibleUntil ? 'mg-space-hit' : ''}`} ref={field}
       role="application" aria-label="좌우로 드래그하여 버그를 격파하고 빨간 탄을 피하세요" tabIndex={active ? 0 : -1}
       onPointerDown={event => { if (!active) return; event.preventDefault(); drag.current = { pointer: event.pointerId, start: event.clientX, x: model.current.x }; event.currentTarget.setPointerCapture(event.pointerId); setDragging(true); }}

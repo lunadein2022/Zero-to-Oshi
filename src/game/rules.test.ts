@@ -1,7 +1,7 @@
 // 게임 규칙 테스트: pnpm test
 import { describe, expect, it } from 'vitest';
 import { COS_BY_ID } from '../data/cosmetics';
-import { CHALLENGE, CRISIS, CRISIS_RULES, WEEKLY_COST } from '../data/rules';
+import { CHALLENGE, CRISIS, CRISIS_RULES, RULES } from '../data/rules';
 import { cosPull } from './closet';
 import { UPLOADS } from '../data/career';
 import { clearCrisis, fastForward, forceCrisis, levelTo, presetSave } from './admin';
@@ -136,7 +136,7 @@ describe('생활비', () => {
     const s = game({ day: 7, money: 1_000_000 });
     s.profile.persona = 'saver';
     const cost = weeklyCost(s);
-    expect(cost).toBe(Math.round((WEEKLY_COST * 0.75) / 1000) * 1000);
+    expect(cost).toBe(Math.round((RULES.weeklyCost * 0.75) / 1000) * 1000);
     endDay(s);
     expect(s.money).toBe(1_000_000 - cost);
   });

@@ -1,5 +1,6 @@
+import { GACHA } from '../data/fans';
 import { useState } from 'react';
-import { COS, COS_BY_ID, COS_COST, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
+import { COS, COS_BY_ID, SLOT_ICON, SLOT_LABEL, type Slot } from '../data/cosmetics';
 import { BONUS_LABEL, RARITY_COLOR } from '../data/fans';
 import { crisisBlocks } from '../game/crisis';
 import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsStats } from '../game/closet';
@@ -62,8 +63,8 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
     <div className="xpage">
       <div className="xhead ribbon">꾸미기 가챠</div>
       <div className="pullbar">
-        <button className="pbtn" disabled={locked} onClick={() => run(1)}>1회<small>💖 {COS_COST}</small></button>
-        <button className="pbtn big" disabled={locked} onClick={() => run(10)}>10회<small>💖 {Math.round(COS_COST * 9)}</small></button>
+        <button className="pbtn" disabled={locked} onClick={() => run(1)}>1회<small>💖 {GACHA.cosCost}</small></button>
+        <button className="pbtn big" disabled={locked} onClick={() => run(10)}>10회<small>💖 {Math.round(GACHA.cosCost * 9)}</small></button>
         <span className="mine">💖 {short(g.hearts)}</span>
       </div>
       {locked && <p className="note">💸 생활비 연체 중에는 꾸미기 뽑기를 할 수 없어요. 빚을 갚으면 다시 열려요.</p>}

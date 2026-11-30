@@ -1,8 +1,8 @@
 // v3 · 성장 루프: 레벨 · 재화 · 장비 · 팬카드 가챠 · 동료 · 미션 · 출석 · 주사위 · 탭
-import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_MAX } from '../data/crew';
-import { CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, FAN_CARD_RATES, LV_NEED, PULL_STAR, RARITY_BASE } from '../data/fans';
-import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_MAX } from '../data/gear';
-import { IDLE_CAP_HOURS } from '../data/rules';
+import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
+import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
+import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_RULES } from '../data/gear';
+import { RULES } from '../data/rules';
 import { persona } from './persona';
 import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
@@ -102,7 +102,7 @@ export function gearCost(s: GameState, id: string) {
 }
 export function canUpgrade(s: GameState, id: string) {
   const d = GEAR_BY_ID[id];
-  if (!d || d.ch > s.chapter || glv(s, id) >= GEAR_MAX) return false;
+  if (!d || d.ch > s.chapter || glv(s, id) >= GEAR_RULES.max) return false;
   const c = gearCost(s, id);
   return s.p >= c.p && s.hearts >= c.hearts;
 }
@@ -175,12 +175,12 @@ function rollRarity(s: GameState, min?: Rarity): Rarity {
   return min ?? 'N';
 }
 export function canPull(s: GameState, n: 1 | 10) {
-  return s.tickets >= n || s.stars >= PULL_STAR * n * (n === 10 ? 0.9 : 1);
+  return s.tickets >= n || s.stars >= GACHA.pullStar * n * (n === 10 ? 0.9 : 1);
 }
 export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
   if (s.tickets >= n) s.tickets -= n;
   else {
-    const cost = Math.round(PULL_STAR * n * (n === 10 ? 0.9 : 1));
+    const cost = Math.round(GACHA.pullStar * n * (n === 10 ? 0.9 : 1));
     if (s.stars < cost) return null;
     s.stars -= cost;
   }
@@ -203,9 +203,9 @@ export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
       c.n++;
       let lv = 1;
       LV_NEED.forEach((need, i2) => { if (c.n >= need) lv = i2 + 1; });
-      const up = Math.min(CARD_MAX, lv) > c.lv;
-      c.lv = Math.min(CARD_MAX, lv);
-      if (c.lv >= CARD_MAX && c.n > LV_NEED[CARD_MAX - 1]) s.hearts += 50; // 만렙 중복 → 하트
+      const up = Math.min(GACHA.cardMax, lv) > c.lv;
+      c.lv = Math.min(GACHA.cardMax, lv);
+      if (c.lv >= GACHA.cardMax && c.n > LV_NEED[GACHA.cardMax - 1]) s.hearts += 50; // 만렙 중복 → 하트
       out.push({ id, r, isNew: false, lvUp: up });
     }
   }
@@ -214,7 +214,7 @@ export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
 }
 export function cardNextNeed(id: string, s: GameState) {
   const c = s.cards[id];
-  if (!c || c.lv >= CARD_MAX) return null;
+  if (!c || c.lv >= GACHA.cardMax) return null;
   return { have: c.n, need: LV_NEED[c.lv] };
 }
 export function cardName(id: string) {
@@ -231,7 +231,7 @@ export function crewCost(s: GameState, id: string) {
 }
 export function canCrewUp(s: GameState, id: string) {
   const lv = clv(s, id);
-  if (!lv || lv >= CREW_MAX) return false;
+  if (!lv || lv >= CREW_RULES.max) return false;
   const c = crewCost(s, id);
   return s.p >= c.p && s.hearts >= c.hearts;
 }
@@ -502,13 +502,13 @@ export function tapChar(s: GameState) {
   track(s, 'tap', 1);
   return { gain, chest };
 }
-export const IDLE_CAP_MS = IDLE_CAP_HOURS * 3600 * 1000;
+export const idleCapMs = () => RULES.idleCapHours * 3600 * 1000;
 export function idleRate(s: GameState) {
   // 분당 하트
   return (1 + Math.sqrt(s.followers) / 6) * (1 + clv(s, 'manager') * CREW_FX.managerIdle);
 }
 export function idleHearts(s: GameState, now = Date.now()) {
-  const ms = Math.min(IDLE_CAP_MS, Math.max(0, now - (s.idleAt || now)));
+  const ms = Math.min(idleCapMs(), Math.max(0, now - (s.idleAt || now)));
   return Math.floor((ms / 60000) * idleRate(s));
 }
 export function collectIdle(s: GameState, now = Date.now()) {

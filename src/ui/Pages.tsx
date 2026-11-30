@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CREW } from '../data/crew';
-import { BONUS_LABEL, CARD_DEF, CARD_IDS, CARD_MAX, FAN_BY_ID, PULL_STAR, RARITY_COLOR } from '../data/fans';
-import { GEAR, GEAR_MAX } from '../data/gear';
+import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
+import { GEAR, GEAR_RULES } from '../data/gear';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
   bonus, canCrewUp, canPull, canUpgrade, cardBonus,
@@ -33,7 +33,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
   const lv = glv(g, d.id);
   const c = gearCost(g, d.id);
   const locked = d.ch > g.chapter;
-  const max = lv >= GEAR_MAX;
+  const max = lv >= GEAR_RULES.max;
   const ok = canUpgrade(g, d.id);
   const up = () => {
     let r = false;
@@ -61,7 +61,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               onClick={() => { sfx.tap(); setSel(x.id); }} data-tut={x.id === 'mic' ? 'gear-mic' : undefined}>
               <img src={asset(x.icon)} alt="" className={pop === x.id + (l - 1) ? 'bump' : ''} />
               <b>{x.name}</b>
-              <span className="glv">{lock ? `🔒 ${x.ch}장` : l >= GEAR_MAX ? 'MAX' : `Lv.${l}`}</span>
+              <span className="glv">{lock ? `🔒 ${x.ch}장` : l >= GEAR_RULES.max ? 'MAX' : `Lv.${l}`}</span>
               {canUpgrade(g, x.id) && <em className="up-arrow">▲</em>}
             </button>
           );
@@ -82,7 +82,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
       <div className="gear-detail" data-skin="panel">
         <img src={asset(d.icon)} alt="" />
         <div className="gd-mid">
-          <b>{d.name} <small>Lv.{lv}/{GEAR_MAX}</small></b>
+          <b>{d.name} <small>Lv.{lv}/{GEAR_RULES.max}</small></b>
           <span>{d.eff}</span>
           <span className="gd-eff">{lv ? gearEffectText(d.id, lv) : '미보유'}{!max && <> → <em>{gearEffectText(d.id, lv + 1)}</em></>}</span>
         </div>
@@ -125,11 +125,11 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
       <div className="pull-row">
         <button className="btn gacha" data-skin="gacha_btn1" onClick={() => doPull(1)} data-tut="pull1">
           <span className="ico"><b>1회</b></span>
-          <small>{g.tickets >= 1 ? <><img src={asset('ic_ticket')} alt="" />1</> : <><img src={asset('ic_star')} alt="" />{PULL_STAR}</>}</small>
+          <small>{g.tickets >= 1 ? <><img src={asset('ic_ticket')} alt="" />1</> : <><img src={asset('ic_star')} alt="" />{GACHA.pullStar}</>}</small>
         </button>
         <button className="btn gacha ten" data-skin="gacha_btn10" onClick={() => doPull(10)}>
           <span className="ico"><b>10회</b></span>
-          <small>{g.tickets >= 10 ? <><img src={asset('ic_ticket')} alt="" />10</> : <><img src={asset('ic_star')} alt="" />{PULL_STAR * 9}</>}</small>
+          <small>{g.tickets >= 10 ? <><img src={asset('ic_ticket')} alt="" />10</> : <><img src={asset('ic_star')} alt="" />{GACHA.pullStar * 9}</>}</small>
         </button>
       </div>
       <div className="squad" data-skin="panel">
@@ -166,7 +166,7 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
                   <img src={asset('fan_' + id)} alt="" />
                   <em>{d.r}</em>
                   <b>{c ? FAN_BY_ID[id]?.name : '???'}</b>
-                  {c && <small>Lv.{c.lv}{c.lv < CARD_MAX && nx ? ` (${nx.have}/${nx.need})` : ''} · {BONUS_LABEL[d.kind]}+{Math.round(cardBonus(id, c.lv) * 100)}%</small>}
+                  {c && <small>Lv.{c.lv}{c.lv < GACHA.cardMax && nx ? ` (${nx.have}/${nx.need})` : ''} · {BONUS_LABEL[d.kind]}+{Math.round(cardBonus(id, c.lv) * 100)}%</small>}
                   {inSquad && <i className="tag-in">출전</i>}
                 </button>
               );

@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 // 방송·현생 장비, 레벨당 효과 계수, 강화 비용 곡선, 구버전 세팅 아이템.
 
 export interface GearDef {
@@ -26,29 +27,14 @@ export const GEAR: GearDef[] = [
   { id: 'planner', name: '다이어리', kind: 'life', icon: 'eq_planner', eff: '생활비 절약', ch: 2, base: 6 },
 ];
 export const GEAR_BY_ID: Record<string, GearDef> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
-export const GEAR_MAX = 10;
+/** 장비 최대 레벨 · 강화 비용 · 효과 (수치: public/data/balance.json 의 gear) */
+export const GEAR_RULES = BALANCE.gear;
 
 // 강화 비용: P = base × pGrowth^현재레벨 × 페르소나 장비 배율, 하트 = heartBase × (현재레벨+1)^heartExp
-export const GEAR_COST = { pGrowth: 1.36, heartBase: 40, heartExp: 1.7 };
+export const GEAR_COST = BALANCE.gear.cost;
 
 // 장비 레벨 1당 효과 (0.006 = 방송 품질 +0.6%, 0.03 = −3%)
-export const GEAR_FX = {
-  micQuality: 0.006, // 마이크: 모든 방송 품질
-  camQuality: 0.004, // 웹캠: 모든 방송 품질
-  camTap: 0.3, // 웹캠: 애교 탭 하트
-  pcQuality: 0.004, // 방송 PC: 모든 방송 품질
-  pcFollow: 0.01, // 방송 PC: 새 팔로워
-  lightSong: 0.006, // 조명: 노래 방송 품질
-  lightOther: 0.002, // 조명: 잡담·게임 방송 품질
-  audioSong: 0.01, // 오디오 인터페이스: 노래 방송 품질
-  padGame: 0.01, // 게임패드: 게임 방송 품질
-  chairStamina: 0.03, // 게이밍 의자: 방송 체력 소모 감소
-  bedSleep: 1, // 침대: 수면 체력 회복 (+1)
-  kitchenMental: 0.4, // 전기밥솥: 매일 멘탈
-  shoesDecay: 0.03, // 운동화: 현생 자연 감소 줄임
-  alarmLife: 0.3, // 알람시계: 매일 현생
-  plannerCost: 0.02, // 다이어리: 주간 생활비 절약
-};
+export const GEAR_FX = BALANCE.gear.fx;
 
 // ===== 구버전 세팅 아이템 =====
 // 이벤트 카드 선택지의 '○○ 필요' 조건에 쓰인다. 장비 Lv1 이상이면 보유로 친다(GEAR.item).

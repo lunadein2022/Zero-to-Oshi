@@ -5,7 +5,8 @@ import {
 import { checkCrisis, countLifeAction, crisisBlocks } from './crisis';
 import { uploadVideo } from './career';
 import { UPLOADS, type PlatformId } from '../data/career';
-import { CHALLENGE, WEEKLY_COST } from '../data/rules';
+import { CHALLENGE, RULES } from '../data/rules';
+import { BALANCE } from '../data/balance';
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES, FAN_BY_ID, FIRST_WEEK_FANS } from '../data/fans';
 import { GEAR_FX, ITEMS, MODEL_COST } from '../data/gear';
@@ -630,7 +631,8 @@ export function finishLive(s: GameState): LogEntry | null {
   // 채팅에 뜬 후원은 금액 그대로 들어오고, 그 외 수익(구독·광고)은 시청 규모로 계산한다
   const tipsWon = L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
   s.donated = (s.donated ?? 0) + tipsWon;
-  const tipsP = 8 + s.chapter * 2 + Math.floor(peak * 0.14 * qFinal);
+  const LB = BALANCE.live; // 방종 정산 수치 (public/data/balance.json 의 live)
+  const tipsP = LB.p.base + s.chapter * LB.p.perChapter + Math.floor(peak * LB.p.peak * qFinal);
   const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
   s.p += tipsP + bonusP;
@@ -638,19 +640,19 @@ export function finishLive(s: GameState): LogEntry | null {
   s.money += won;
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
-  const cost = { talk: 12, game: 15, song: 17 }[L.topic];
+  const cost = LB.stamina[L.topic];
   s.stamina = clamp(s.stamina - Math.round(cost * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina)));
-  s.mental = clamp(s.mental + (peak === 0 ? -3 : qFinal > 0.9 ? 5 : 2) + Math.round(bonus(s, 'mental') * 20));
+  s.mental = clamp(s.mental + (peak === 0 ? LB.mental.empty : qFinal > LB.mental.greatQuality ? LB.mental.great : LB.mental.normal) + Math.round(bonus(s, 'mental') * LB.mental.bonusMul));
   // v3 성장 보상
-  const gMul = { S: 1.6, A: 1.3, B: 1, C: 0.8 }[grade];
+  const gMul = LB.gradeMul[grade];
   const lvBefore = s.lv;
-  const xp = addXp(s, Math.round((30 + 45 * s.chapter * s.chapter + peak * 0.75 + (L.score ?? 0) * 0.12 + Math.max(0, newF) * 1.2) * gMul * (s.buff?.xp2 === s.day ? 2 : 1)));
+  const xp = addXp(s, Math.round((LB.xp.base + LB.xp.chapterSq * s.chapter * s.chapter + peak * LB.xp.peak + (L.score ?? 0) * LB.xp.score + Math.max(0, newF) * LB.xp.follow) * gMul * (s.buff?.xp2 === s.day ? 2 : 1)));
   const self: GrowthSnap = { before: lvBefore, lv: s.lv, xp: s.xp, need: xpNeed(s.lv), gain: xp };
   const fg = fanGrowth(s, L);
-  const hearts = 20 + (L.hits ?? 0) * 3 + (L.thanks ?? 0) * 10;
+  const hearts = LB.hearts.base + (L.hits ?? 0) * LB.hearts.perHit + (L.thanks ?? 0) * LB.hearts.perThanks;
   s.hearts += hearts;
-  if (grade === 'S') s.stars += 30;
-  else if (grade === 'A') s.stars += 15;
+  if (grade === 'S') s.stars += LB.stars.S;
+  else if (grade === 'A') s.stars += LB.stars.A;
   s.tone = Math.min(1, (s.tone ?? 0) + 0.035);
   const stamp = stampStream(s);
   track(s, 'follow', Math.max(0, newF));
@@ -768,7 +770,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
 
 // 이번 주 생활비 (페르소나 · 다이어리 · 매니저 반영, 천 원 단위)
 export function weeklyCost(s: GameState) {
-  return Math.round((WEEKLY_COST * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
+  return Math.round((RULES.weeklyCost * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
 }
 
 // =====================================================================

@@ -1,4 +1,5 @@
-import { COS, COS_BY_ID, COS_COST, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
+import { GACHA } from '../data/fans';
+import { COS, COS_BY_ID, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
 import { crisisBlocks } from './crisis';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
@@ -15,7 +16,7 @@ export function cosBonus(s: GameState, kind: BonusKind) {
 }
 export function cosPull(s: GameState, n: 1 | 10) {
   if (crisisBlocks(s, 'cosPull')) return null; // 생활비 연체 중
-  const cost = COS_COST * n * (n === 10 ? 0.9 : 1);
+  const cost = GACHA.cosCost * n * (n === 10 ? 0.9 : 1);
   if (s.hearts < cost) return null;
   s.hearts -= cost;
   s.wardrobe ??= {}; s.equip ??= {};

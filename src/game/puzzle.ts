@@ -1,10 +1,7 @@
 // 채팅 글자 퍼즐 (잡담 미니게임): 문장을 띄어쓰기 없이 글자 단위로 흩어 놓고, 맞는 순서대로 누른다.
-export const PUZZLE = {
-  phraseTime: 9, // 문장 하나 제한 시간(초)
-  decoys: 3, // 섞어 넣는 엉뚱한 글자 수
-  wrongPenalty: 0.8, // 틀리면 남은 시간에서 빼는 초
-  fullChars: 48, // 이만큼 맞히면 속도 점수 만점
-};
+import { BALANCE } from '../data/balance';
+/** 제한 시간 · 엉뚱한 글자 수 등 (public/data/balance.json 의 puzzle) */
+export const PUZZLE = BALANCE.puzzle;
 export const PHRASES = [
   '오늘도 방송 켰어요', '구독 좋아요 알림설정', '치킨 먹고 싶다', '다들 어서 와요',
   '오늘 텐션 완전 최고', '잠깐 물 마시고 올게', '내 최애는 바로 너', '이거 완전 럭키잖아',
