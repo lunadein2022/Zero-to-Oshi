@@ -4,6 +4,7 @@
 export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '3.31', date: '2026-12-01', notes: ['서큐버스 세라와 공략 천재 이안이 플레이 캐릭터와 합방 상대에 합류했어요.', '8명마다 의상·헤어·액세서리 각 5종을 추가했어요. 한복도 파츠별로 조합할 수 있어요.'] },
   {
     version: '3.30', date: '2026-11-30',
     notes: [

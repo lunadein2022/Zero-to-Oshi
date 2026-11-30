@@ -2,11 +2,65 @@ import { BALANCE } from './balance';
 // 꾸미기 아이템(마이크 · 배경 · 캐릭터별 의상·헤어)과 꾸미기 뽑기 확률.
 import type { BonusKind, Rarity } from '../game/types';
 
-export type Slot = 'mic' | 'bg' | 'look';
-export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
-export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '의상·헤어' };
-export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗' };
+type WearSlot = 'body' | 'hair' | 'pin';
+export type Slot = 'mic' | 'bg' | 'look' | WearSlot;
+export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; part?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
+export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '세트 룩', body: '의상', hair: '헤어', pin: '액세서리' };
+export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗', body: '🧥', hair: '💇', pin: '💎' };
 // slot: 장착 칸, r: 등급, kind/val: 장착 보너스 종류와 크기(val 은 퍼센트, 15 = +15%. 룩은 그 캐릭터로 플레이할 때만 적용), art: 배경 그림, char/look: 캐릭터별 룩(a/b 그림)
+const wearNames: Record<string, Record<WearSlot, string[]>> = {
+  sera: {
+    body: ["자수정 레이스 볼레로","악마 궁정 재킷","석류석 실크 드레스","한밤의 고딕 망토","자줏빛 박쥐 당의"],
+    hair: ["와인 보브","흑각 포니테일","가시관 브레이드","장미 옆쪽머리","흑각 궁중 올림머리"],
+    pin: ["가시장미","흑요석 초승달","박쥐 카메오","석류석 하트","석류석 박쥐 노리개"],
+  },
+  ian: {
+    body: ["체크 연구 조끼","픽셀 아케이드 후디","캠퍼스 블레이저","올리브 워크 셔츠","서재의 쑥빛 도포"],
+    hair: ["단정한 숏컷","곱슬 쉼표 앞머리","책방 가르마","미니 번","곱슬머리 서생 상투"],
+    pin: ["회로 기판","별빛 망원경","다면체 주사위","플로피 디스크","먹빛 벼루 노리개"],
+  },
+  luna: {
+    body: ["별무리 망토","보랏빛 바시티","월야 벨벳 드레스","달빛 시인의 블라우스","월하 라일락 당의"],
+    hair: ["은보라 단발","브레이드 크라운","별사탕 양갈래 번","혜성 포니테일","달꽃 쪽머리"],
+    pin: ["초승달","라일락 카메오","유성","라벤더 리본","초승달 옥노리개"],
+  },
+  momo: {
+    body: ["딸기 세일러","복숭아 발레복","로즈 체크 슈트","라즈베리 퍼레이드","복숭아 색동저고리"],
+    hair: ["핑크 보브","하트 땋은 머리","쌍둥이 번","리본 포니테일","꽃댕기 양갈래"],
+    pin: ["딸기","하트 로켓","장미 리본","벚꽃","복사꽃 노리개"],
+  },
+  mint: {
+    body: ["민트 레이서","체커보드 베스트","아케이드 봄버","네온 게이머 재킷","비취 승부복 저고리"],
+    hair: ["언더컷 픽시","더블 브레이드","루프 포니테일","민트 울프컷","청록 리본 땋은 머리"],
+    pin: ["픽셀 하트","조이스틱","번개","고양이 패드","비취 매듭 노리개"],
+  },
+  duke: {
+    body: ["왕실 승마복","백야의 예복","남빛 음유시인","매사냥 재킷","설야의 곤룡포"],
+    hair: ["서리 올백","은빛 옆땋기","북풍 로우 포니","은발 웨이브","은발 익선관"],
+    pin: ["사파이어 눈꽃","은빛 매","북극성","푸른 백합","금룡 패옥"],
+  },
+  butler: {
+    body: ["와인 벨벳 정장","티타임 베스트","지휘자 연미복","서재의 카디건","매화빛 두루마기"],
+    hair: ["클래식 언더컷","가르마 웨이브","댄디 로우테일","단정한 앞머리","망건 상투"],
+    pin: ["가넷 카메오","황동 열쇠","와인 장미","은회중시계","은매화 노리개"],
+  },
+  undine: {
+    body: ["라군 세일러","진주빛 예복","조수 탐험 코트","산호 악사의 튜닉","물결 자수 도포"],
+    hair: ["물결 보브","인어 옆땋기","밀물 포니테일","바다안개 숏컷","옥비녀 반묶음"],
+    pin: ["해마","진주조개","물방울 보석","산호 가지","비취 파도 노리개"],
+  },
+};
+const wearSlots: WearSlot[] = ['body', 'hair', 'pin'];
+const wearRarity: Rarity[] = ['N', 'R', 'SR', 'SSR', 'SR'];
+const wearItems: CosDef[] = Object.entries(wearNames).flatMap(([char, names]) =>
+  wearSlots.flatMap(slot => names[slot].map((name, index) => ({
+    id: `wear_${char}_${slot}_${index + 1}`, char, slot, name,
+    part: `wear/${char}_${slot}_${index + 1}`, r: wearRarity[index], icon: SLOT_ICON[slot],
+    desc: slot === 'pin' ? (index === 4 ? '허리춤에 다는 한복 장신구' : '가슴에 다는 브로치') : SLOT_LABEL[slot],
+    kind: slot === 'hair' ? 'hearts' as const : slot === 'pin' ? 'follow' as const : 'quality' as const,
+    val: [2, 5, 8, 14, 8][index],
+  })))
+);
 export const COS: CosDef[] = [
   { id: 'mic0', slot: 'mic', name: '동네 콘덴서', r: 'N', icon: '🎙️', desc: '그래도 소리는 잘 들려요.', kind: 'quality', val: 2 },
   { id: 'mic1', slot: 'mic', name: '핑크 리본 마이크', r: 'R', icon: '🎀', desc: '목소리가 말랑해져요.', kind: 'hearts', val: 5 },
@@ -28,6 +82,7 @@ export const COS: CosDef[] = [
   { id: 'look_butler_b', slot: 'look', char: 'butler', look: 'b', name: '올백 정장 룩', r: 'R', icon: '🎩', desc: '올백 헤어. 팔로워 증가.', kind: 'follow', val: 5 },
   { id: 'look_undine_a', slot: 'look', char: 'undine', look: 'a', name: '물빛 여름 의상', r: 'SSR', icon: '🌊', desc: '청량한 여름 의상. 팔로워 대폭 증가.', kind: 'follow', val: 14 },
   { id: 'look_undine_b', slot: 'look', char: 'undine', look: 'b', name: '물방울 땋은머리', r: 'R', icon: '💧', desc: '긴 머리+물방울핀. 멘탈 회복.', kind: 'mental', val: 5 },
+  ...wearItems,
 ];
 export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));
 // 꾸미기 뽑기 1회 비용(하트). 10연차는 10% 할인

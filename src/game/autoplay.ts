@@ -63,7 +63,15 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     const best = (f: (c: CosDef) => boolean) => COS.filter((c) => s.wardrobe?.[c.id] && f(c)).sort((a, b) => RANK[b.r] - RANK[a.r])[0];
     s.equip ??= {};
     s.equip.mic = best((c) => c.slot === 'mic')?.id; s.equip.bg = best((c) => c.slot === 'bg')?.id;
-    s.equip['look_' + s.outfit] = best((c) => c.slot === 'look' && c.char === s.outfit)?.id;
+    const bestWear = (slot: CosDef['slot']) => best(c => c.slot === slot && c.char === s.outfit);
+    const look = bestWear('look');
+    const body = bestWear('body');
+    const hair = bestWear('hair');
+    const useSet = !!look && look.val >= (body?.val ?? 0) + (hair?.val ?? 0);
+    s.equip['look_' + s.outfit] = useSet ? look?.id : undefined;
+    s.equip['body_' + s.outfit] = useSet ? undefined : body?.id;
+    s.equip['hair_' + s.outfit] = useSet ? undefined : hair?.id;
+    s.equip['pin_' + s.outfit] = bestWear('pin')?.id;
     const acts = availableDayActions(s).map((a) => a.id);
     let a = 'walk';
     if (!s.fullTime && s.money < 220000) a = 'work';

@@ -1337,3 +1337,6 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .cos-item.locked { opacity: .5; box-shadow: inset 0 0 0 1.5px #e3dcf0; }
 .cos-item.on { background: linear-gradient(120deg, #fff, #ffeef5); }
 .cos-item em { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 10px; color: #c23f78; }
+
+.avatar.wear-preview { height: 210px; width: 168px; max-width: 100%; margin: 0 auto; }
+.avatar.wear-safe { mask-image: none; -webkit-mask-image: none; }

@@ -117,10 +117,15 @@ const HAPPY_SET = ['happy', 'wink', 'laugh', 'cheer', 'aegyo', 'sing', 'heart'];
 export function avatarFile(outfit: string, e: string) {
   const lk = LOOKS[outfit];
   if (lk) return `avatar_${outfit}_${lk}_${HAPPY_SET.includes(e) ? 'happy' : 'neutral'}`;
+  if (outfit === 'sera' || outfit === 'ian') {
+    const alternate: Record<string, string> = { blink: 'neutral', talk: 'happy', pout: 'sad', cheer: 'happy', aegyo: 'wink', sing: 'happy' };
+    return `avatar_${outfit}_${alternate[e] ?? e}`;
+  }
   return `avatar_${outfit}_${MALE_IDS.includes(outfit) ? MALE_ALIAS[e] ?? e : e}`;
 }
-export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap }: {
+export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap, previewHanbok }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
+  previewHanbok?: boolean;
   onTap?: (e: React.PointerEvent) => void;
 }) {
   const [blink, setBlink] = useState(false);
@@ -160,13 +165,19 @@ export function Avatar({ outfit, expr, pose, talking, reduce, className, model2,
   const isLoaded = (e: string) => loaded.current.has(src(e));
   if (isLoaded(show)) lastOn.current = show;
   const on = isLoaded(show) || !isLoaded(lastOn.current) ? show : lastOn.current;
+  const body = previewHanbok ? `wear/${outfit}_body_5` : LOOKS[`body_${outfit}`];
+  const hair = previewHanbok ? `wear/${outfit}_hair_5` : LOOKS[`hair_${outfit}`];
+  const pin = previewHanbok ? `wear/${outfit}_pin_5` : LOOKS[`pin_${outfit}`];
+  const layers = body || hair ? [body ?? `wear/${outfit}_body_0`, hair ?? `wear/${outfit}_hair_0`] : [];
+  const layer = (file: string) => <img key={file} src={asset(file)} alt="" draggable={false} className="on" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom', pointerEvents: 'none' }} />;
   return (
-    <div className={'avatar ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
+    <div className={'avatar ' + (layers.length || pin || outfit === 'sera' || outfit === 'ian' ? 'wear-safe ' : '') + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
-        {AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
+        {layers.length ? layers.map(layer) : AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
           <img key={e} src={src(e)} alt="" draggable={false} className={e === on ? 'on' : ''}
             ref={(el) => { if (el?.complete && el.naturalWidth) markLoaded(e); }} onLoad={() => markLoaded(e)} />
         ))}
+        {pin && layer(pin)}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
       {!reduce && (expr === 'happy' || expr === 'laugh') && !pose && <span className="emote e-spark">✨</span>}
