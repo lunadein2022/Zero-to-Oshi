@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "files_relative_to": "design/landscape/",
+  "composition": {
+    "live": {
+      "stage": "전체 가로 화면",
+      "chat": "오른쪽 위, 가로 29%. 소통 모드 높이 68%, 게임 모드 높이 48%",
+      "hud": "좌측 상단, LIVE 표시 아래",
+      "startBuff": "무대 좌측 하단, 반응 버튼 위. 약 2.4초",
+      "donation": "무대 왼쪽, 채팅 아래의 효과 레이어"
+    },
+    "recap": {
+      "tabs": [
+        "방송 성적",
+        "후원 랭킹",
+        "팬 성장"
+      ],
+      "art": "소통 방송 결산은 왼쪽, 게임 방송 결산은 오른쪽",
+      "body": "스탯·랭킹·경험치 영역은 내부 스크롤"
+    }
+  },
+  "assets": {
+    "chat-regular": {
+      "file": "assets/broadcast/chat-regular.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "chat.row.badge",
+      "usage": "애청자 채팅의 닉네임 앞"
+    },
+    "chat-fanclub": {
+      "file": "assets/broadcast/chat-fanclub.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "chat.row.badge",
+      "usage": "팬클럽 채팅의 닉네임 앞"
+    },
+    "chat-moderator": {
+      "file": "assets/broadcast/chat-moderator.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "chat.row.badge",
+      "usage": "모더레이터 태그가 있을 때 닉네임 앞"
+    },
+    "buff-squad": {
+      "file": "assets/broadcast/buff-squad.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "live.start.buffs.squad",
+      "usage": "응원단 버프 카드 아이콘"
+    },
+    "buff-equipped": {
+      "file": "assets/broadcast/buff-equipped.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "live.start.buffs.equipped",
+      "usage": "착용 아이템 버프 카드 아이콘"
+    },
+    "xp-stream": {
+      "file": "assets/broadcast/xp-stream.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "recap.score.streamXp",
+      "usage": "내 방송 경험치"
+    },
+    "xp-regular": {
+      "file": "assets/broadcast/xp-regular.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "recap.fans.viewerXp",
+      "usage": "애청자 개인 경험치"
+    },
+    "xp-fanclub": {
+      "file": "assets/broadcast/xp-fanclub.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "recap.fans.clubXp",
+      "usage": "팬클럽 공동 경험치"
+    },
+    "recap-level-up": {
+      "file": "assets/broadcast/recap-level-up.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "recap.xp.levelUp",
+      "usage": "방송·팬·팬클럽 레벨이 올랐을 때"
+    },
+    "live-score-frame": {
+      "file": "assets/broadcast/live-score-frame.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.hud.score",
+      "usage": "방송 점수와 실시간 증가량 뒤"
+    },
+    "live-combo-frame": {
+      "file": "assets/broadcast/live-combo-frame.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.hud.combo",
+      "usage": "콤보 횟수와 획득 점수 뒤"
+    },
+    "buff-card-frame": {
+      "file": "assets/broadcast/buff-card-frame.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.start.buffs",
+      "usage": "두 버프 카드 배경 공용"
+    },
+    "tip-cut-in": {
+      "file": "assets/broadcast/tip-cut-in.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.donation.tier1",
+      "usage": "1만원 이상 컷인"
+    },
+    "tip-special-frame": {
+      "file": "assets/broadcast/tip-special-frame.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.donation.tier2",
+      "usage": "2만원 이상 스페셜 컷인"
+    },
+    "tip-jackpot-frame": {
+      "file": "assets/broadcast/tip-jackpot-frame.svg",
+      "width": 720,
+      "height": 176,
+      "slot": "live.donation.tier3",
+      "usage": "5만원 이상 고액 컷인"
+    },
+    "tip-chat-highlight": {
+      "file": "assets/broadcast/tip-chat-highlight.svg",
+      "width": 512,
+      "height": 60,
+      "slot": "live.donation.chat",
+      "usage": "채팅의 모든 후원 행 배경"
+    },
+    "tip-jackpot-rays": {
+      "file": "assets/broadcast/tip-jackpot-rays.svg",
+      "width": 768,
+      "height": 432,
+      "slot": "live.donation.tier3.glow",
+      "usage": "무대의 왼쪽·중앙, 채팅 아래 레이어"
+    },
+    "tip-jackpot-particle": {
+      "file": "assets/broadcast/tip-jackpot-particle.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "live.donation.tier3.particles",
+      "usage": "투명 배경 파티클 단일 스프라이트"
+    },
+    "combo-particle": {
+      "file": "assets/broadcast/combo-particle.svg",
+      "width": 64,
+      "height": 64,
+      "slot": "live.hud.combo.spark",
+      "usage": "콤보 연출 스프라이트"
+    },
+    "recap-grade-frame": {
+      "file": "assets/broadcast/recap-grade-frame.svg",
+      "width": 128,
+      "height": 128,
+      "slot": "recap.score.grade",
+      "usage": "등급 문자 뒤 공용 프레임"
+    },
+    "recap-medal-1": {
+      "file": "assets/broadcast/recap-medal-1.svg",
+      "width": 80,
+      "height": 80,
+      "slot": "recap.donations.rank",
+      "usage": "후원 1위 숫자 뒤"
+    },
+    "recap-medal-2": {
+      "file": "assets/broadcast/recap-medal-2.svg",
+      "width": 80,
+      "height": 80,
+      "slot": "recap.donations.rank",
+      "usage": "후원 2위 숫자 뒤"
+    },
+    "recap-medal-3": {
+      "file": "assets/broadcast/recap-medal-3.svg",
+      "width": 80,
+      "height": 80,
+      "slot": "recap.donations.rank",
+      "usage": "후원 3위 숫자 뒤"
+    },
+    "recap-xp-track": {
+      "file": "assets/broadcast/recap-xp-track.svg",
+      "width": 512,
+      "height": 16,
+      "slot": "recap.xp.track",
+      "usage": "게이지 전체 트랙"
+    },
+    "recap-xp-fill-stream": {
+      "file": "assets/broadcast/recap-xp-fill-stream.svg",
+      "width": 512,
+      "height": 16,
+      "slot": "recap.xp.fill",
+      "usage": "stream 게이지 진행 영역. 현재 EXP ÷ 다음 레벨 필요 EXP"
+    },
+    "recap-xp-fill-regular": {
+      "file": "assets/broadcast/recap-xp-fill-regular.svg",
+      "width": 512,
+      "height": 16,
+      "slot": "recap.xp.fill",
+      "usage": "regular 게이지 진행 영역. 현재 EXP ÷ 다음 레벨 필요 EXP"
+    },
+    "recap-xp-fill-fanclub": {
+      "file": "assets/broadcast/recap-xp-fill-fanclub.svg",
+      "width": 512,
+      "height": 16,
+      "slot": "recap.xp.fill",
+      "usage": "fanclub 게이지 진행 영역. 현재 EXP ÷ 다음 레벨 필요 EXP"
+    }
+  }
+}

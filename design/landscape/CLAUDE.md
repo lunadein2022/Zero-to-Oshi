@@ -30,3 +30,19 @@
 
 ## 파일 배치
 assets/buttons/react-*.svg는 아이콘과 한글이 포함된 개별 반응 버튼이다. 연결 순서는 laugh, thank, wow, answer, block, special이다. 이미지 버튼에는 같은 한글 접근성 이름을 지정한다. 레이블을 동적으로 바꿀 때는 assets/icons의 아이콘과 텍스트를 조합한다. png/는 WebP 원본과 같은 하위 경로의 PNG 내보내기다. preview/에는 최종 방송 및 결산 탭 캡처가 있다. 결산 배치와 게이지·랭킹·팬 목록은 stream/live.css와 stream/growth.js를 참고한다.
+
+## 방송 화면 및 결산 개별 이미지
+
+[방송 자산 매니페스트](broadcast-assets.json)에서 슬롯별 파일 경로와 원본 크기를 확인한다. [개별 SVG](assets/broadcast/)는 투명 배경이며, [방송 데모](live-demo.html)가 이 파일들을 직접 합성한다. 화면 참고 이미지는 [소통 방송](preview/Oshi-talk.jpg), [게임 방송](preview/Oshi-game.jpg), [방송 성적](preview/Oshi-results.jpg), [후원 랭킹](preview/Oshi-tips.jpg), [팬 성장](preview/Oshi-fans.jpg)에서 확인한다. 참고 이미지는 구도를 확인하는 용도다. 개정된 그래픽은 데모에서 확인한다.
+
+| 화면 | 개별 자산과 적용 |
+| --- | --- |
+| 실시간 채팅 | `chat-*` 배지는 역할에 맞춰 닉네임 앞에 둔다. 오래된 줄을 읽는 중에는 스크롤 위치를 지킨다. |
+| 방송 점수·콤보 | `live-score-frame`, `live-combo-frame`, `combo-particle`을 사용한다. 현재 점수, 점수 증가량, 콤보를 각각 갱신한다. |
+| 시작 효과 | `buff-card-frame`에 `buff-squad` 또는 `buff-equipped`를 배치한다. 2.4초 동안 효과명과 실제 수치를 표시한다. |
+| 후원 | 전 금액은 `tip-chat-highlight`. ₩10,000부터 `tip-cut-in`, ₩20,000부터 `tip-special-frame`, ₩50,000부터 `tip-jackpot-frame`, `tip-jackpot-rays`, `tip-jackpot-particle`을 사용한다. |
+| 방송 성적 | `recap-grade-frame` 위에 실제 등급을 놓고, 품질·텐션·점수·팔로워 변화·시청자 지표·최대 콤보·후원 총액을 HTML 텍스트로 표시한다. |
+| 후원 랭킹 | 순위 1~3의 `recap-medal-1`~`recap-medal-3` 위에 순위 숫자를 얹는다. 동일 순위는 같은 메달을 사용한다. |
+| 경험치 | `xp-stream`, `xp-regular`, `xp-fanclub`으로 내 방송·애청자·팬클럽을 표시한다. 게이지 트랙 위에 유형별 `recap-xp-fill-*`의 너비를 계산해 적용하고, 레벨이 올랐을 때 `recap-level-up`을 보여준다. |
+
+게임에서 사용 시 실제 파일을 번들에 포함하고 이미지 경로를 해당 빌드의 배포 기준 경로에 맞춘다. 이 디자인 폴더의 데모를 열려면 폴더를 기준으로 정적 서버를 실행한 뒤 `live-demo.html`로 이동한다. 게임 화면 구조나 상태 필드를 변경할 때는 기존 저장 데이터와 방종 정산의 중복 실행을 함께 검증한다.
