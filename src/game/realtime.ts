@@ -1,3 +1,4 @@
+import { BALANCE } from '../data/balance';
 // v2 · 실시간 리액션 · 필살기 · 일일 미션 · 방송력
 import { CREW_FX } from '../data/crew';
 import { ANON_NAMES } from '../data/fans';
@@ -169,10 +170,14 @@ export function useSkill(s: GameState, acc: number): 'perfect' | 'good' | 'miss'
 // 라이브 중 미니게임 결과. k: S=3, A=2, B=1, C=0
 export const MINI_QUALITY = 0.05; // 등급 1당 방송 품질 +5%
 export const MINI_P = 2; // 등급 1당 방종 P 보너스
+/** 이번 방송에서 한 미니게임 수 (예전 세이브: miniK 만 있으면 1번) */
+export const miniPlays = (L: LiveState) => L.miniPlays ?? (L.miniK !== undefined ? 1 : 0);
+/** 미니게임 결과 반영. 방송 한 번에 BALANCE.minigame.maxPerStream 번까지, 등급(k)은 합산 */
 export function applyMiniResult(s: GameState, k: number) {
   const L = s.live;
-  if (!L || L.miniK !== undefined) return;
-  L.miniK = k;
+  if (!L || miniPlays(L) >= BALANCE.minigame.maxPerStream) return;
+  L.miniPlays = miniPlays(L) + 1;
+  L.miniK = (L.miniK ?? 0) + k;
   L.hype = clamp(L.hype + 10 + k * 10);
   L.score += 150 + k * 250;
   L.hits += k * 2;

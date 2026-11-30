@@ -6,8 +6,9 @@ import { CHALLENGE } from '../data/rules';
 import { COS_BY_ID } from '../data/cosmetics';
 import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
-import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, gradeOf, reactChat, useSkill } from '../game/realtime';
-import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
+import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, gradeOf, miniPlays, reactChat, useSkill } from '../game/realtime';
+import { BALANCE } from '../data/balance';
+import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose, Topic } from '../game/types';
 import { BONUS_LABEL } from '../data/fans';
 import { bonusMul, squadBonus } from '../game/progress';
 import { cosBonus, lookMap } from '../game/closet';
@@ -30,8 +31,11 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const reduce = st.reduceMotion;
   const ch = CHAR_BY_ID[g.outfit] ?? CHAR_BY_ID.luna;
   const [paused, setPaused] = useState(false);
-  const [mini, setMini] = useState(false);
-  const [miniDone, setMiniDone] = useState<MiniResult | null>(null);
+  // 미니게임: 지금 하는 종목(없으면 안 하는 중). 콤보로 뜬 버튼을 누르면 리듬 · 슈팅 · 글자 퍼즐 중 무작위
+  const [miniTopic, setMiniTopic] = useState<Topic | null>(null);
+  const mini = miniTopic !== null;
+  const [miniOffer, setMiniOffer] = useState<{ id: number; until: number } | null>(null);
+  const offeredAt = useRef(0); // 버튼을 띄운 콤보 (같은 콤보에서 두 번 띄우지 않게)
   const [cutin, setCutin] = useState<{ who: string; amt: number; tier: number } | null>(null);
   const speedRef = useRef(st.speed);
   speedRef.current = st.speed;
@@ -230,10 +234,31 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const react = (m: Mood) => { act((s) => { reactChat(s, m); }, { save: false }); if (tut) onTut(); };
   // 라이브 안내는 첫 리액션 또는 14초 후 자동으로 닫힘
   useEffect(() => { if (!tut) return; const t = window.setTimeout(onTut, 14000); return () => clearTimeout(t); }, [tut]); // eslint-disable-line react-hooks/exhaustive-deps
-  const miniReady = !miniDone && L.t >= 12 && L.t < 55 && !card && !L.finished;
-  const skillLv = g.skills[L.topic]?.lv ?? 1;
+  // 콤보가 BALANCE.minigame.comboTrigger 의 배수에 닿으면 가운데에 미니게임 버튼 (방송 한 번에 maxPerStream 번까지)
+  const MG = BALANCE.minigame;
+  const playsLeft = MG.maxPerStream - miniPlays(L);
+  useEffect(() => {
+    if (miniOffer || mini || playsLeft <= 0 || card || L.finished || paused) return;
+    if (L.t < MG.from || L.t > MG.until) return;
+    if (L.combo < MG.comboTrigger || L.combo % MG.comboTrigger !== 0 || offeredAt.current === L.combo) return;
+    offeredAt.current = L.combo;
+    cue('ssr');
+    setMiniOffer({ id: L.combo, until: performance.now() + MG.offerSeconds * 1000 });
+  }, [L.combo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!miniOffer) return;
+    const id = window.setTimeout(() => setMiniOffer(null), Math.max(0, miniOffer.until - performance.now()));
+    return () => clearTimeout(id);
+  }, [miniOffer]);
+  useEffect(() => { if (card || L.finished) setMiniOffer(null); }, [card, L.finished]);
+  const startMini = () => {
+    setMiniOffer(null);
+    const topics: Topic[] = ['song', 'game', 'talk'];
+    setMiniTopic(topics[Math.floor(Math.random() * topics.length)]);
+  };
+  const skillLv = g.skills[miniTopic ?? L.topic]?.lv ?? 1;
   const finishMini = (r: MiniResult) => {
-    setMini(false); setMiniDone(r);
+    setMiniTopic(null);
     const k = r.grade === 'S' ? 3 : r.grade === 'A' ? 2 : r.grade === 'B' ? 1 : 0;
     act((s) => applyMiniResult(s, k));
     if (k >= 2) { cue('perfect'); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { cue('good'); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
@@ -269,7 +294,6 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => { const d = L.score - lastScore.current; lastScore.current = L.score; if (d > 0) setGain(d); }, [L.score]);
   const badge = (c: ChatLine) => chatBadge(g, c);
   const lines = L.chats.slice(0, L.shownChats);
-  const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '글자 퍼즐';
   const avatar = (cls: string) => idol
     ? <div className={cls + ' ls-idol'}><div className={'avatar-motion ' + (reduce ? '' : rxOn ? rx.motion : '')}><img className="on" src={land('luna-idol.webp')} alt={`방송 중인 ${ch.name}`} /></div></div>
     : <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
@@ -369,7 +393,6 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
             <span>텐션</span><i className={'ls-meter' + (L.hype >= 70 ? ' hot' : '')} style={{ ['--h' as string]: `${L.hype}%` }} aria-label={`텐션 ${Math.round(L.hype)}`} />
             <button onClick={() => setSetting({ speed: st.speed === 2 ? 1 : 2 })} aria-label="배속">{st.speed}×</button>
             <button className={st.autoPlay ? 'on' : ''} data-skin="ctrl_auto" onClick={() => setSetting({ autoPlay: !st.autoPlay })}>{st.autoPlay ? 'AUTO' : '수동'}</button>
-            {miniReady && <button className="mini" onClick={() => { setMini(true); }}>{miniName} 도전</button>}
             <button data-skin="ctrl_skip" onClick={skip} aria-label="빨리 감기">⏭</button>
           </div>
           <div className="ls-foot">
@@ -379,7 +402,20 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
         </>
       )}
 
-      {mini && <div className="mini-wrap"><MiniGame topic={L.topic} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMini(false)} /></div>}
+      {miniOffer && !mini && (
+        <button className="mini-offer" key={miniOffer.id} data-sfx="perfect" onClick={startMini} aria-label={`미니게임 도전! 남은 기회 ${playsLeft}번`}
+          style={{ ['--t' as string]: `${MG.offerSeconds}s` }}>
+          <span className="mo-rays" aria-hidden />
+          <span className="mo-ring" aria-hidden><i /></span>
+          <span className="mo-body">
+            <small>{L.combo} COMBO 보너스!</small>
+            <b>미니게임 도전!</b>
+            <em>지금 눌러요 · 남은 기회 {playsLeft}번</em>
+          </span>
+          {!reduce && Array.from({ length: 10 }, (_, i) => <i key={i} className="mo-spark" style={{ ['--i' as string]: i }} aria-hidden>✦</i>)}
+        </button>
+      )}
+      {mini && <div className="mini-wrap"><MiniGame topic={miniTopic!} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMiniTopic(null)} /></div>}
       {paused && !card && <div className="paused" onClick={() => setPaused(false)}>❚❚ 탭해서 계속</div>}
 
       {card && (

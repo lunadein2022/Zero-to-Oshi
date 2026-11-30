@@ -142,7 +142,8 @@ export interface LiveState {
   thanks: number;
   perfects: number;
   peakSeen: number;
-  miniK?: number; // 미니게임 결과 (S=3, A=2, B=1, C=0, 안 했으면 없음)
+  miniK?: number; // 미니게임 결과 등급 합 (S=3, A=2, B=1, C=0, 안 했으면 없음)
+  miniPlays?: number; // 이번 방송에서 한 미니게임 수 (최대 BALANCE.minigame.maxPerStream)
   fx: { id: number; t: number; text: string; good: boolean; kind?: string }[];
 }
 

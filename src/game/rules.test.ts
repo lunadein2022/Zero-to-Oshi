@@ -169,13 +169,14 @@ describe('꾸미기 보너스', () => {
 });
 
 describe('라이브', () => {
-  it('미니게임은 한 번만, 품질은 등급당 +0.05', () => {
+  it('미니게임은 방송당 2번까지, 품질은 등급당 +0.05', () => {
     const s = game();
     startLive(s, 'talk');
     const q = s.live!.quality;
     applyMiniResult(s, 3);
     applyMiniResult(s, 3);
-    expect(s.live!.quality).toBeCloseTo(Math.min(2.5, q + 0.15));
+    applyMiniResult(s, 3);
+    expect(s.live!.quality).toBeCloseTo(Math.min(2.5, q + 0.3));
   });
   it('수익화 전에는 후원 채팅이 없다', () => {
     const s = veteran(game({ monetized: false }));
@@ -420,5 +421,25 @@ describe('방종 결산 기록', () => {
     const e = runLive(s);
     expect(e.club!.before).toBe(1);
     for (const f of e.fanGrowth!) expect(f.before).toBe(1);
+  });
+});
+
+describe('방송 중 미니게임', () => {
+  it('방송 한 번에 최대 2번, 등급은 합산', () => {
+    const s = veteran(game());
+    startLive(s, 'talk');
+    applyMiniResult(s, 3); applyMiniResult(s, 1); applyMiniResult(s, 2);
+    expect(s.live!.miniPlays).toBe(2);
+    expect(s.live!.miniK).toBe(4);
+  });
+  it('예전 세이브(miniK 만 있음)는 1번 한 것으로 본다', () => {
+    const s = veteran(game());
+    startLive(s, 'talk');
+    s.live!.miniK = 2;
+    applyMiniResult(s, 3);
+    expect(s.live!.miniPlays).toBe(2);
+    expect(s.live!.miniK).toBe(5);
+    applyMiniResult(s, 3);
+    expect(s.live!.miniK).toBe(5);
   });
 });
