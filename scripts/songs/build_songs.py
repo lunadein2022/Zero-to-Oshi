@@ -1,8 +1,8 @@
 # 1절쯤 잘라 mp3 로 저장하고, 자른 파일에서 채보 재료(멜로디 · 비트 · 믹스 노트)를 뽑는다
 import json, os, subprocess, sys, numpy as np, librosa
-S = os.path.dirname(os.path.abspath(__file__))
-OUT_AUDIO = '/home/user/Zero-to-Oshi/public/audio/songs'
-OUT_JSON = '/home/user/Zero-to-Oshi/src/data/songCharts.json'
+S = os.path.dirname(os.path.abspath(__file__))  # songs_in/ 을 이 폴더에 둔다
+OUT_AUDIO = os.path.join(S, '../../public/audio/songs')
+OUT_JSON = os.path.join(S, '../../src/data/songCharts.json')
 os.makedirs(OUT_AUDIO, exist_ok=True)
 SONGS = [  # id, 제목(파일 태그 그대로)
   ('birthday', '생일축하한다'), ('fridge', '냉장고 문을 닫고 살아요'), ('miso', '〈ミソの笑顔は下がらない！〉'), ('ghosting', 'Ghosting'),
@@ -73,5 +73,5 @@ for sid, title in SONGS:
     out.append({'id': sid, 'title': title, 'file': f'audio/songs/{sid}.mp3', 'duration': round(end, 2), 'bpm': round(tempo),
                 'charts': {'melody': melody, 'beat': beat, 'mix': mix}})
     print(f'{sid:9s} {title[:14]:14s} cut {end:6.1f}s ({how}) bpm {tempo:5.0f} notes m{len(melody)} b{len(beat)} x{len(mix)} size {os.path.getsize(dst)//1024}KB')
-json.dump({'_안내': '사용자 곡(Suno, focusedamplifier8847774) 1절쯤을 자른 파일과 채보 재료. scripts 없이 분석 스크립트로 만들었다. 노트는 [초, 레인]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.', 'songs': out},
+json.dump({'_안내': '사용자 곡(Suno) 1절쯤을 자른 파일과 채보 재료. scripts/songs/build_songs.py 로 만든다. 노트는 [초, 레인]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.', 'songs': out},
           open(OUT_JSON, 'w', encoding='utf-8'), ensure_ascii=False)
