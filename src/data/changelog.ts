@@ -5,6 +5,14 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.24', date: '2026-11-30',
+    notes: [
+      '리듬 게임에 새 곡 8곡! 곡마다 1절쯤, 채보 3가지(멜로디 · 비트 · 믹스)',
+      '미니게임: 콤보가 쌓이면 화면 가운데 도전 버튼이 떠요. 누르면 무작위 게임, 방송당 2번까지',
+      '리듬 판정을 실제 노래에 맞췄고, 두 엄지로 칠 수 없는 노트를 없앴어요',
+    ],
+  },
+  {
     version: '3.23', date: '2026-11-30',
     notes: [
       '가로 화면을 두 엄지로 쓰기 편하게: 이동은 왼쪽 아래, 할 일 버튼은 오른쪽 아래',
