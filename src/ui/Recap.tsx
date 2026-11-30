@@ -7,7 +7,7 @@ import { CHAR_BY_ID } from '../data/characters';
 import type { GameState, GrowthSnap, LogEntry } from '../game/types';
 import { Avatar, Confetti } from './common';
 import './live-landscape.css';
-import { bcast, broadcastVars } from './broadcast';
+import { absUrl, bcast, broadcastVars } from './broadcast';
 
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 const DASH = '—';
@@ -23,7 +23,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
   const club = g.fandomName ? g.fandomName : `${ch.name} 응원단`;
   const tabs = ['방송 성적', '후원 랭킹', '팬 성장'];
   return createPortal(
-    <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url(${land(room ? 'stage.webp' : 'concert.webp')})` }} role="dialog" aria-label="오늘의 방송 결산">
+    <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url("${absUrl(land(room ? 'stage.webp' : 'concert.webp'))}")` }} role="dialog" aria-label="오늘의 방송 결산">
       {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
       {idol
         ? <div className="portrait"><img src={land('luna-idol.webp')} alt="" /></div>

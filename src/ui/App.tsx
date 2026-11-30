@@ -147,7 +147,7 @@ export default function App() {
   const mlog = g?.missionLog?.length ?? 0;
   useEffect(() => {
     const s = gRef.current;
-    if (!s?.missionLog?.length || s.phase === 'live') return;
+    if (!s?.missionLog?.length || s.phase === 'live' || s.phase === 'recap') return; // 방송 · 결산 화면 위에는 띄우지 않고 끝난 뒤에
     const list = s.missionLog.splice(0);
     let lv = 0;
     let tier: string | null = null;
