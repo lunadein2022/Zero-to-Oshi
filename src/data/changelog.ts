@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.28', date: '2026-11-30',
+    notes: [
+      '가로로 든 아이폰에서 관리자 버튼이 카메라 자리에 가려지던 문제를 고쳤어요',
+      '설정 맨 아래 버전을 7번 누르면 관리자 도구를 켜고 끌 수 있어요 (홈 화면 앱에서도)',
+    ],
+  },
+  {
     version: '3.27', date: '2026-11-30',
     notes: [
       '실시간 합방! 지금 접속한 다른 플레이어와 같은 문제로 동시에 대결 (빠른 매칭 · 도전 신청 · 이모트)',
