@@ -258,10 +258,23 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
   } catch { /* 무시 */ }
 }
 
+// ===== 리듬 곡 시계 =====
+/**
+ * 오디오 시계로 t0(초)에 시작한 소리가 스피커에서 실제로 들리는 시각(performance.now 기준 ms).
+ * getOutputTimestamp 는 '지금 스피커로 나가는 샘플의 오디오 시각'과 그때의 performance 시각을 함께 준다 → 출력 지연이 이미 들어 있다.
+ * 부를 때마다 다시 재므로, 오디오가 잠깐 멈췄다 이어지거나(아이폰) 시계가 조금씩 어긋나도 따라간다. 지원 안 하면 예전 방식으로 어림한다.
+ */
+function heardAt(c: AudioContext, t0: number): number {
+  const ts = (c as AudioContext & { getOutputTimestamp?: () => AudioTimestamp }).getOutputTimestamp?.();
+  if (ts && ts.performanceTime && ts.contextTime) return ts.performanceTime + (t0 - ts.contextTime) * 1000;
+  const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+  return performance.now() + (t0 - c.currentTime + lag) * 1000;
+}
+
 // ===== 리듬 미니게임 곡 (src/data/songs.ts 악보를 그 자리에서 합성) =====
 /** 곡을 지금부터 seconds 초 동안 연주한다. 돌려준 함수를 부르면 멈춘다. BGM 은 그동안 0 으로 끈다 */
 /** 곡을 연주하고 멈추는 함수를 돌려준다. onStart 로 첫 박이 실제로 들리는 시각(performance.now 기준 ms)을 알려 준다 */
-export function playSong(song: Song, seconds: number, onStart?: (startPerf: number) => void): () => void {
+export function playSong(song: Song, seconds: number, onStart?: (startPerf: number, heard?: () => number) => void): () => void {
   const c = enabled ? ac() : null;
   // 곡이 나오는 동안 배경음악은 완전히 끈다(0), 끝나면 원래 크기로 되돌린다
   const el = bgmEl, prevVol = el?.volume;
@@ -273,9 +286,8 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   out.gain.value = 0.9;
   out.connect(music ?? master);
   const t0 = c.currentTime + 0.05;
-  // 소리가 스피커로 나오기까지의 지연(기기마다 다름)까지 더해 첫 박 시각을 알린다
-  const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
-  onStart?.(performance.now() + (t0 - c.currentTime + lag) * 1000);
+  // 첫 박이 스피커에서 실제로 들리는 시각 (출력 지연 포함, 부를 때마다 오디오 시계로 다시 잰다)
+  onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   const sec = stepSec(song);
   const steps = Math.ceil(seconds / sec);
   const osc = (type: OscillatorType, freq: number, at: number, dur: number, vol: number, slide?: number) => {
@@ -339,7 +351,7 @@ export function preloadTrack(file: string): Promise<AudioBuffer | null> {
   return p;
 }
 /** 곡 파일 재생. 받아지는 대로 시작하고, 첫 소리가 실제로 들리는 시각을 onStart 로 알린다. 돌려준 함수로 멈춘다 */
-export function playTrack(file: string, onStart?: (startPerf: number) => void): () => void {
+export function playTrack(file: string, onStart?: (startPerf: number, heard?: () => number) => void): () => void {
   const el = bgmEl, prevVol = el?.volume;
   let restored = false, stopped = false;
   if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
@@ -347,15 +359,17 @@ export function playTrack(file: string, onStart?: (startPerf: number) => void): 
   let src: AudioBufferSourceNode | null = null, out: GainNode | null = null;
   const c = enabled ? ac() : null;
   if (!c || !master) { onStart?.(performance.now()); return restore; }
-  preloadTrack(file).then((buf) => {
+  preloadTrack(file).then(async (buf) => {
     if (stopped) return;
     if (!buf || !master) { onStart?.(performance.now()); return; } // 못 받으면 소리 없이 채보만
+    // 오디오가 멈춰 있으면(아이폰은 잠깐 쉬면 멈춘다) 먼저 깨운다. 멈춘 채로 예약하면 실제 시작이 늦어져 판정이 통째로 밀린다
+    if (c.state !== 'running') await c.resume().catch(() => {});
+    if (stopped) return;
     out = c.createGain(); out.gain.value = 0.95; out.connect(music ?? master);
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
-    const t0 = c.currentTime + 0.05;
-    const lag = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+    const t0 = c.currentTime + 0.08;
     src.start(t0);
-    onStart?.(performance.now() + (t0 - c.currentTime + lag) * 1000);
+    onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   });
   return () => {
     if (stopped) return; stopped = true;

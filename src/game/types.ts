@@ -374,6 +374,8 @@ export interface Settings {
   /** 배경음악 · 효과음 크기 0~100 (없으면 80 · 100) */
   bgmVol?: number;
   sfxVol?: number;
+  /** 리듬 게임 소리 지연 보정(ms). + 면 소리가 늦게 들리는 기기(블루투스 이어폰 등) */
+  rhythmSync?: number;
 }
 
 // 등급 · 보너스 종류 (팬카드·코스튬 공용)

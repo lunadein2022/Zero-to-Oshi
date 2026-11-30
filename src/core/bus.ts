@@ -17,7 +17,7 @@ export interface GameEvents {
   // 소리: 화면은 '어떤 소리가 날 상황'만 알리고, 사운드 매니저가 실제로 낸다
   'sound': { cue: SoundCue; arg?: number | string };
   'voice': { char: string; key: VoiceKey; minGap?: number };
-  'song:play': { songId: string; seconds: number; file?: string; onStart?: (startPerf: number) => void };
+  'song:play': { songId: string; seconds: number; file?: string; onStart?: (startPerf: number, heardAt?: () => number) => void }; // heardAt: 지금 오디오 시계로 다시 잰 첫 소리 시각(ms)
   'song:preload': { file: string };
   'song:stop': Record<string, never>;
   'settings:audio': { sound: boolean; voice: boolean; bgm: number; sfx: number }; // 크기는 0~1

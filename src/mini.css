@@ -82,8 +82,6 @@
 .mg-tap .mg-lane-key { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 11px; color: #fff; opacity: .75; text-shadow: var(--mg-outline); }
 .mg-judgement { position: absolute; bottom: 22%; transform: translateX(-50%); pointer-events: none; font-size: 16px; color: #fff; text-shadow: var(--mg-outline); animation: mg-judge-pop .6s ease-out both; white-space: nowrap; }
 .mg-judgement-perfect { color: #fff2a8; font-size: 20px; } .mg-judgement-great { color: #c9f1e1; } .mg-judgement-good { color: #cfe5ff; font-size: 14px; } .mg-judgement-miss { color: #d8d2e6; }
-.mg-combo { position: absolute; z-index: 3; top: 26px; right: 18px; text-align: center; color: #fff; text-shadow: var(--mg-outline); pointer-events: none; animation: mg-count-pop .4s ease-out both; }
-.mg-combo strong { display: block; font-size: 34px; line-height: 1; color: #fff39b; } .mg-combo span { font-size: 11px; letter-spacing: 2px; }
 
 /* ===== 잡담: 글자 퍼즐 ===== */
 .mg-puzzle-target { flex: none; width: min(100%, 560px); margin: 0 auto 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .88); box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(20, 10, 40, .3); text-align: center; }
@@ -167,7 +165,7 @@
   .mg-match-body { padding-left: max(12px, var(--sai-l)); padding-right: max(12px, var(--sai-r)); }
 }
 
-/* ===== 판 양옆: 시청자 반응 · 가운데 큰 콤보 글씨 ===== */
+/* ===== 판 양옆: 시청자 반응 ===== */
 .mg-stage-row { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--crowd-w, 0px) minmax(0, 1fr) var(--crowd-w, 0px); }
 .mg-stage-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .mg-crowd { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 6px 6px max(12px, var(--sai-b)); pointer-events: none;
@@ -182,17 +180,6 @@
 @keyframes mg-crowd-in { from { opacity: 0; transform: translateX(-24px) scale(.9); } }
 @keyframes mg-crowd-in-r { from { opacity: 0; transform: translateX(24px) scale(.9); } }
 
-/* 가운데 큰 글씨: 팡! 나왔다 사라졌다 두 번 깜빡이고 퍼진다 */
-.mg-burst { position: absolute; left: 50%; top: 48%; z-index: 9; transform: translate(-50%, -50%); pointer-events: none; text-align: center; white-space: nowrap;
-  animation: mg-burst-blink 1.05s steps(1, end) both; }
-.mg-burst b { position: relative; display: block; font: clamp(52px, 11vw, 92px)/1 var(--font, 'Jua', sans-serif); letter-spacing: 2px; transform: rotate(-7deg);
-  background: linear-gradient(180deg, #fff 8%, #ffd3e4 40%, #ffc0d8 55%, #c9dcff 85%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 2px #fff; filter: drop-shadow(0 4px 0 #f3a5c6) drop-shadow(0 0 18px rgba(255, 190, 220, .9)) drop-shadow(0 0 30px rgba(190, 210, 255, .8));
-  animation: mg-burst-pop 1.05s cubic-bezier(.2, 1.6, .4, 1) both; }
-.mg-burst small { display: block; margin-top: 6px; font: 20px/1 var(--font, sans-serif); letter-spacing: 4px; color: #fff; text-shadow: 0 0 3px #f08bb4, 0 0 3px #f08bb4, 0 0 14px #ffc9de; }
-@keyframes mg-burst-pop { 0% { transform: rotate(-7deg) scale(.3); } 18% { transform: rotate(-4deg) scale(1.18); } 30% { transform: rotate(-7deg) scale(1); } 85% { transform: rotate(-7deg) scale(1.04); opacity: 1; } 100% { transform: rotate(-7deg) scale(1.5); opacity: 0; } }
-@keyframes mg-burst-blink { 0% { opacity: 1; } 34% { opacity: 0; } 44% { opacity: 1; } 60% { opacity: 0; } 68% { opacity: 1; } 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mg-burst, .mg-burst b { animation: mg-finish-in .3s both; } }
 
 /* 굿즈 맞추기: 판 위 콤보 게이지 (시간 안에 다음 줄을 맞혀야 이어진다) */
 .mg-match-body { flex-direction: column; gap: 4px; }
@@ -210,25 +197,27 @@
   .mg-stage-main .mg-song-body, .mg-stage-main .mg-talk-body, .mg-stage-main .mg-match-body { padding-left: 4px; padding-right: 4px; }
   .mg-stage-main .mg-tapzones, .mg-stage-main .mg-track { width: min(96%, 560px); }
 }
-/* 리듬 · 글자 퍼즐은 판을 가리지 않게: 큰 글씨를 조금 작게, 리듬은 트랙 먼 쪽(위)에 */
-.mg-song .mg-burst { top: 30%; }
-.mg-song .mg-burst b, .mg-talk .mg-burst b { font-size: clamp(42px, 8vw, 66px); }
-.mg-talk .mg-burst { top: 56%; opacity: .92; }
 /* 리듬 노트: 파스텔이지만 밝은 무대 위에서도 또렷하게 (테두리 + 그림자) */
 .mg-note { border-width: 2.5px; box-shadow: 0 0 0 1.5px rgba(110, 90, 160, .45), 0 3px 8px rgba(80, 60, 130, .35), 0 0 14px #fff; }
 .mg-note-0 { background: #ff9cc2; } .mg-note-1 { background: #ffd36e; } .mg-note-2 { background: #7fdcbc; } .mg-note-3 { background: #9fbcff; }
 .mg-track { background: linear-gradient(rgba(120, 100, 170, 0), rgba(120, 100, 170, .14) 30%, rgba(120, 100, 170, .26)); }
 
-/* ===== 콤보 큰 글씨: 통통한 장식 글꼴 + 사탕색 + 두꺼운 흰 테두리 (밝은 무대 위에서도 또렷하게) ===== */
-.mg-burst b { position: relative; display: block; isolation: isolate; background: none; -webkit-text-stroke: 0; color: inherit; filter: none;
-  font-family: 'Bagel Fat One', var(--font, 'Jua', sans-serif); font-size: clamp(56px, 11vw, 96px); letter-spacing: 1px; line-height: 1.15; }
-.mg-burst-o, .mg-burst-f { display: block; }
-.mg-burst-o { position: absolute; inset: 0; z-index: -1; color: #fff; -webkit-text-stroke: 14px #fff; paint-order: stroke fill;
-  filter: drop-shadow(0 6px 0 var(--b-edge)) drop-shadow(0 10px 16px rgba(90, 40, 90, .45)); }
-.mg-burst-f { color: transparent; background: var(--b-fill); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 2.5px var(--b-edge); }
-/* 게임마다 사탕색: 굿즈 = 딸기 · 리듬 = 소다 · 글자 = 레몬 */
-.mg-burst { --b-fill: linear-gradient(180deg, #fff6b5 5%, #ffc85a 38%, #ff8ab6 68%, #ff5f9b 100%); --b-edge: #d2427e; }
-.mg-song .mg-burst { --b-fill: linear-gradient(180deg, #f2fffb 5%, #8ff0d2 40%, #6cc8ff 72%, #6a8dff 100%); --b-edge: #3f6fd6; }
-.mg-talk .mg-burst { --b-fill: linear-gradient(180deg, #fffbe0 5%, #ffe36b 40%, #ffae4f 75%, #ff8a3d 100%); --b-edge: #e0672b; }
-.mg-burst small { color: #fff; font-size: 22px; text-shadow: 0 0 3px var(--b-edge), 0 0 3px var(--b-edge), 0 2px 0 var(--b-edge), 0 0 14px rgba(255, 255, 255, .9); }
-.mg-song .mg-burst b, .mg-talk .mg-burst b { font-size: clamp(46px, 8.5vw, 72px); }
+/* GREAT · GOOD 이 빨랐는지 늦었는지 (싱크 맞추기용) */
+.mg-judgement .mg-side { display: block; font-size: 10px; letter-spacing: 1px; text-align: center; }
+.mg-side.mg-early { color: #bfe0ff; } .mg-side.mg-late { color: #ffd0b8; }
+
+/* ===== 콤보 배지: 위 막대(점수 옆)에만. 판 가운데는 가리지 않는다 ===== */
+.mg-combo-pill { flex: none; display: flex; align-items: baseline; gap: 6px; min-width: 92px; height: 100%; min-height: 36px; padding: 2px 12px; border-radius: 16px; border: 2px solid #fff;
+  background: rgba(255, 255, 255, .7); color: #b3a7cf; box-shadow: 0 4px 14px rgba(140, 120, 190, .2); transition: background .2s, color .2s; overflow: hidden; white-space: nowrap; }
+.mg-combo-pill b { align-self: center; font: 24px/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; color: inherit; }
+.mg-combo-pill small { align-self: center; font-size: 10px; letter-spacing: 1.5px; }
+.mg-combo-pill em { align-self: center; font: 17px/1 'Bagel Fat One', var(--font, sans-serif); font-style: normal; animation: mg-word-in .9s ease-out both; }
+.mg-combo-pill.on { color: #e0699d; background: linear-gradient(120deg, #fff, #ffe3ef); }
+.mg-combo-pill.on b { animation: mg-combo-bump .22s ease-out; }
+.mg-combo-pill.hot { color: #c23f78; background: linear-gradient(120deg, #ffe0ec, #fff1c9 60%, #e3f1ff); box-shadow: 0 0 0 2px #fff, 0 4px 16px rgba(255, 150, 190, .5); }
+.mg-song .mg-combo-pill.hot { color: #2c63c4; background: linear-gradient(120deg, #dcf8ee, #dcebff); }
+.mg-talk .mg-combo-pill.hot { color: #c9581a; background: linear-gradient(120deg, #fff5cf, #ffe2c8); }
+.mg-combo-pill.hot b, .mg-combo-pill.hot em { text-shadow: 0 2px 0 #fff, 0 0 6px #fff; }
+@keyframes mg-combo-bump { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes mg-word-in { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; } 40%, 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mg-combo-pill b, .mg-combo-pill em { animation: none; } }

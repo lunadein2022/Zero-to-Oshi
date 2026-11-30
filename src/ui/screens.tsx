@@ -222,6 +222,13 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <Toggle label="🔊 사운드" on={s.sound} onChange={(v) => set({ sound: v })} />
       <Volume label="🎵 배경음악" value={s.bgmVol ?? 80} disabled={!s.sound} onChange={(v) => set({ bgmVol: v })} />
       <Volume label="💥 효과음" value={s.sfxVol ?? 100} disabled={!s.sound} onChange={(v) => set({ sfxVol: v })} test />
+      <label className="volume sync">
+        <span>🎧 리듬 싱크</span>
+        <input type="range" min={-150} max={150} step={10} value={s.rhythmSync ?? 0} aria-label="리듬 게임 소리 지연 보정"
+          style={{ ['--v' as string]: `${((s.rhythmSync ?? 0) + 150) / 3}%` }} onChange={(e) => { set({ rhythmSync: Number(e.currentTarget.value) }); }} />
+        <b>{(s.rhythmSync ?? 0) > 0 ? '+' : ''}{s.rhythmSync ?? 0}</b>
+        <small>박에 맞게 쳤는데 EARLY처럼 판정되면 + 쪽으로 (블루투스 이어폰은 +100 안팎)</small>
+      </label>
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />

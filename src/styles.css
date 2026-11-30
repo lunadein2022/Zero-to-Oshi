@@ -1257,3 +1257,5 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #ffb3cf; box-shadow: 0 2px 6px rgba(120, 90, 160, .3); }
 .volume input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #ffb3cf; }
 .volume.off { opacity: .5; }
+.volume.sync { grid-template-columns: auto 1fr 2.4em; }
+.volume.sync small { grid-column: 1 / -1; margin-top: -4px; font: 12px var(--body, sans-serif); color: #8f82a8; }

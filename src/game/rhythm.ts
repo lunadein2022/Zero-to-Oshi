@@ -94,8 +94,8 @@ export function trackChart(trackIndex: number, variant: number): Chart {
   const tr = TRACKS[trackIndex % TRACKS.length];
   const v = variant % CHART_NAMES.length;
   const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane]) => ({ at, lane })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
-  // 0.07초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다 — 거의 동시인데 따로 누르게 하면 애매하다
-  for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.07 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
+  // 0.03초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다. 채보가 실제 소리 시작점에 찍혀 있으니 크게 옮기지 않는다
+  for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.03 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
   return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };
 }
 /** 사용자 곡 8개 × 3 채보 중 하나 (pick = 0~1 난수) */

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
 import { emit } from '../core/bus';
+import { loadMeta } from '../game/store';
 import { RHYTHM, judgeOffset, randomChart, rhythmScore, type Chart } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
 import { GOODS, MATCH, adjacent, comboMul, findMove, matchScore, newBoard, nextCombo, play, type Board, type Gem, type Pos } from '../game/match3';
@@ -16,7 +17,8 @@ type MiniProps = {
   onCancel: () => void;
 };
 /** 판에서 생긴 일: 옆 시청자 반응 · 가운데 큰 글씨 · 최대 콤보 기록에 쓴다 */
-export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string };
+/** combo: 지금 콤보(끊기면 0) · text: 콤보 배지에 잠깐 띄우는 말 · quiet: 시청자 반응 없이 콤보만 알림 */
+export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string; quiet?: boolean };
 type StageProps = {
   active: boolean;
   elapsed: number;
@@ -55,7 +57,6 @@ const REACT: Record<MiniEvent['kind'], string[]> = {
   clear: ['완성!!', '천재다', '박수 쳐 드려요👏', '술술 풀리네'],
 };
 type Crowd = { id: number; side: 0 | 1; who: string; color: string; text: string; hot?: boolean };
-type Burst = { id: number; text: string; sub?: string };
 const pickOf = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /** Changing the topic/character starts a clean session. No parent game state is modified. */
@@ -89,7 +90,9 @@ function MiniSession(props: MiniProps): JSX.Element {
   const meta = TITLES[props.topic];
   const maxCombo = useRef(0);
   const [crowd, setCrowd] = useState<Crowd[]>([]);
-  const [burst, setBurst] = useState<Burst | null>(null);
+  const [combo, setCombo] = useState(0); // 위 막대의 콤보 배지 (판을 가리지 않는다)
+  const [word, setWord] = useState<{ id: number; text: string } | null>(null);
+  const wordTimer = useRef(0);
   const serial = useRef(0);
   const lastSay = useRef(0);
   const say = useCallback((text: string, hot = false) => {
@@ -106,8 +109,17 @@ function MiniSession(props: MiniProps): JSX.Element {
   /** 판에서 생긴 일 → 최대 콤보 · 옆 시청자 반응 · 가운데 큰 글씨(text 가 있을 때) */
   const onEvent = useCallback((e: MiniEvent) => {
     if (finished.current || cancelled.current) return;
+    if (e.combo !== undefined) setCombo(e.combo);
     if (e.combo) { maxCombo.current = Math.max(maxCombo.current, e.combo); latest.current = { ...latest.current, maxCombo: maxCombo.current }; }
-    if (e.text) { setBurst({ id: ++serial.current, text: e.text, sub: e.combo && e.combo >= 2 ? `${e.combo} COMBO` : undefined }); cue('burst', e.combo ?? 2); }
+    if (e.quiet) return;
+    if (e.text) {
+      // 콤보 배지 안에서만 잠깐 반짝 (판 가운데를 가리지 않는다)
+      const id = ++serial.current;
+      setWord({ id, text: e.text });
+      window.clearTimeout(wordTimer.current);
+      wordTimer.current = window.setTimeout(() => setWord(w => (w?.id === id ? null : w)), 1100);
+      cue('burst', e.combo ?? 2);
+    }
     const now = performance.now();
     const loud = e.kind === 'big' || e.kind === 'combo' || e.kind === 'clear';
     if (loud || now - lastSay.current > 650) {
@@ -183,6 +195,10 @@ function MiniSession(props: MiniProps): JSX.Element {
       </div>
       <header className="mg-hud">
         <div className="mg-scorebox"><small>SCORE</small><strong>{score.toString().padStart(3, '0')}</strong></div>
+        <div className={'mg-combo-pill' + (combo >= 2 ? ' on' : '') + (word ? ' hot' : '')} aria-live="polite" aria-label={`${combo} 콤보`}>
+          <b key={combo}>{combo}</b>
+          {word ? <em key={word.id}>{word.text}</em> : <small>COMBO</small>}
+        </div>
         <div className={`mg-clock ${left <= 5 ? 'mg-clock-urgent' : ''}`}><small>TIME</small><strong>{Math.ceil(left)}<span>s</span></strong></div>
         <button type="button" className="mg-close" onClick={cancel} aria-label="미니게임 닫기">×</button>
       </header>
@@ -197,11 +213,6 @@ function MiniSession(props: MiniProps): JSX.Element {
         </div>
         <CrowdSide list={crowd} side={1} />
       </div>
-      {burst && <div className="mg-burst" key={burst.id} aria-hidden="true">
-        {/* 두 겹: 뒤는 두꺼운 흰 테두리 · 그림자, 앞은 사탕색 글자 */}
-        <b><span className="mg-burst-o">{burst.text}</span><span className="mg-burst-f">{burst.text}</span></b>
-        {burst.sub && <small>{burst.sub}</small>}
-      </div>}
       {phase === 'intro' && <div className="mg-overlay mg-intro" role="status">
         <div className="mg-intro-emblem">{meta.icon}</div>
         <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${plain}초의 반짝이는 도전!`}</div>
@@ -228,24 +239,31 @@ function CrowdSide({ list, side }: { list: Crowd[]; side: 0 | 1 }): JSX.Element 
 
 // ===================== 리듬: 곡 3개 × 채보 3개 중 무작위 =====================
 type Note = { id: number; lane: number; at: number; state: 'pending' | 'perfect' | 'great' | 'good' | 'miss' };
-type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS'; at: number };
+type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS'; at: number; side?: 'EARLY' | 'LATE' };
 function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
   const SONG_END = chart.song.duration;
   const notes = useMemo<Note[]>(() => chart.notes.map((n, id) => ({ id, lane: n.lane, at: n.at, state: 'pending' })), [chart]);
   const stats = useRef({ perfect: 0, great: 0, good: 0, miss: 0, combo: 0, best: 0 });
-  const [combo, setCombo] = useState(0);
   const [judgements, setJudgements] = useState<Judgement[]>([]);
   const [flash, setFlash] = useState<number[]>([-9, -9, -9, -9]);
   const serial = useRef(0);
   // 판정 시계 = 곡 시계: 첫 박이 실제로 들리는 순간(스피커 지연 포함)부터 잰다. 화면 그리기 주기와 상관없이 누른 순간의 시각을 쓴다
   const songStart = useRef<number | null>(null);
+  const heard = useRef<(() => number) | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
-  const songNow = () => (songStart.current === null ? -1 : Math.min(SONG_END + 1, (performance.now() - songStart.current) / 1000));
+  // 소리 지연 보정(설정 · 블루투스 이어폰 등): +면 소리가 늦게 들리는 만큼 판정 · 노트를 늦춘다
+  const sync = useMemo(() => (loadMeta().settings.rhythmSync ?? 0) / 1000, []);
+  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 들리고 있었나. 매번 오디오 시계로 다시 잰다 */
+  const songNow = (at = performance.now()) => {
+    if (songStart.current === null) return -1;
+    const start = heard.current ? heard.current() : songStart.current;
+    return Math.min(SONG_END + 1, (at - start) / 1000 - sync);
+  };
   // 곡: 플레이가 시작되는 순간부터 연주, 끝나거나 닫으면 멈춤
   useEffect(() => {
     if (!active) return;
-    emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t) => { songStart.current = t; } });
+    emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t, h) => { songStart.current = t; heard.current = h ?? null; } });
     return () => emit('song:stop', {});
   }, [active, chart]);
   // 노트가 부드럽게 움직이도록 매 프레임 다시 그린다
@@ -255,11 +273,11 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     const s = stats.current;
     onProgress(rhythmScore(s.perfect, s.great, s.good, notes.length, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · GOOD ${s.good} · MISS ${s.miss} · 최대 ${s.best}콤보`);
   }, [chart, notes.length, onProgress]);
-  const judge = useCallback((note: Note, kind: 'perfect' | 'great' | 'good' | 'miss', now: number) => {
+  const judge = useCallback((note: Note, kind: 'perfect' | 'great' | 'good' | 'miss', now: number, dt = 0) => {
     note.state = kind;
     const s = stats.current;
     s[kind]++;
-    if (kind === 'miss') { if (s.combo >= 10) onEvent({ kind: 'miss' }); s.combo = 0; cue('rMiss'); }
+    if (kind === 'miss') { onEvent({ kind: 'miss', combo: 0, quiet: s.combo < 10 }); s.combo = 0; cue('rMiss'); }
     else {
       s.combo++; s.best = Math.max(s.best, s.combo);
       cue(kind === 'perfect' ? 'rPerfect' : kind === 'great' ? 'rGreat' : 'rGood', s.combo);
@@ -267,18 +285,19 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
       if (s.combo % 10 === 0) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!' });
       else onEvent({ kind: kind === 'perfect' ? 'nice' : 'good', combo: s.combo });
     }
-    setCombo(s.combo);
-    setJudgements(old => [...old.filter(j => now - j.at < 0.6), { id: ++serial.current, lane: note.lane, text: kind.toUpperCase() as Judgement['text'], at: now }].slice(-6));
+    setJudgements(old => [...old.filter(j => now - j.at < 0.6), { id: ++serial.current, lane: note.lane, text: kind.toUpperCase() as Judgement['text'], at: now, side: kind === 'great' || kind === 'good' ? (dt > 0 ? 'EARLY' as const : 'LATE' as const) : undefined }].slice(-6));
     reportSong();
   }, [reportSong, onEvent]);
-  const tapLane = useCallback((lane: number) => {
+  /** at: 누른 순간(이벤트 시각). 화면 그리기로 손이 늦게 처리돼도 실제 누른 시각으로 판정한다 */
+  const tapLane = useCallback((lane: number, at?: number) => {
     if (!activeRef.current) return;
-    const now = songNow();
+    const p = performance.now();
+    const now = songNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
     if (now < 0) return;
     setFlash(f => f.map((v, i) => (i === lane ? now : v)));
     const closest = notes.filter(n => n.lane === lane && n.state === 'pending' && Math.abs(n.at - now) <= RHYTHM.good)
       .sort((a, b) => Math.abs(a.at - now) - Math.abs(b.at - now))[0];
-    if (closest) judge(closest, judgeOffset(closest.at - now) ?? 'good', now);
+    if (closest) judge(closest, judgeOffset(closest.at - now) ?? 'good', now, closest.at - now);
   }, [judge, notes]);
   useEffect(() => {
     if (!active) return;
@@ -291,7 +310,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       const lane = ['a', 's', 'd', 'f'].indexOf(event.key.toLowerCase());
-      if (lane !== -1 && !event.repeat && !event.ctrlKey && !event.metaKey) { event.preventDefault(); tapLane(lane); }
+      if (lane !== -1 && !event.repeat && !event.ctrlKey && !event.metaKey) { event.preventDefault(); tapLane(lane, event.timeStamp); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -302,7 +321,6 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
   const t = songNow();
   return <div className="mg-song-body">
     <div className="mg-song-title">♫ {chart.song.title} <small>{chart.name} 채보 · {chart.song.bpm} BPM · {notes.length}노트</small></div>
-    {combo >= 2 && <div className="mg-combo" key={combo}><strong>{combo}</strong><span>COMBO</span></div>}
     <div className="mg-highway">
       <div className="mg-track" aria-hidden="true">
         {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${t - flash[lane] < 0.12 ? 'mg-lane-flash' : ''}`} />)}
@@ -312,11 +330,11 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
       </div>
       <div className="mg-tapzones">
         {[0, 1, 2, 3].map(lane => <button type="button" key={lane} className={`mg-tap mg-lane-${lane}`} aria-label={`${lane + 1}번 레인`} disabled={!active}
-          onPointerDown={event => { event.preventDefault(); tapLane(lane); }}
+          onPointerDown={event => { event.preventDefault(); tapLane(lane, event.timeStamp); }}
           onClick={event => { if (event.detail === 0) tapLane(lane); }}>
           <span className="mg-lane-key">{['A', 'S', 'D', 'F'][lane]}</span>
         </button>)}
-        {judgements.filter(j => t - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%` }}>{j.text}</span>)}
+        {judgements.filter(j => t - j.at < 0.6).map(j => <span key={j.id} className={`mg-judgement mg-judgement-${j.text.toLowerCase()}`} style={{ left: `${j.lane * 25 + 12.5}%` }}>{j.text}{j.side && <small className={'mg-side mg-' + j.side.toLowerCase()}>{j.side}</small>}</span>)}
       </div>
     </div>
   </div>;
@@ -356,7 +374,7 @@ function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.E
     if (!res) {
       // 안 터지면 바꿨다가 되돌린다. 콤보도 끊긴다
       cue('mFail'); setBad([a, z]); setBusy(true);
-      if (s.combo >= 3) onEvent({ kind: 'miss' });
+      onEvent({ kind: 'miss', combo: 0, quiet: s.combo < 3 });
       s.combo = 0; setCombo(0);
       later(260, () => { setBad(null); setBusy(false); freeAt.current = elapsed + 0.26; });
       return;
@@ -430,9 +448,11 @@ function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.E
   const shown = fx.filter(f => serial.current - f.id < 4);
   const comboLeft = combo > 0 && !busy ? Math.max(0, 1 - (elapsed - freeAt.current) / MATCH.comboWindow) : combo > 0 ? 1 : 0;
   const comboOn = combo >= 2 && comboLeft > 0;
+  // 콤보 시간이 지나면 끊긴다 (위 콤보 배지도 0)
+  useEffect(() => { if (active && !busy && combo > 0 && comboLeft <= 0) { stats.current.combo = 0; setCombo(0); onEvent({ kind: 'miss', combo: 0, quiet: true }); } }, [active, busy, combo, comboLeft, onEvent]);
   return <div className="mg-match-body">
     <div className={'mg-match-combo' + (comboOn ? ' on' : '')} aria-live="polite">
-      <b>{comboOn ? combo : 0}</b><small>COMBO ×{comboMul(comboOn ? combo : 0).toFixed(2)}</small>
+      <small>콤보 시간</small><small>×{comboMul(comboOn ? combo : 0).toFixed(2)}</small>
       <i><span style={{ width: `${comboOn ? comboLeft * 100 : 0}%` }} /></i>
     </div>
     <div className="mg-match-board" style={{ '--rows': rows, '--cols': cols } as CSSProperties}
@@ -474,7 +494,7 @@ function TalkStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.El
     setIndex(i => i + 1); setPos(0); setUsed([]);
     report();
   }, [elapsed, report]);
-  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { cue('tWrong'); stats.current.combo = 0; setCombo(0); onEvent({ kind: 'miss' }); next(true); } }, [active, left, elapsed, next, onEvent]);
+  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { cue('tWrong'); stats.current.combo = 0; setCombo(0); onEvent({ kind: 'miss', combo: 0 }); next(true); } }, [active, left, elapsed, next, onEvent]);
   const tap = (tileId: number, ch: string) => {
     if (!active || used.includes(tileId)) return;
     const s = stats.current;
@@ -486,7 +506,7 @@ function TalkStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.El
       if (done) { cue('tClear'); onEvent({ kind: 'clear', combo: s.combo, text: s.combo >= 10 ? '착착착!!!' : '완성!!!' }); next(false); }
       else { setPos(pos + 1); onEvent(s.combo >= 5 && s.combo % 5 === 0 ? { kind: 'combo', combo: s.combo, text: '술술술!!!' } : { kind: 'good', combo: s.combo }); }
     } else {
-      if (s.combo >= 5) onEvent({ kind: 'miss' });
+      onEvent({ kind: 'miss', combo: 0, quiet: s.combo < 5 });
       s.combo = 0; setCombo(0);
       s.wrong++; s.penalty += PUZZLE.wrongPenalty; cue('tWrong');
       setShake({ id: tileId, at: elapsed });
