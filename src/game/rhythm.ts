@@ -13,7 +13,10 @@ export const hand = (lane: number) => (lane < 2 ? 0 : 1);
 export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
 /** drum: 노트를 칠 때 나는 드럼 소리 (0 킥 · 1 스네어 · 2 하이햇). 곡의 그 순간 실제 타악기에 맞춘 값 */
 export type Drum = 0 | 1 | 2;
-export interface ChartNote { at: number; lane: number; drum?: Drum }
+/** hold: 롱노트면 누르고 있어야 하는 시간(초) */
+export interface ChartNote { at: number; lane: number; drum?: Drum; hold?: number }
+/** 노트가 그 엄지를 쓰는 마지막 시각 (롱노트는 끝까지) */
+export const noteEnd = (n: ChartNote) => n.at + (n.hold ?? 0);
 /** 곡 정보: 파일 곡이면 file, 합성 곡이면 synth */
 export interface ChartSong { id: string; title: string; bpm: number; duration: number; file?: string; synth?: Song }
 export interface Chart { song: ChartSong; variant: number; name: string; notes: ChartNote[] }
@@ -76,6 +79,7 @@ export function playable(raw: ChartNote[]): ChartNote[] {
   //  - 동시 노트는 최대 2개, 반드시 양손에 하나씩 (한 엄지로 두 레인 동시는 불가능)
   //  - 같은 엄지로 같은 레인 다시: handGap 이상, 옆 레인으로 옮기기: handSwitchGap 이상
   //  - 같은 레인 노트 사이 laneGap 이상
+  //  - 롱노트를 누르는 동안 그 엄지는 다른 노트를 못 친다 (롱노트 끝부터 간격을 잰다)
   raw = [...raw].sort((a, b) => a.at - b.at || a.lane - b.lane);
   const notes: ChartNote[] = [];
   const lastAt = [-9, -9, -9, -9];
@@ -86,7 +90,12 @@ export function playable(raw: ChartNote[]): ChartNote[] {
     if (n.at - lastAt[n.lane] < RHYTHM.laneGap) continue;
     const h = handLast[hand(n.lane)];
     if (n.at - h.at < (h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap)) continue;
-    notes.push(n); lastAt[n.lane] = n.at; handLast[hand(n.lane)] = { at: n.at, lane: n.lane };
+    if (n.hold) { // 롱노트 끝이 같은 엄지의 다음 노트를 넘어서면 롱노트를 그 앞에서 끊는다
+      const nextSame = raw.find((x) => x.at > n.at && hand(x.lane) === hand(n.lane));
+      if (nextSame && n.at + n.hold > nextSame.at - RHYTHM.handSwitchGap) n.hold = Math.max(0, Math.round((nextSame.at - RHYTHM.handSwitchGap - n.at) * 20) / 20);
+      if (n.hold < 0.35) n.hold = 0; // 너무 짧으면 그냥 탭
+    }
+    notes.push(n); lastAt[n.lane] = noteEnd(n); handLast[hand(n.lane)] = { at: noteEnd(n), lane: n.lane };
   }
   return notes;
 }
@@ -96,7 +105,7 @@ const VARIANT_KEY = ['melody', 'beat', 'mix'] as const;
 export function trackChart(trackIndex: number, variant: number): Chart {
   const tr = TRACKS[trackIndex % TRACKS.length];
   const v = variant % CHART_NAMES.length;
-  const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane, drum]) => ({ at, lane, drum: (drum ?? (lane === 0 || lane === 3 ? 0 : 1)) as Drum })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
+  const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane, drum, hold]) => ({ at, lane, drum: (drum ?? (lane === 0 || lane === 3 ? 0 : 1)) as Drum, hold: hold || 0 })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
   // 0.03초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다. 채보가 실제 소리 시작점에 찍혀 있으니 크게 옮기지 않는다
   for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.03 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
   return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };

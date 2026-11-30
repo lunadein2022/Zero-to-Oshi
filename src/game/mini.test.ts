@@ -48,8 +48,8 @@ describe('리듬 채보', () => {
       const chord = c.notes.filter((x) => Math.abs(x.at - n.at) < 0.001);
       if (chord.length === 2) expect(hand(chord[0].lane), '동시 노트는 양손에 하나씩').not.toBe(hand(chord[1].lane));
       const h = last[hand(n.lane)];
-      expect(n.at - h.at, `${n.at}s 레인${n.lane}`).toBeGreaterThanOrEqual((h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap) - 1e-9);
-      last[hand(n.lane)] = { at: n.at, lane: n.lane };
+      expect(n.at - h.at, `${n.at}s 레인${n.lane} (롱노트를 누르는 동안 그 엄지는 못 친다)`).toBeGreaterThanOrEqual((h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap) - 1e-9);
+      last[hand(n.lane)] = { at: n.at + (n.hold ?? 0), lane: n.lane };
     }
   });
   it('판정 창과 점수', () => {

@@ -228,3 +228,66 @@
 .mg-opp i { font-style: normal; font-size: 11px; }
 .mg-opp.ahead { background: rgba(255, 226, 236, .9); color: #c23f78; }
 .mg-sync-hint { margin-top: 8px; font: 12px var(--body, sans-serif); color: #fff; text-shadow: var(--mg-outline); }
+
+/* =====================================================================
+   리듬 스테이지 v2: 어두운 네온 트랙 · 빛나는 노트 · 롱노트 리본 · 타격 연출
+   ===================================================================== */
+.mg-song .mg-root, .mg-song { --neon-a: #ff7fd0; --neon-b: #a98bff; --neon-c: #7fd8ff; }
+/* 트랙: 어두운 반투명 바닥, 가장자리 빛선, 멀어질수록 흐려진다 */
+.mg-song .mg-track { background: linear-gradient(to top, rgba(12, 8, 34, .92) 0%, rgba(14, 10, 40, .82) 45%, rgba(16, 12, 46, .5) 80%, rgba(16, 12, 46, 0) 100%);
+  box-shadow: inset 3px 0 0 rgba(255, 255, 255, .85), inset -3px 0 0 rgba(255, 255, 255, .85), -6px 0 18px rgba(169, 139, 255, .45), 6px 0 18px rgba(169, 139, 255, .45); }
+.mg-song .mg-lane { border-right: 1px solid rgba(255, 255, 255, .1); background: none; transition: background .12s; }
+.mg-song .mg-lane-flash { background: linear-gradient(transparent 60%, color-mix(in srgb, var(--mg-lane) 45%, transparent)); }
+.mg-song .mg-lane-hold { background: linear-gradient(transparent 40%, rgba(127, 216, 255, .28)); }
+.mg-song .mg-lane-0 { --mg-lane: #ff8fd0; } .mg-song .mg-lane-1 { --mg-lane: #b9a3ff; } .mg-song .mg-lane-2 { --mg-lane: #8fd8ff; } .mg-song .mg-lane-3 { --mg-lane: #ffc0ea; }
+/* 판정선: 두 줄 네온 */
+.mg-song .mg-judgement-line { height: .9%; background: linear-gradient(90deg, var(--neon-b), var(--neon-a) 50%, var(--neon-b)); box-shadow: 0 0 10px var(--neon-a), 0 0 26px var(--neon-b); }
+.mg-song .mg-judgement-line.mg-jl2 { height: .6%; opacity: .75; }
+.mg-anchor { position: absolute; width: 2px; height: 2px; transform: translate(-50%, -50%); pointer-events: none; }
+/* 노트: 넓고 빛나는 막대. 동시 노트는 금색, 롱노트 머리는 하늘색 */
+.mg-song .mg-note { width: 22%; height: 2.3%; border: 0; border-radius: 6px; background: linear-gradient(#ffffff, #d8ecff 60%, #b6d6ff);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 0 14px rgba(127, 216, 255, .9), 0 0 28px rgba(169, 139, 255, .6); }
+.mg-song .mg-note-chord { background: linear-gradient(#fffbe6, #ffe08a 60%, #ffc24a); box-shadow: 0 0 0 2px #fff6cf, 0 0 14px rgba(255, 210, 90, .95), 0 0 28px rgba(255, 170, 60, .6); }
+.mg-song .mg-note-hold { background: linear-gradient(#f2fbff, #9fe0ff 60%, #6fc6ff); }
+.mg-ribbon { position: absolute; width: 18%; transform: translateX(-50%); pointer-events: none; border-radius: 4px;
+  background: linear-gradient(to top, rgba(120, 205, 255, .85), rgba(140, 170, 255, .55)); box-shadow: inset 2px 0 0 rgba(255, 255, 255, .7), inset -2px 0 0 rgba(255, 255, 255, .7), 0 0 16px rgba(127, 216, 255, .55); }
+.mg-ribbon.on { background: linear-gradient(to top, rgba(170, 235, 255, .98), rgba(150, 190, 255, .7)); box-shadow: inset 2px 0 0 #fff, inset -2px 0 0 #fff, 0 0 26px rgba(127, 216, 255, .95); animation: mg-ribbon-glow .25s ease-in-out infinite alternate; }
+@keyframes mg-ribbon-glow { to { filter: brightness(1.25); } }
+/* 타격 연출 (평면) */
+.mg-fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
+.mg-hit { position: absolute; width: 0; height: 0; }
+.mg-beam { position: absolute; left: 50%; bottom: 0; width: calc(var(--lw) * .9); height: 210px; transform: translateX(-50%) scaleY(0); transform-origin: bottom;
+  background: linear-gradient(to top, rgba(160, 220, 255, .95), rgba(150, 170, 255, .5) 35%, rgba(150, 170, 255, 0)); filter: blur(1px); mix-blend-mode: screen; animation: mg-beam .42s cubic-bezier(.2, .9, .3, 1) forwards; }
+.mg-beam2 { width: calc(var(--lw) * .32); background: linear-gradient(to top, #fff, rgba(255, 255, 255, .7) 30%, rgba(255, 255, 255, 0)); animation-duration: .32s; }
+.mg-ring { position: absolute; left: 0; top: 0; width: calc(var(--lw) * 1.1); height: calc(var(--lw) * .32); transform: translate(-50%, -50%) scale(.3); border-radius: 50%;
+  border: 3px solid rgba(190, 235, 255, .95); box-shadow: 0 0 14px #9fdcff, inset 0 0 10px #9fdcff; animation: mg-ring .38s ease-out forwards; }
+.mg-spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px #8fd8ff, 0 0 14px #a98bff; animation: mg-spark .5s ease-out forwards; }
+.mg-hit-great .mg-beam { background: linear-gradient(to top, rgba(180, 255, 220, .9), rgba(160, 230, 255, .4) 35%, transparent); height: 160px; }
+.mg-hit-good .mg-beam { height: 110px; opacity: .6; }
+.mg-hit-good .mg-ring { border-color: rgba(220, 220, 255, .7); }
+.mg-hit-tail .mg-beam { height: 260px; background: linear-gradient(to top, #fff, rgba(127, 216, 255, .8) 30%, transparent); }
+@keyframes mg-beam { 0% { transform: translateX(-50%) scaleY(.1); opacity: 1; } 35% { transform: translateX(-50%) scaleY(1); opacity: 1; } 100% { transform: translateX(-50%) scaleY(1.08); opacity: 0; } }
+@keyframes mg-ring { to { transform: translate(-50%, -50%) scale(1.25); opacity: 0; } }
+@keyframes mg-spark { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.3); opacity: 0; } }
+/* 롱노트를 누르는 동안: 그 자리에서 빛과 입자가 계속 */
+.mg-holdfx { position: absolute; width: 0; height: 0; }
+.mg-holdfx::before { content: ''; position: absolute; left: 50%; bottom: 0; width: calc(var(--lw) * .8); height: 150px; transform: translateX(-50%); background: linear-gradient(to top, rgba(170, 235, 255, .8), transparent); mix-blend-mode: screen; animation: mg-hold-pulse .18s ease-in-out infinite alternate; }
+.mg-holdfx i { position: absolute; left: 0; top: 0; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px #8fd8ff; animation: mg-hold-spark .45s linear infinite; }
+.mg-holdfx i:nth-child(2) { animation-delay: .15s; --hx: 18px; } .mg-holdfx i:nth-child(3) { animation-delay: .3s; --hx: -16px; }
+@keyframes mg-hold-pulse { from { opacity: .55; } to { opacity: 1; } }
+@keyframes mg-hold-spark { 0% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(calc(-50% + var(--hx, 4px)), -90px); opacity: 0; } }
+/* 판정 글씨: 판정선 위 가운데에 크게 팡 */
+.mg-judge { position: absolute; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; animation: mg-judge-pop .5s cubic-bezier(.2, 1.5, .4, 1) forwards; z-index: 4; }
+.mg-judge b { display: block; font: 34px/1 'Bagel Fat One', var(--font, sans-serif); letter-spacing: 1px; color: transparent; -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 1.2px rgba(255, 255, 255, .9); filter: drop-shadow(0 0 6px rgba(255, 255, 255, .6)) drop-shadow(0 0 14px rgba(169, 139, 255, .8)); }
+.mg-judge-perfect b { background-image: linear-gradient(90deg, #8ff7c8, #fff59a 30%, #ffb0e0 65%, #b8a6ff); }
+.mg-judge-great b { background-image: linear-gradient(90deg, #ffb3d9, #ff8fc8); }
+.mg-judge-good b { background-image: linear-gradient(90deg, #a9dcff, #7fb8ff); }
+.mg-judge-miss b { background-image: linear-gradient(90deg, #c7c2d6, #9a94ad); font-size: 26px; }
+.mg-judge small { display: block; margin-top: 2px; font: 11px var(--body, sans-serif); letter-spacing: 2px; color: #fff; text-shadow: 0 0 6px #a98bff; }
+@keyframes mg-judge-pop { 0% { transform: translate(-50%, -50%) scale(.55); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; } 32% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -62%) scale(1); opacity: 0; } }
+/* 콤보: 트랙 오른쪽에 크게 빛나는 숫자 (위 막대 배지 대신) */
+.mg-song .mg-combo-pill { display: none; }
+.mg-sidecombo { position: absolute; right: 2%; top: 26%; z-index: 4; text-align: center; pointer-events: none; color: #ffd0ec; }
+.mg-sidecombo small { display: block; font: 12px 'Bagel Fat One', var(--font, sans-serif); letter-spacing: 3px; text-shadow: 0 0 8px #ff6fb8; }
+.mg-sidecombo b { display: block; font: 54px/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; color: #fff; text-shadow: 0 0 4px #ff7fd0, 0 0 14px #ff5fb0, 0 0 28px #ff3fa0; animation: mg-combo-bump .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .mg-beam, .mg-ring, .mg-spark, .mg-holdfx::before, .mg-holdfx i, .mg-ribbon.on { animation-duration: .01s; } }

@@ -108,13 +108,38 @@ def main():
         beat = beat_lanes(pick(times, perc_n / perc_n.max() + 0.4 * full_n / full_n.max(), NPS['beat'], t0, t1))
         strong = beat_lanes(pick(times, perc_n, 1.1, t0, t1, gap=0.3))
         mix = sorted(melody + [[t, (l + 2) % 4, d] for t, l, d in strong], key=lambda x: (x[0], x[1]))
+        # 롱노트: 멜로디 노트 중 다음 노트까지 0.6초 이상 비고, 그동안 화성 성분(목소리 · 악기)이 이어지면 길게 누르는 노트.
+        # 노트 넷째 값 = 누르는 시간(초). 그 손가락은 그동안 다른 노트를 못 치므로 두 엄지 규칙은 게임이 이 길이까지 따진다
+        hr = librosa.feature.rms(y=H, hop_length=256)[0]
+        hf = lambda t: min(len(hr) - 1, librosa.time_to_frames(t, sr=SR, hop_length=256))
+        def add_holds(notes, cap=0.3):
+            ts = sorted(set(n[0] for n in notes))
+            nxt = {t: (ts[i + 1] if i + 1 < len(ts) else end) for i, t in enumerate(ts)}
+            cands = []
+            for n in notes:
+                g = nxt[n[0]] - n[0]
+                if g < 0.6: continue
+                l0 = hr[hf(n[0]):hf(n[0] + 0.1) + 1].max()
+                body = hr[hf(n[0] + 0.12):hf(n[0] + g - 0.15) + 1]
+                if len(body) and np.median(body) >= 0.5 * l0 and body.min() >= 0.28 * l0:
+                    cands.append((float(np.median(body) / (l0 + 1e-9)), n, g))
+            cands.sort(key=lambda x: -x[0])
+            for _, n, g in cands[:int(len(notes) * cap)]:
+                n.append(round(min(g - 0.2, 1.8) / 0.05) * 0.05)
+            for n in notes:
+                if len(n) == 3: n.append(0)
+                n[3] = round(float(n[3]), 2)
+            return notes
+        melody = add_holds(melody)
+        beat = [n + [0] for n in beat]
+        mix = add_holds([n[:3] for n in mix], cap=0.2)
         tempo = float(np.atleast_1d(librosa.beat.beat_track(y=y, sr=SR)[0])[0])
         song['bpm'] = round(tempo)
         song.pop('grid', None)
         song['charts'] = {'melody': melody, 'beat': beat, 'mix': mix}
-        print(f"{song['id']:9s} 어택 후보 {len(times):4d}개  노트 m{len(melody)} b{len(beat)} x{len(mix)}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
+        print(f"{song['id']:9s} 노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
     data['_안내'] = ('사용자 곡(Suno) 1절쯤을 자른 파일과 채보. 채보는 scripts/songs/build_charts.py 가 재생 파일 그대로를 분석해 만든다: '
-                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
+                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇), 롱노트 누르는 시간(초, 0 이면 탭)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
     json.dump(data, open(JSON, 'w', encoding='utf-8'), ensure_ascii=False)
 
 
