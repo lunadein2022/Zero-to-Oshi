@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.22', date: '2026-11-30',
+    notes: [
+      '아이폰에서 결산 배경 · 점수판 틀 · 메달 · 경험치 게이지가 안 보이던 문제를 고쳤어요',
+      '방송 화면: 텐션 · 배속 · AUTO 줄은 위로, 반응 버튼은 맨 아래로',
+      '가로 타이틀: 로고와 메뉴를 가운데로, 캐릭터는 화면 아래까지',
+      '미션 알림은 결산을 닫은 뒤에 떠요',
+    ],
+  },
+  {
     version: '3.21', date: '2026-11-30',
     notes: [
       '새 로고와 이름: Zero to Oshi 제로 투 오시',
