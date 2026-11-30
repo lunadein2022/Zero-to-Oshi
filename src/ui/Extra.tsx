@@ -7,7 +7,7 @@ import { equipKey, PLATFORMS, cosPull, drawerItems, equipCos, perception, snsSta
 import type { GameState } from '../game/types';
 import { asset, short } from './common';
 import type { Act } from './Sheets';
-import { sfx } from './sound';
+import { cue } from './cue';
 export function DrawerPage({ g }: { g: GameState }) {
   const items = drawerItems(g);
   const [sel, setSel] = useState(items[0]?.id);
@@ -17,7 +17,7 @@ export function DrawerPage({ g }: { g: GameState }) {
       <div className="xhead ribbon">내 서랍</div>
       <div className="drawer-grid">
         {items.map((i) => (
-          <button key={i.id} className={'dslot' + (i.id === cur.id ? ' on' : '')} onClick={() => { sfx.tap(); setSel(i.id); }}>
+          <button key={i.id} className={'dslot' + (i.id === cur.id ? ' on' : '')} onClick={() => { setSel(i.id); }}>
             <span className="di">{i.icon}</span><em>{short(i.n)}</em>
           </button>
         ))}
@@ -55,7 +55,7 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
   const run = (n: 1 | 10) => {
     let r: { id: string; isNew: boolean }[] | null = null;
     act((s) => { r = cosPull(s, n); });
-    if (r) { sfx.perfect(); setGot(r); } else sfx.miss();
+    if (r) { cue('perfect'); setGot(r); } else cue('miss');
   };
   const list = COS.filter((c) => c.slot === slot);
   const locked = crisisBlocks(g, 'cosPull');
@@ -77,7 +77,7 @@ export function WardrobePage({ g, act, onBack }: { g: GameState; act: Act; onBac
           const n = g.wardrobe?.[c.id] ?? 0;
           const on = g.equip?.[equipKey(c)] === c.id;
           return (
-            <button key={c.id} className={'cos' + (n ? '' : ' off') + (on ? ' on' : '')} disabled={!n} onClick={() => { sfx.tap(); act((s) => equipCos(s, c.id)); }}
+            <button key={c.id} className={'cos' + (n ? '' : ' off') + (on ? ' on' : '')} disabled={!n} onClick={() => { act((s) => equipCos(s, c.id)); }}
               style={{ ['--rc' as string]: RARITY_COLOR[c.r], backgroundImage: c.art ? `linear-gradient(rgba(20,10,40,.55),rgba(20,10,40,.75)),url(${asset(c.art)})` : undefined }}>
               {c.slot === 'look' ? <img className="cthumb" src={asset(`avatar_${c.char}_${c.look}_neutral`)} alt="" style={{ filter: n ? 'none' : 'brightness(0)' }} /> : <span className="ci">{n ? c.icon : '❔'}</span>}
               <b>{n ? c.name : '???'}</b><i className="r">{c.r}</i>

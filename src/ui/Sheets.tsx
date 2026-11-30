@@ -6,7 +6,7 @@ import {
 } from '../game/progress';
 import type { GameState, Reward } from '../game/types';
 import { Confetti, Ico, RewardRow, Sheet, asset } from './common';
-import { sfx } from './sound';
+import { cue } from './cue';
 
 export type Act = (fn: (s: GameState) => void, opts?: { save?: boolean }) => void;
 export type Got = (r: Reward | null | undefined, title?: string) => void;
@@ -15,7 +15,7 @@ export type Got = (r: Reward | null | undefined, title?: string) => void;
 // 보상 획득 연출
 // ===================================================================
 export function GotPopup({ r, title, onClose }: { r: Reward; title: string; onClose: () => void }) {
-  useEffect(() => { sfx.coin(); const t = window.setTimeout(onClose, 1800); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cue('coin'); const t = window.setTimeout(onClose, 1800); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="got" onClick={onClose}>
       <div className="got-rays" />
@@ -42,7 +42,7 @@ export function MissionSheet({ g, act, got, onClose }: { g: GameState; act: Act;
     <Sheet title="미션" icon={<Ico n="ic_mission" />} onClose={onClose} className="mission-sheet">
       <div className="seg">
         {([['d', '일일'], ['w', '주간'], ['m', '월간']] as const).map(([k, l]) => (
-          <button key={k} className={sc === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { sfx.tap(); setSc(k); }}>
+          <button key={k} className={sc === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { setSc(k); }}>
             {l}{badge(k) > 0 && <em className="dot-badge">{badge(k)}</em>}
           </button>
         ))}
@@ -144,15 +144,15 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
     setRolling(true);
     setLanded(0);
     let f: number | null = null;
-    sfx.card();
+    cue('card');
     let n = 0;
-    const id = window.setInterval(() => { sfx.blip(400 + Math.random() * 400); if (++n > 14) clearInterval(id); }, 70);
+    const id = window.setInterval(() => { cue('blip', 400 + Math.random() * 400); if (++n > 14) clearInterval(id); }, 70);
     window.setTimeout(() => {
       act((s) => { f = rollDice(s); });
       setFace(f);
       setRolling(false);
       setLanded(Date.now());
-      if (f === 5) sfx.perfect(); else sfx.levelup();
+      if (f === 5) cue('perfect'); else cue('levelup');
     }, 1500);
   };
   return (
@@ -208,7 +208,7 @@ export function MailSheet({ g, act, got, onClose }: { g: GameState; act: Act; go
 // ===================================================================
 export function LevelUp({ lv, tier, onDone }: { lv: number; tier: string | null; onDone: () => void }) {
   useEffect(() => {
-    sfx.levelup();
+    cue('levelup');
     const t = window.setTimeout(onDone, tier ? 3200 : 1500);
     return () => clearTimeout(t);
   }, [lv, tier]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -238,7 +238,7 @@ function SpecialCut({ r, onNext }: { r: PullResult; onNext: () => void }) {
   const d = CARD_DEF[r.id];
   const [rdy, setRdy] = useState(false);
   useEffect(() => {
-    if (r.r === 'SSR') sfx.ssr(); else { sfx.good(); sfx.shower(1); }
+    if (r.r === 'SSR') cue('ssr'); else { cue('good'); cue('shower', 1); }
     const t = window.setTimeout(() => setRdy(true), 1100);
     return () => clearTimeout(t);
   }, [r]);
@@ -268,8 +268,8 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
     setOpen(0);
     setIntro(true);
     setSp(-1);
-    sfx.card();
-    sfx.gachaSpin(best !== 'R');
+    cue('card');
+    cue('gachaSpin', best !== 'R' ? 1 : 0);
     const t = window.setTimeout(() => { setIntro(false); if (specials.length) setSp(0); }, best === 'SSR' ? 1900 : best === 'SR' ? 1500 : 1150);
     return () => clearTimeout(t);
   }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -277,14 +277,14 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
     if (intro || sp >= 0 || open >= res.length) return;
     const t = window.setTimeout(() => {
       const r = res[open];
-      sfx.boing(open);
-      if (r.r === 'SSR') { sfx.perfect(); sfx.shower(1); } else if (r.r === 'SR') sfx.good();
+      cue('boing', open);
+      if (r.r === 'SSR') { cue('perfect'); cue('shower', 1); } else if (r.r === 'SR') cue('good');
       setOpen(open + 1);
     }, open === 0 ? 250 : res.length > 1 ? 190 : 350);
     return () => clearTimeout(t);
   }, [open, intro, sp, res]);
   const all = open >= res.length;
-  useEffect(() => { if (all && res.length > 1 && best !== 'R') sfx.shower(1); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (all && res.length > 1 && best !== 'R') cue('shower', 1); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={'pull-reveal best-' + best + (res.length > 1 ? ' ten' : ' one')} onClick={() => { if (!all && sp < 0 && !intro) setOpen(res.length); }}>
       {intro && (

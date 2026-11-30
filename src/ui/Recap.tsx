@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom';
 import { CHAR_BY_ID } from '../data/characters';
 import type { GameState, GrowthSnap, LogEntry } from '../game/types';
 import { Avatar, Confetti } from './common';
-import { sfx } from './sound';
 import './live-landscape.css';
 import { bcast, broadcastVars } from './broadcast';
 
@@ -33,7 +32,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
         <small className="kicker">{ch.name.toUpperCase()}　/　AFTER LIVE · D{log.day}</small>
         <h1>오늘의 방송 결산</h1>
         <nav className="lr-tabs">
-          {tabs.map((t, i) => <button key={t} aria-pressed={tab === i} onClick={() => { sfx.tap(); setTab(i); }}>{t}</button>)}
+          {tabs.map((t, i) => <button key={t} aria-pressed={tab === i} onClick={() => { setTab(i); }}>{t}</button>)}
         </nav>
         <div className="lr-body">
           {tab === 0 && <Results log={log} grade={grade} />}
@@ -42,7 +41,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
         </div>
         <div className="actions">
           <span>{ch.name}의 방송 일지 · {log.sceneTitle}</span>
-          <button className="next" data-skin="btn_primary" onClick={() => { sfx.tap(); onNext(); }}>{nextLabel}　→</button>
+          <button className="next" data-skin="btn_primary" onClick={() => { onNext(); }}>{nextLabel}　→</button>
         </div>
       </article>
     </div>,

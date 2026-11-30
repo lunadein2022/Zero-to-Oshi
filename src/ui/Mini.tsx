@@ -1,7 +1,8 @@
 import '../mini.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import { playSong, sfx } from './sound';
+import { cue } from './cue';
+import { emit } from '../core/bus';
 import { BALANCE } from '../data/balance';
 import { RHYTHM, judgeOffset, randomChart, rhythmScore } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
@@ -68,7 +69,7 @@ function MiniSession(props: MiniProps): JSX.Element {
     setScore(final.score);
     setResult(final);
     setPhase('finish');
-    sfx.grade(final.grade);
+    cue('grade', final.grade);
     deliveryTimer.current = setTimeout(() => {
       if (cancelled.current || delivered.current) return;
       delivered.current = true;
@@ -80,7 +81,7 @@ function MiniSession(props: MiniProps): JSX.Element {
     cancelled.current = true;
     cancelAnimationFrame(frame.current);
     if (deliveryTimer.current !== null) clearTimeout(deliveryTimer.current);
-    sfx.tap();
+    cue('tap');
     callbacks.current.onCancel();
   };
 
@@ -95,9 +96,9 @@ function MiniSession(props: MiniProps): JSX.Element {
       const age = (now - started) / 1000;
       if (age < 3) {
         const nextCount = Math.max(1, 3 - Math.floor(age));
-        if (lastCount !== nextCount) { lastCount = nextCount; setCountdown(nextCount); sfx.tap(); }
+        if (lastCount !== nextCount) { lastCount = nextCount; setCountdown(nextCount); cue('tap'); }
       } else {
-        if (!playing) { playing = true; setPhase('play'); sfx.live(); }
+        if (!playing) { playing = true; setPhase('play'); cue('live'); }
         const seconds = Math.min(DURATION, age - 3);
         if (seconds >= DURATION) { setElapsed(DURATION); finish(); return; }
         if (now - lastPaint >= 1000 / 30) { setElapsed(seconds); lastPaint = now; }
@@ -115,7 +116,7 @@ function MiniSession(props: MiniProps): JSX.Element {
   const active = phase === 'play';
   const stageProps = { active, elapsed, skillLv: props.skillLv, onProgress: report };
   return (
-    <section className={`mg-root mg-${props.topic}`} aria-label={meta.title}>
+    <section className={`mg-root mg-${props.topic}`} aria-label={meta.title} data-sfx="off" /* 레인 · 글자는 각자 판정 소리를 낸다 */>
       <div className="mg-sparkles" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <span key={i} style={{ '--mg-i': i, left: `${(i * 31 + 7) % 100}%`, top: `${(i * 23 + 9) % 100}%` } as CSSProperties}>{i % 3 === 0 ? '♡' : '✦'}</span>)}
       </div>
@@ -161,7 +162,7 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
   inputClock.current = { elapsed, wall: performance.now(), active };
   const serial = useRef(0);
   // 곡: 플레이가 시작되는 순간부터 연주, 끝나거나 닫으면 멈춤
-  useEffect(() => { if (!active) return; const stop = playSong(chart.song, DURATION + 0.5); return stop; }, [active, chart]);
+  useEffect(() => { if (!active) return; emit('song:play', { songId: chart.song.id, seconds: DURATION + 0.5 }); return () => emit('song:stop', {}); }, [active, chart]);
   const reportSong = useCallback(() => {
     const s = stats.current;
     onProgress(rhythmScore(s.perfect, s.great, notes.length, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · MISS ${s.miss} · 최대 ${s.best}콤보`);
@@ -170,8 +171,8 @@ function SongStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     note.state = kind;
     const s = stats.current;
     s[kind]++;
-    if (kind === 'miss') { s.combo = 0; sfx.miss(); }
-    else { s.combo++; s.best = Math.max(s.best, s.combo); if (s.combo % 10 === 0) sfx.combo(s.combo / 10); }
+    if (kind === 'miss') { s.combo = 0; cue('miss'); }
+    else { s.combo++; s.best = Math.max(s.best, s.combo); if (s.combo % 10 === 0) cue('combo', s.combo / 10); }
     setCombo(s.combo);
     setJudgements(old => [...old.filter(j => now - j.at < 0.6), { id: ++serial.current, lane: note.lane, text: kind.toUpperCase() as Judgement['text'], at: now }].slice(-6));
     reportSong();
@@ -286,12 +287,12 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
       const b = m.bullets.find(b => b.y > -10 && Math.abs(b.x - e.x) < (e.kind === 2 ? 8 : 6.5) && Math.abs(b.y - e.y) < 4.5);
       if (!b) continue;
       b.y = -100; e.hp--;
-      if (e.hp <= 0) { burst(e.x, e.y, '✦'); e.y = 130; m.kills++; m.killPts += ENEMY[e.kind].pts; sfx.hit(1); }
+      if (e.hp <= 0) { burst(e.x, e.y, '✦'); e.y = 130; m.kills++; m.killPts += ENEMY[e.kind].pts; cue('hit', 1); }
       else burst(e.x, e.y, '·');
     }
     const hurt = () => {
       if (elapsed < m.invincibleUntil) return;
-      m.hp = Math.max(0, m.hp - 1); m.invincibleUntil = elapsed + 1; burst(m.x, 80, 'OUCH!'); sfx.block();
+      m.hp = Math.max(0, m.hp - 1); m.invincibleUntil = elapsed + 1; burst(m.x, 80, 'OUCH!'); cue('block');
     };
     for (const e of m.enemies) {
       if (e.y > 110) continue;
@@ -299,7 +300,7 @@ function ShooterStage({ active, elapsed, skillLv, char, onProgress, onFinish }: 
       else if (e.y > 98) { e.y = 130; hurt(); } // 놓친 적도 아프다
     }
     for (const s of m.enemyShots) if (Math.abs(s.x - m.x) < 5 && Math.abs(s.y - 86) < 4) { s.y = 130; hurt(); }
-    for (const h of m.heartsOnField) if (Math.abs(h.x - m.x) < 11 && Math.abs(h.y - 86) < 7) { h.y = 130; m.hp = Math.min(SH.hp, m.hp + 1); m.hearts++; burst(m.x, 76, '♥ +1'); sfx.coin(); }
+    for (const h of m.heartsOnField) if (Math.abs(h.x - m.x) < 11 && Math.abs(h.y - 86) < 7) { h.y = 130; m.hp = Math.min(SH.hp, m.hp + 1); m.hearts++; burst(m.x, 76, '♥ +1'); cue('coin'); }
     m.enemies = m.enemies.filter(e => e.y < 105);
     m.bullets = m.bullets.filter(b => b.y > -8);
     m.enemyShots = m.enemyShots.filter(s => s.y < 105 && s.y > -10 && s.x > -5 && s.x < 105);
@@ -364,16 +365,16 @@ function TalkStage({ active, elapsed, onProgress }: StageProps): JSX.Element {
     setIndex(i => i + 1); setPos(0); setUsed([]);
     report();
   }, [elapsed, report]);
-  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { sfx.miss(); next(true); } }, [active, left, elapsed, next]);
+  useEffect(() => { if (active && left <= 0 && elapsed < DURATION) { cue('miss'); next(true); } }, [active, left, elapsed, next]);
   const tap = (tileId: number, ch: string) => {
     if (!active || used.includes(tileId)) return;
     const s = stats.current;
     if (ch === puzzle.target[pos]) {
-      s.correct++; sfx.hit(pos + 1);
+      s.correct++; cue('hit', pos + 1);
       setUsed(u => [...u, tileId]);
-      if (pos + 1 >= puzzle.target.length) { sfx.combo(1); next(false); } else setPos(pos + 1);
+      if (pos + 1 >= puzzle.target.length) { cue('combo', 1); next(false); } else setPos(pos + 1);
     } else {
-      s.wrong++; s.penalty += PUZZLE.wrongPenalty; sfx.miss();
+      s.wrong++; s.penalty += PUZZLE.wrongPenalty; cue('miss');
       setShake({ id: tileId, at: elapsed });
     }
     report();

@@ -4,7 +4,7 @@ import { SKILL_LABEL } from '../game/data';
 import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../data/personas';
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
 import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
-import { sfx } from './sound';
+import { cue } from './cue';
 import './title-brand.css';
 
 const TOPIC_ICON: Record<Skill, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
@@ -54,13 +54,13 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
       </h1>
       <nav className="title-menu">
         {save ? (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onContinue(); }}>
+          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { onContinue(); }}>
             ▶ 이어하기 <small>{save.name} · Lv.{save.lv ?? 1} · D{save.day}</small>
           </button>
         ) : (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onNew(); }}>✨ 데뷔하기</button>
+          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { onNew(); }}>✨ 데뷔하기</button>
         )}
-        {save && <button className="btn big" data-skin="btn_secondary" onClick={() => { sfx.tap(); onNew(); }}>✨ 새로 데뷔</button>}
+        {save && <button className="btn big" data-skin="btn_secondary" onClick={() => { onNew(); }}>✨ 새로 데뷔</button>}
         <div className="title-row">
           <button className="btn small" data-skin="btn_small" onClick={onEndings}>🏆 기록</button>
           <button className="btn small" data-skin="btn_small" onClick={onSettings}>⚙ 설정</button>
@@ -126,7 +126,7 @@ export function Debut({ onStart, onBack, reduce }: {
   const [react, setReact] = useState<{ expr: Expr; pose?: Pose }>({ expr: 'happy' });
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((t) => clearInterval(t)), []);
-  const go = (d: number) => { sfx.tap(); setIdx((idx + d + CHARACTERS.length) % CHARACTERS.length); };
+  const go = (d: number) => { setIdx((idx + d + CHARACTERS.length) % CHARACTERS.length); };
 
   const rollFields = (fields: Field[]) => {
     const base: Profile = prof ?? { age: '', race: '', gender: '', lore: '', persona: 'cheer' };
@@ -136,25 +136,25 @@ export function Debut({ onStart, onBack, reduce }: {
       (result as unknown as Record<string, string>)[f] = v;
     }
     setRolling(fields);
-    sfx.card();
+    cue('card');
     const id = window.setInterval(() => {
       setSpin((sp) => {
         const n = { ...sp };
         for (const f of fields) n[f] = pick(FIELDS.find((x) => x.k === f)!.pool());
         return n;
       });
-      sfx.blip(300 + Math.random() * 500);
+      cue('blip', 300 + Math.random() * 500);
     }, 70);
     timers.current.push(id);
     fields.forEach((f, i) => {
       window.setTimeout(() => {
-        sfx.hit(i + 1);
+        cue('hit', i + 1);
         setRolling((r) => r.filter((x) => x !== f));
         setSpin((sp) => ({ ...sp, [f]: null }));
         if (i === fields.length - 1) {
           clearInterval(id);
           setProf(result);
-          sfx.levelup();
+          cue('levelup');
           const per = PERSONAS[result.persona];
           const ex: Record<string, { expr: Expr; pose?: Pose }> = {
             spender: { expr: 'laugh' }, saver: { expr: 'wink' }, cool: { expr: 'neutral' }, timid: { expr: 'shy' },
@@ -175,7 +175,7 @@ export function Debut({ onStart, onBack, reduce }: {
       <div className="debut-bg" style={{ backgroundImage: `url(${asset(step === 0 ? 'bg_title' : 'bg_studio')})` }} />
       {!reduce && <Sparkles n={10} />}
       <div className="debut-top">
-        <button className="btn small ghost" data-skin="btn_back" onClick={() => { sfx.tap(); if (step === 0) onBack(); else setStep((step - 1) as 0 | 1); }}>←</button>
+        <button className="btn small ghost" data-skin="btn_back" onClick={() => { if (step === 0) onBack(); else setStep((step - 1) as 0 | 1); }}>←</button>
         <div className="steps">{['모습', '설정 뽑기', '이름'].map((t, i) => <span key={t} className={i === step ? 'on' : i < step ? 'done' : ''}>{i + 1}. {t}</span>)}</div>
         <span />
       </div>
@@ -195,7 +195,7 @@ export function Debut({ onStart, onBack, reduce }: {
               <span className="badge">{c.title}</span>
               <span className="badge alt">{TOPIC_ICON[c.skill]} {SKILL_LABEL[c.skill]}</span>
             </div>
-            <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); setStep(1); if (!prof) window.setTimeout(() => rollFields(FIELDS.map((f) => f.k)), 300); }}>이 모습으로 ▶</button>
+            <button className="btn primary big" data-skin="btn_primary" onClick={() => { setStep(1); if (!prof) window.setTimeout(() => rollFields(FIELDS.map((f) => f.k)), 300); }}>이 모습으로 ▶</button>
           </div>
         </>
       )}
@@ -224,7 +224,7 @@ export function Debut({ onStart, onBack, reduce }: {
             })}
             <div className="row">
               <button className="btn" data-skin="btn_secondary" disabled={!!rolling.length || rerolls <= 0} onClick={() => { setRerolls(rerolls - 1); rollFields(FIELDS.map((f) => f.k)); }}>🎲 전부 다시 ({rerolls})</button>
-              <button className="btn primary" data-skin="btn_primary" disabled={!prof || !!rolling.length} onClick={() => { sfx.tap(); setStep(2); }}>이 설정으로 ▶</button>
+              <button className="btn primary" data-skin="btn_primary" disabled={!prof || !!rolling.length} onClick={() => { setStep(2); }}>이 설정으로 ▶</button>
             </div>
           </div>
         </>
@@ -246,7 +246,7 @@ export function Debut({ onStart, onBack, reduce }: {
             </div>
             <p className="pf-lore">“{prof.lore}”</p>
             <p className="pf-note">시청자들은 점점 {n}의 말투를 따라 하게 돼요.</p>
-            <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.levelup(); onStart({ name: n, outfit: c.id, favorite: c.skill, reason: prof.lore, profile: prof }); }}>
+            <button className="btn primary big pulse" data-skin="btn_primary" data-sfx="levelup" onClick={() => { onStart({ name: n, outfit: c.id, favorite: c.skill, reason: prof.lore, profile: prof }); }}>
               ✨ {n}, 데뷔!
             </button>
           </div>

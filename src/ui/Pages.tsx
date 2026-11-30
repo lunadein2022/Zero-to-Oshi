@@ -10,7 +10,7 @@ import {
 import type { BonusKind, GameState } from '../game/types';
 import { Ico, Sheet, asset, short } from './common';
 import type { Act } from './Sheets';
-import { sfx } from './sound';
+import { cue } from './cue';
 
 function Cost({ p, h, g }: { p: number; h: number; g: GameState }) {
   return (
@@ -38,8 +38,8 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
   const up = () => {
     let r = false;
     act((s) => { r = upgradeGear(s, d.id); });
-    if (r) { sfx.levelup(); setPop(d.id + lv); }
-    else { sfx.miss(); toast(g.p < c.p ? '🎟️ 포인트가 부족해요' : '💖 하트가 부족해요 · 캐릭터를 톡톡!'); }
+    if (r) { cue('levelup'); setPop(d.id + lv); }
+    else { cue('miss'); toast(g.p < c.p ? '🎟️ 포인트가 부족해요' : '💖 하트가 부족해요 · 캐릭터를 톡톡!'); }
   };
   const modelOk = g.chapter >= 4;
   const modelOwned = g.items.includes('model2');
@@ -48,8 +48,8 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
       <div className="page-head" style={{ backgroundImage: `url(${asset(kind === 'live' ? 'bg_studio' : 'life_day')})` }}>
         <b>장비 강화</b>
         <div className="seg">
-          <button className={kind === 'live' ? 'on' : ''} data-skin="tab_chip" onClick={() => { sfx.tap(); setKind('live'); setSel('mic'); }}>🎙️ 방송</button>
-          <button className={kind === 'life' ? 'on' : ''} data-skin="tab_chip" onClick={() => { sfx.tap(); setKind('life'); setSel('bed'); }}>🏠 현생</button>
+          <button className={kind === 'live' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('live'); setSel('mic'); }}>🎙️ 방송</button>
+          <button className={kind === 'life' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('life'); setSel('bed'); }}>🏠 현생</button>
         </div>
       </div>
       <div className="gear-grid">
@@ -58,7 +58,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
           const lock = x.ch > g.chapter;
           return (
             <button key={x.id} className={'gtile' + (x.id === d.id ? ' on' : '') + (lock ? ' locked' : '') + (canUpgrade(g, x.id) ? ' can' : '')} data-skin="tile"
-              onClick={() => { sfx.tap(); setSel(x.id); }} data-tut={x.id === 'mic' ? 'gear-mic' : undefined}>
+              onClick={() => { setSel(x.id); }} data-tut={x.id === 'mic' ? 'gear-mic' : undefined}>
               <img src={asset(x.icon)} alt="" className={pop === x.id + (l - 1) ? 'bump' : ''} />
               <b>{x.name}</b>
               <span className="glv">{lock ? `🔒 ${x.ch}장` : l >= GEAR_RULES.max ? 'MAX' : `Lv.${l}`}</span>
@@ -71,7 +71,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
             onClick={() => {
               if (!modelOk || modelOwned) { toast(modelOwned ? '👗 신의상 준비 완료! 공개 이벤트를 기다려요' : '🔒 4장에서 열려요'); return; }
               let r = false; act((s) => { r = buyModel(s); });
-              if (r) { sfx.perfect(); toast('👗 신의상 제작 완료! 곧 공개 방송이…'); } else toast(`🎟️ ${MODEL_COST} 필요`);
+              if (r) { cue('perfect'); toast('👗 신의상 제작 완료! 곧 공개 방송이…'); } else toast(`🎟️ ${MODEL_COST} 필요`);
             }}>
             <img src={asset(`avatar_${g.outfit}_cheer`)} alt="" />
             <b>신의상</b>
@@ -103,7 +103,7 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
   const [book, setBook] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
   const doPull = (n: 1 | 10) => {
-    if (!canPull(g, n)) { sfx.miss(); toast('🎫 뽑기권 / 💎 스타가 부족해요'); return; }
+    if (!canPull(g, n)) { cue('miss'); toast('🎫 뽑기권 / 💎 스타가 부족해요'); return; }
     let res: PullResult[] | null = null;
     act((s) => { res = pull(s, n); });
     if (res) onPull(res, n);
@@ -139,12 +139,12 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
             const id = g.squad[i];
             return (
               <button key={i} className={'sq-slot' + (id ? ' r-' + CARD_DEF[id].r : ' empty')} data-skin={id ? undefined : 'card_slot_empty'} style={id ? { ['--rc' as string]: RARITY_COLOR[CARD_DEF[id].r] } : undefined}
-                onClick={() => { sfx.tap(); setSlot(i); }}>
+                onClick={() => { setSlot(i); }}>
                 {id ? <><img src={asset('fan_' + id)} alt="" /><em>{CARD_DEF[id].r}</em><small>Lv.{g.cards[id]?.lv}</small></> : <span>＋</span>}
               </button>
             );
           })}
-          <button className="sq-book" onClick={() => { sfx.tap(); setBook(true); }}><Ico n="ic_chest" /><small>도감 {owned}/{CARD_IDS.length}</small></button>
+          <button className="sq-book" onClick={() => { setBook(true); }}><Ico n="ic_chest" /><small>도감 {owned}/{CARD_IDS.length}</small></button>
         </div>
       </div>
       {(book || slot !== null) && (
@@ -159,7 +159,6 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
                 <button key={id} className={'bcard r-' + d.r + (c ? '' : ' locked') + (inSquad ? ' in' : '')} style={{ ['--rc' as string]: RARITY_COLOR[d.r] }} disabled={!c || slot === null}
                   onClick={() => {
                     if (slot === null || !c) return;
-                    sfx.tap();
                     act((s) => { const j = s.squad.indexOf(id); if (j >= 0) s.squad[j] = s.squad[slot]; s.squad[slot] = id; });
                     setSlot(null);
                   }}>
@@ -203,7 +202,7 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               {lv > 0 && (lv >= 10 ? <button className="btn tiny" disabled>MAX</button> : (
                 <button className={'btn tiny' + (can ? ' primary pulse' : '')} onClick={() => {
                   let r = false; act((s) => { r = crewUp(s, c.id); });
-                  if (r) { sfx.levelup(); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { sfx.miss(); toast('재화가 부족해요'); }
+                  if (r) { cue('levelup'); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { cue('miss'); toast('재화가 부족해요'); }
                 }}>
                   ▲ <Cost p={cost.p} h={cost.hearts} g={g} />
                 </button>
@@ -237,7 +236,7 @@ export function MenuPage({ onOpen }: { onOpen: (k: MenuKey) => void }) {
       <div className="page-head" style={{ backgroundImage: `url(${asset('bg_title')})` }}><b>메뉴</b></div>
       <div className="menu-grid">
         {items.map(([k, l, ic, sub]) => (
-          <button key={k} className="mtile" data-skin="tile" onClick={() => { sfx.tap(); onOpen(k); }}>
+          <button key={k} className="mtile" data-skin="tile" onClick={() => { onOpen(k); }}>
             <img src={asset(ic)} alt="" />
             <b>{l}</b>
             <small>{sub}</small>

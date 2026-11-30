@@ -11,7 +11,7 @@ import { broadcastPower, fanRarity } from '../game/realtime';
 import type { GameState, Meta, Skill, Topic } from '../game/types';
 import { exportAll, importAll } from '../game/store';
 import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from './common';
-import { sfx } from './sound';
+import { cue } from './cue';
 import { OnAirTransition } from './Transition';
 import { lookMap } from '../game/closet';
 
@@ -39,7 +39,7 @@ export function ReportModal({ report, chapterUp, week, onClose }: { report: stri
 // ===== 장 승급 컷인 =====
 export function CutIn({ title, sub, onDone, reduce }: { title: string; sub?: string; onDone: () => void; reduce: boolean }) {
   useEffect(() => {
-    sfx.levelup();
+    cue('levelup');
     const t = window.setTimeout(onDone, 2600);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,7 +133,7 @@ export function CollectionScreen({ g }: { g: GameState }) {
     <div className="collection">
       <div className="seg">
         {([['fan', '💌 만난 팬'], ['clip', '🎬 클립'], ['log', '📖 일지']] as const).map(([k, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { sfx.tap(); setTab(k); }}>{l}</button>
+          <button key={k} className={tab === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { setTab(k); }}>{l}</button>
         ))}
       </div>
       {tab === 'fan' && (
@@ -239,7 +239,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
 }
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button className={'toggle' + (on ? ' on' : '')} data-skin="toggle" onClick={() => { sfx.tap(); onChange(!on); }} role="switch" aria-checked={on}>
+    <button className={'toggle' + (on ? ' on' : '')} data-skin="toggle" onClick={() => { onChange(!on); }} role="switch" aria-checked={on}>
       <span>{label}</span>
       <i />
     </button>
@@ -267,13 +267,13 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
             {FINALE_CORNERS.map((c) => {
               const on = picked.includes(c.id);
               return (
-                <button key={c.id} className={'reason' + (on ? ' on' : '')} disabled={!on && picked.length >= 3} onClick={() => { sfx.tap(); setPicked(on ? picked.filter((x) => x !== c.id) : [...picked, c.id]); }}>
+                <button key={c.id} className={'reason' + (on ? ' on' : '')} disabled={!on && picked.length >= 3} onClick={() => { setPicked(on ? picked.filter((x) => x !== c.id) : [...picked, c.id]); }}>
                   {c.name}
                 </button>
               );
             })}
           </div>
-          <button className="btn finale big" data-skin="btn_finale" disabled={picked.length !== 3} onClick={() => { sfx.live(); setStep(0); setIntro(true); }}>무대로! ({picked.length}/3)</button>
+          <button className="btn finale big" data-skin="btn_finale" data-sfx="live" disabled={picked.length !== 3} onClick={() => { setStep(0); setIntro(true); }}>무대로! ({picked.length}/3)</button>
           <button className="btn ghost" onClick={onBack}>나중에</button>
         </div>
       </div>
@@ -282,7 +282,7 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
   const line = script!.lines[step];
   const pose = step % 3 === 0 ? 'sing' : step % 3 === 1 ? null : 'cheer';
   return (
-    <div className="screen finale run" onClick={() => { if (intro) return; sfx.tap(); if (step < script!.lines.length - 1) setStep(step + 1); else onDone(); }}>
+    <div className="screen finale run" onClick={() => { if (intro) return; cue('tap'); if (step < script!.lines.length - 1) setStep(step + 1); else onDone(); }}>
       <div className="end-art" style={{ backgroundImage: `url(${CONCERT})` }} />
       {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('bg_stage')} toBg={CONCERT} arena idol={g.outfit === 'luna' && !lookMap(g).luna} reduce={reduce} model2={m2} onDone={() => setIntro(false)} />}
       <div className="stage-beams" />

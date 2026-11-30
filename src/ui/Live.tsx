@@ -14,7 +14,7 @@ import { cosBonus, lookMap } from '../game/closet';
 import { Avatar, Chips, Confetti, CountUp, Sparkles, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
 import { MiniGame, type MiniResult } from './Mini';
-import { sfx, say } from './sound';
+import { cue, voice } from './cue';
 import './live-landscape.css';
 import { OnAirTransition } from './Transition';
 import { bcast, broadcastVars } from './broadcast';
@@ -82,7 +82,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const card = cardId ? cardView(g, CARDS[cardId]) : null;
   const [autoLeft, setAutoLeft] = useState<number | null>(null);
   useEffect(() => {
-    if (card) { sfx.card(); setAiming(false); }
+    if (card) { cue('card'); setAiming(false); }
     if (!card || !st.autoPlay || card.big) { setAutoLeft(null); return; }
     setAutoLeft(3);
     const id = window.setInterval(() => {
@@ -101,7 +101,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     setRx({ expr, pose, motion: '', until: 0 });
     requestAnimationFrame(() => setRx({ expr, pose, motion, until: performance.now() + ms }));
   };
-  useEffect(() => { say(ch.id, 'live', 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { voice(ch.id, 'live', 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [, force] = useState(0);
   useEffect(() => {
     if (!rx.until) return;
@@ -150,19 +150,19 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     for (let i = from; i < L.shownChats; i++) {
       const c = L.chats[i];
       if (!c) continue;
-      if (c.kind === 'follow') { sfx.follow(); pushAlert('follow', `💜 ${c.who} 님이 팔로우!`); doRx('wink', null, 'm-bounce', 900); }
+      if (c.kind === 'follow') { cue('follow'); pushAlert('follow', `💜 ${c.who} 님이 팔로우!`); doRx('wink', null, 'm-bounce', 900); }
       else if (c.kind === 'tip') {
         const amt = c.tip ?? 0;
         const tier = amt >= 50000 ? 3 : amt >= 20000 ? 2 : amt >= 10000 ? 1 : 0;
-        sfx.tip(); // ₩1만 미만은 채팅 줄 강조, 그 이상은 컷인 (따로 알림은 띄우지 않는다)
+        cue('tip'); // ₩1만 미만은 채팅 줄 강조, 그 이상은 컷인 (따로 알림은 띄우지 않는다)
         doRx(tier >= 2 ? 'happy' : 'shy', tier >= 2 ? 'cheer' : null, tier >= 2 ? 'm-spin' : 'm-jump', 1300 + tier * 500);
-        heartBurst(8 + tier * 8, '💰'); say(ch.id, 'thanks', 2500);
+        heartBurst(8 + tier * 8, '💰'); voice(ch.id, 'thanks', 2500);
         if (tier >= 1) { setCutin({ who: c.who, amt, tier }); setFlash('perfect'); window.setTimeout(() => setCutin(null), 1800 + tier * 600); }
         if (tier >= 2) pushFly(`${c.who}님 ₩${amt.toLocaleString()} 후원!!!`, '#FFD166', true);
       }
-      else if (c.kind === 'raid') { sfx.raid(); pushAlert('raid', '🚀 RAID 도착!!'); doRx(null, 'cheer', 'm-jump', 1600); heartBurst(12, '⭐'); }
-      else if (!c.sys && !c.mood) { pushFly(c.text, c.color ?? '#fff'); if (!pinged) { sfx.chat(); pinged = true; } }
-      else if (!c.sys && !pinged) { sfx.chat(); pinged = true; }
+      else if (c.kind === 'raid') { cue('raid'); pushAlert('raid', '🚀 RAID 도착!!'); doRx(null, 'cheer', 'm-jump', 1600); heartBurst(12, '⭐'); }
+      else if (!c.sys && !c.mood) { pushFly(c.text, c.color ?? '#fff'); if (!pinged) { cue('chat'); pinged = true; } }
+      else if (!c.sys && !pinged) { cue('chat'); pinged = true; }
     }
   }, [L.shownChats]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastFx = L.fx[L.fx.length - 1];
@@ -172,21 +172,21 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     seenFx.current = lastFx.id;
     for (const f of news) {
       if (f.kind === 'skill') {
-        if (f.text.startsWith('PERFECT')) { sfx.perfect(); say(ch.id, 'skill', 3000); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
-        else if (f.good) { sfx.good(); doRx('laugh', null, 'm-jump', 1000); heartBurst(5); }
-        else { sfx.miss(); doRx('panic', null, 'm-shake', 900); }
+        if (f.text.startsWith('PERFECT')) { cue('perfect'); voice(ch.id, 'skill', 3000); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
+        else if (f.good) { cue('good'); doRx('laugh', null, 'm-jump', 1000); heartBurst(5); }
+        else { cue('miss'); doRx('panic', null, 'm-shake', 900); }
       } else if (f.good) {
-        if (f.kind === 'troll') { sfx.block(); doRx('pout', null, 'm-shake', 900); }
+        if (f.kind === 'troll') { cue('block'); doRx('pout', null, 'm-shake', 900); }
         else {
-          sfx.hit(L.combo);
+          cue('hit', L.combo);
           if (f.kind === 'love') { doRx('heart', 'aegyo', 'm-pop', 1300); heartBurst(6); }
           else if (f.kind === 'lol') doRx('laugh', null, 'm-bounce', 900);
           else if (f.kind === 'wow') doRx('wink', null, 'm-jump', 900);
           else doRx('happy', null, 'm-bounce', 700);
         }
-        if (L.combo > 0 && L.combo % 5 === 0) { sfx.combo(L.combo); setFlash('combo'); doRx('happy', 'cheer', 'm-jump', 1300); pushFly(`${L.combo} COMBO!!`, '#FF6FA8', true); }
+        if (L.combo > 0 && L.combo % 5 === 0) { cue('combo', L.combo); setFlash('combo'); doRx('happy', 'cheer', 'm-jump', 1300); pushFly(`${L.combo} COMBO!!`, '#FF6FA8', true); }
         if (tut) onTut();
-      } else { sfx.miss(); doRx('panic', null, 'm-shake', 700); }
+      } else { cue('miss'); doRx('panic', null, 'm-shake', 700); }
     }
     const t = window.setTimeout(() => setFlash(''), 700);
     return () => clearTimeout(t);
@@ -214,7 +214,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => {
     if (!subOn || card || !st.sound) return;
     let n = 0;
-    const id = window.setInterval(() => { if (n++ < 18) sfx.blip(ch.voice); }, 95);
+    const id = window.setInterval(() => { if (n++ < 18) cue('blip', ch.voice); }, 95);
     return () => clearInterval(id);
   }, [sub?.t, subOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -227,7 +227,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     for (let i = 0; i < 40 && s.live && !s.live.pendingCard && !s.live.finished; i++) advanceLive(s, 2);
   });
   const setSetting = (patch: Partial<Meta['settings']>) => setMeta({ ...meta, settings: { ...meta.settings, ...patch } });
-  const react = (m: Mood) => { sfx.tap(); act((s) => { reactChat(s, m); }, { save: false }); if (tut) onTut(); };
+  const react = (m: Mood) => { act((s) => { reactChat(s, m); }, { save: false }); if (tut) onTut(); };
   // 라이브 안내는 첫 리액션 또는 14초 후 자동으로 닫힘
   useEffect(() => { if (!tut) return; const t = window.setTimeout(onTut, 14000); return () => clearTimeout(t); }, [tut]); // eslint-disable-line react-hooks/exhaustive-deps
   const miniReady = !miniDone && L.t >= 12 && L.t < 55 && !card && !L.finished;
@@ -236,14 +236,14 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     setMini(false); setMiniDone(r);
     const k = r.grade === 'S' ? 3 : r.grade === 'A' ? 2 : r.grade === 'B' ? 1 : 0;
     act((s) => applyMiniResult(s, k));
-    if (k >= 2) { sfx.perfect(); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { sfx.good(); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
+    if (k >= 2) { cue('perfect'); doRx('happy', 'cheer', 'm-spin', 1500); heartBurst(14, '🌟'); } else { cue('good'); doRx(k ? 'happy' : 'panic', null, 'm-jump', 1000); }
     pushAlert('follow', `🎮 도전 ${r.grade}! 텐션 +${10 + k * 10}`);
   };
   const skillReady = L.t >= L.skillAt;
   const skillPct = skillReady ? 100 : Math.max(0, 100 - ((L.skillAt - L.t) / SKILL_CD) * 100);
   const fireSkill = () => {
     if (!skillReady || card || L.finished) return;
-    if (!aiming) { sfx.tap(); setAiming(true); return; }
+    if (!aiming) { setAiming(true); return; }
     const acc = 1 - Math.abs(aimPos - 0.5) * 2;
     setAiming(false);
     act((s) => { useSkill(s, acc); });
@@ -369,7 +369,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
             <span>텐션</span><i className={'ls-meter' + (L.hype >= 70 ? ' hot' : '')} style={{ ['--h' as string]: `${L.hype}%` }} aria-label={`텐션 ${Math.round(L.hype)}`} />
             <button onClick={() => setSetting({ speed: st.speed === 2 ? 1 : 2 })} aria-label="배속">{st.speed}×</button>
             <button className={st.autoPlay ? 'on' : ''} data-skin="ctrl_auto" onClick={() => setSetting({ autoPlay: !st.autoPlay })}>{st.autoPlay ? 'AUTO' : '수동'}</button>
-            {miniReady && <button className="mini" onClick={() => { sfx.tap(); setMini(true); }}>{miniName} 도전</button>}
+            {miniReady && <button className="mini" onClick={() => { setMini(true); }}>{miniName} 도전</button>}
             <button data-skin="ctrl_skip" onClick={skip} aria-label="빨리 감기">⏭</button>
           </div>
           <div className="ls-foot">
@@ -395,7 +395,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
               {card.options.map((o, i) => {
                 const lock = optionLocked(g, o);
                 return (
-                  <button key={i} className={'opt' + (lock ? ' locked' : '')} data-skin="tile" disabled={!!lock} onClick={() => { sfx.tap(); act((s) => resolveCard(s, i)); }}>
+                  <button key={i} className={'opt' + (lock ? ' locked' : '')} data-skin="tile" disabled={!!lock} onClick={() => { act((s) => resolveCard(s, i)); }}>
                     <span className="opt-label">{o.label}</span>
                     {lock ? <span className="opt-hint">🔒 {lock}</span> : <Chips d={o.effects} />}
                   </button>
@@ -477,7 +477,7 @@ function LiveEnd({ g, onFinish, reduce }: { g: GameState; onFinish: () => void; 
   const grade = gradeOf(L.hypeSum / LIVE_LEN, L.hits, L.misses);
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const t = window.setTimeout(() => { setShow(true); sfx.grade(grade); }, 350);
+    const t = window.setTimeout(() => { setShow(true); cue('grade', grade); }, 350);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const chOk = grade === 'S' || grade === 'A';
@@ -493,7 +493,7 @@ function LiveEnd({ g, onFinish, reduce }: { g: GameState; onFinish: () => void; 
         {L.perfects > 0 && <span>✨ ×{L.perfects}</span>}
       </div>
       {L.challenge && <div className={'challenge-res' + (chOk ? ' ok' : ' ng')}>{chOk ? `🔥 도전 성공! 팔로워 ×${CHALLENGE.winFollowMul}` : `💧 도전 실패… 💜−${CHALLENGE.loseMental}`}</div>}
-      <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { sfx.tap(); onFinish(); }}>방종 👋</button>
+      <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { onFinish(); }}>방종 👋</button>
     </div>
   );
 }

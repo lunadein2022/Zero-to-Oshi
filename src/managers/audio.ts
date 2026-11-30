@@ -156,7 +156,8 @@ function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
 }
 
 // ===== 캐릭터 음성 (public/voice/{char}_{key}.mp3) =====
-export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
+import type { VoiceKey } from '../core/bus';
+export type { VoiceKey };
 let voiceEl: HTMLAudioElement | null = null;
 let voiceAt = 0;
 let voiceOn = true;

@@ -65,11 +65,12 @@ pnpm check      # 타입체크 + 테스트 + 밸런스 한 번에
 - **데이터 분리**: 가격 · 확률 · 보상 · 비용 · 쿨타임 · 미니게임 난이도 같은 숫자는 `public/data/balance.json` 하나에 있다. 게임이 켜질 때 배포된 최신 파일을 받아 적용하므로 수치만 바꿀 때는 JSON만 고쳐 올린다(`src/data/balance.ts`).
 - **상태 머신**: 하루 진행 단계(낮 → 방송 준비 → 라이브/합방 → 결산 → 저녁 → 밤)는 `src/game/fsm.ts`의 전환표로만 바꾼다(`goPhase`). 표에 없는 전환은 기록되고 테스트에서 잡힌다.
 - **이벤트 버스 · 매니저**: 게임 로직은 일어난 일만 알리고(`src/core/bus.ts`: 단계 전환 · 방송 시작/종료 · 레벨업 · 위기 · 합방), 사운드 같은 매니저(`src/managers/`)가 구독해서 반응한다. 기능을 더할 때 로직 코드 대신 구독자를 더한다.
+- **소리는 사운드 매니저만**: 화면(`src/ui`)은 소리 모듈을 직접 부르지 않는다. 효과음 · 음성은 `src/ui/cue.ts`의 `cue('levelup')` · `voice(...)`로 알리고, 버튼 '톡' 소리는 매니저가 모든 버튼에서 알아서 낸다(다른 소리는 `data-sfx="이름"`, 끄려면 `data-sfx="off"`). 배경음악 · 리듬 곡 · 소리 설정도 매니저가 맡는다(`src/managers/soundManager.ts`, 합성은 `src/managers/audio.ts`). 테스트가 이 규칙을 지킨다.
 
 ```
 src/data/   캐릭터 · 아이템 · 규칙 수치 (밸런스는 여기서만 고친다, src/data/README.md 참고)
 src/core/   이벤트 버스
-src/managers/ 이벤트를 구독하는 매니저 (배경음악 · 진단)
+src/managers/ 이벤트를 구독하는 매니저 (사운드: 배경음악 · 효과음 · 음성 · 리듬 곡, 진단)
 src/game/   게임 로직 (fsm 단계 전환표 포함) (engine 하루·라이브 흐름, progress 성장·뽑기·미션, realtime 라이브 반응,
             closet 꾸미기, persona 페르소나, cards 사건 카드, life 현생 행동, store 저장)
 src/ui/     화면 (App 흐름, Hub 홈, Live 라이브, Mini 미니게임, Pages 강화·뽑기·동료,

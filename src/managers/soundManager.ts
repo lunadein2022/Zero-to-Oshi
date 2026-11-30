@@ -1,9 +1,12 @@
-// 사운드 매니저: 배경음악을 이벤트로 고른다.
-// - 화면(App)은 지금 장면만 알리고('ui:scene'), 게임 로직은 단계 전환만 알린다('phase:change').
-// - 어떤 곡을 틀지는 여기서만 정한다. 새 장면 · 새 곡을 더할 때 이 파일만 고친다.
-import { on } from '../core/bus';
+// 사운드 매니저: 게임의 모든 소리를 여기서만 낸다.
+// - 배경음악: 화면 장면('ui:scene')과 단계 전환('phase:change')으로 고른다
+// - 효과음 · 음성: 'sound' · 'voice' 이벤트를 받아 낸다 (화면은 src/ui/cue.ts 로 알리기만)
+// - 버튼 '톡' 소리: 모든 버튼 누름을 한곳에서 듣는다. data-sfx="이름" 이면 그 소리, "off" 면 소리 없음
+// - 리듬 곡 재생 · 소리/음성 설정 · 첫 터치 때 오디오 잠금 해제
+import { on, type SoundCue } from '../core/bus';
+import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { playBgm } from '../ui/sound';
+import { playBgm, playSong, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -17,11 +20,38 @@ export function bgmFor(sc: Scene, ph: Phase | null): 'room' | 'live' | 'finale' 
 }
 const apply = () => playBgm(bgmFor(scene, phase));
 
+/** 효과음 이름 → 소리. 모든 이름이 빠짐없이 있어야 한다(타입 검사) */
+export const CUES: Record<SoundCue, (arg?: number | string) => void> = {
+  tap: () => sfx.tap(), chat: () => sfx.chat(), hit: (n) => sfx.hit(Number(n ?? 0)), miss: () => sfx.miss(), block: () => sfx.block(),
+  follow: () => sfx.follow(), tip: () => sfx.tip(), combo: (n) => sfx.combo(Number(n ?? 1)), perfect: () => sfx.perfect(), good: () => sfx.good(),
+  card: () => sfx.card(), raid: () => sfx.raid(), levelup: () => sfx.levelup(), grade: (g) => sfx.grade(String(g ?? 'B')), coin: () => sfx.coin(),
+  mission: () => sfx.mission(), live: () => sfx.live(), blip: (p) => sfx.blip(Number(p ?? 300)), gachaSpin: (b) => sfx.gachaSpin(!!b),
+  boing: (k) => sfx.boing(Number(k ?? 0)), shower: (a) => sfx.shower(Number(a ?? 1)), ssr: () => sfx.ssr(),
+};
+
+/** 버튼을 누르면 '톡' (또는 data-sfx 로 정한 소리) */
+function onPointerDown(e: PointerEvent) {
+  unlockAudio();
+  const el = (e.target as Element | null)?.closest?.('button, [role="button"], a[href]') as HTMLElement | null;
+  if (!el || (el as HTMLButtonElement).disabled) return;
+  const pick = (el.closest('[data-sfx]') as HTMLElement | null)?.dataset.sfx;
+  if (pick === 'off') return;
+  (CUES[(pick as SoundCue) ?? 'tap'] ?? CUES.tap)();
+}
+
+let stopSong: (() => void) | null = null;
+
 /** 앱 시작 때 한 번. 돌려준 함수로 구독을 끊는다 */
 export function startSoundManager() {
+  window.addEventListener('pointerdown', onPointerDown, true);
   const offs = [
     on('ui:scene', (e) => { scene = e.scene; if (e.phase) phase = e.phase; apply(); }),
     on('phase:change', (e) => { phase = e.to; apply(); }),
+    on('sound', (e) => CUES[e.cue]?.(e.arg)),
+    on('voice', (e) => say(e.char, e.key, e.minGap)),
+    on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); }),
+    on('song:play', (e) => { stopSong?.(); const song = SONGS.find((x) => x.id === e.songId); stopSong = song ? playSong(song, e.seconds) : null; }),
+    on('song:stop', () => { stopSong?.(); stopSong = null; }),
   ];
-  return () => offs.forEach((off) => off());
+  return () => { window.removeEventListener('pointerdown', onPointerDown, true); offs.forEach((off) => off()); };
 }

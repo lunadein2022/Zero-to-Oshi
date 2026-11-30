@@ -14,7 +14,7 @@ import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types'
 import { Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
 import { StreamRecap } from './Recap';
-import { say as speak, sfx } from './sound';
+import { cue, voice } from './cue';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
@@ -104,7 +104,7 @@ export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) =>
   return (
     <div className="side-icons">
       {items.map((x) => (
-        <button key={x.k} className={'side' + (x.badge ? ' has' : '')} data-skin={x.skin} data-tut={'side-' + x.k} onClick={() => { sfx.tap(); onOpen(x.k); }}>
+        <button key={x.k} className={'side' + (x.badge ? ' has' : '')} data-skin={x.skin} data-tut={'side-' + x.k} onClick={() => { onOpen(x.k); }}>
           <span className="ico"><img src={asset(x.ic)} alt="" /></span>
           <small>{x.label}</small>
           {x.badge && <em className="dot-badge" data-skin="side_badge">{x.badge}</em>}
@@ -137,11 +137,11 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
     const before = { h: g.hearts, s: g.stars, t: g.tickets };
     act((s) => { res = tapChar(s); }, { save: taps.current % 10 === 0 });
     taps.current++;
-    sfx.blip(700 + (taps.current % 5) * 60);
+    cue('blip', 700 + (taps.current % 5) * 60);
     pt.emit(x, y, `+${res.gain}`, 'num', 800);
     pt.emit(x + 10, y - 6, '💖', 'heart', 1000);
     onTap();
-    if (taps.current % 5 === 1) speak(g.outfit, 'tap', 2500);
+    if (taps.current % 5 === 1) voice(g.outfit, 'tap', 2500);
     const n = taps.current;
     const expr = TAP_FACES[n % TAP_FACES.length];
     const pose: Pose | null = n % 12 === 0 ? 'aegyo' : n % 25 === 0 ? 'cheer' : null;
@@ -154,7 +154,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
       sayTimer.current = window.setTimeout(() => setSay(null), 1600);
     }
     if (res.chest) {
-      sfx.levelup();
+      cue('levelup');
       for (let i = 0; i < 8; i++) pt.emit(x + (i - 4) * 14, y - 20, i % 2 ? '💖' : '✨', 'burst', 1200);
       const after = { h: g.hearts, s: g.stars, t: g.tickets };
       onChest({ hearts: after.h - before.h - res.gain, stars: after.s - before.s, tickets: after.t - before.t || undefined });
@@ -186,7 +186,7 @@ export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (
   if (!c) return null;
   const d = CRISIS[c.id];
   const left = crisisLeftMs(g);
-  const run = (fn: (s: GameState) => boolean, fail: string) => { let ok = false; act((s) => { ok = fn(s); }); if (ok) sfx.good(); else { sfx.miss(); toast(fail); } };
+  const run = (fn: (s: GameState) => boolean, fail: string) => { let ok = false; act((s) => { ok = fn(s); }); if (ok) cue('good'); else { cue('miss'); toast(fail); } };
   const how = left !== null ? `⏳ ${hm(left)} 뒤 자동 회복`
     : c.actionsLeft !== undefined ? `🏠 낮 현생 행동 ${c.actionsLeft}번 더 하면 회복`
     : `💸 빚 ${won(Math.max(0, -g.money))} 갚으면 회복 (알바 · 방송 수익)`;
@@ -229,7 +229,7 @@ function DayPanel({ g, onDay }: { g: GameState; onDay: (id: string) => void }) {
       <PanelHead icon="☀️" title="낮 · 현생" sub={g.fullTime ? '전업 스트리머' : '알바생 · 하나 골라요'} />
       <div className="pp-tiles" style={{ gridTemplateColumns: `repeat(${acts.length >= 7 ? 4 : acts.length <= 4 ? acts.length : 3}, minmax(0, 1fr))` }}>
         {acts.map((a) => (
-          <button key={a.id} className="ptile" data-skin="tile" onClick={() => { sfx.tap(); onDay(a.id); }}>
+          <button key={a.id} className="ptile" data-skin="tile" onClick={() => { onDay(a.id); }}>
             <span className="pt-ic">{a.icon}</span>
             <b>{a.name}</b>
             <Chips d={a.effects} max={3} />
@@ -251,10 +251,10 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g
     <div className="phase-panel studio" data-skin="panel">
       <PanelHead icon="🎙️" title={`#${no} 방송 준비`} sub={stamped ? '출석 완료' : `📺 오늘 방송 출석! 연속 ${g.stampDay === g.day - 1 ? g.streak : 0}일`} />
       {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
-      {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { sfx.tap(); onCollab(); }}>🤝 NPC 합방 <small>리듬 · 슈팅 · 퍼즐 3판 2선승</small></button>}
+      {careerStage(g) >= 1 && <button className="btn collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>🤝 NPC 합방 <small>리듬 · 슈팅 · 퍼즐 3판 2선승</small></button>}
       <div className="topic-pick">
         {(['talk', 'game', 'song'] as Topic[]).map((t) => (
-          <button key={t} className={'topic' + (topic === t ? ' on' : '')} data-skin="tile" disabled={!topics.includes(t)} onClick={() => { sfx.tap(); setTopic(t); }}>
+          <button key={t} className={'topic' + (topic === t ? ' on' : '')} data-skin="tile" disabled={!topics.includes(t)} onClick={() => { setTopic(t); }}>
             <span>{TOPIC_ICON[t]}</span>
             <b>{TOPIC_LABEL[t]}</b>
             <small>Lv.{g.skills[t].lv}</small>
@@ -265,12 +265,12 @@ function StudioPanel({ g, onLive, onSkip, onFinale, onChallenge, onCollab }: { g
         <span className="stars">{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
         {g.promise && <span className={'promise' + (g.promise.topic === topic ? ' ok' : '')}>🤙 {TOPIC_ICON[g.promise.topic]}</span>}
         {no >= 3 && (
-          <button className={'challenge' + (g.challengeNext ? ' on' : '')} onClick={() => { sfx.tap(); onChallenge(!g.challengeNext); }}>🔥 도전 {g.challengeNext ? 'ON' : 'OFF'}</button>
+          <button className={'challenge' + (g.challengeNext ? ' on' : '')} onClick={() => { onChallenge(!g.challengeNext); }}>🔥 도전 {g.challengeNext ? 'ON' : 'OFF'}</button>
         )}
       </div>
       <div className="studio-btns">
         <button className="btn ghost small" onClick={onSkip}>😴 휴방</button>
-        <button className="btn live big pulse" data-skin="btn_live" data-tut="onair" onClick={() => { sfx.live(); onLive(topic); }} disabled={g.forcedRest || crisisBlocks(g, 'stream')}>
+        <button className="btn live big pulse" data-skin="btn_live" data-tut="onair" data-sfx="live" onClick={() => { onLive(topic); }} disabled={g.forcedRest || crisisBlocks(g, 'stream')}>
           {crisisBlocks(g, 'stream') ? `${CRISIS[g.crisis!.id].icon} ${CRISIS[g.crisis!.id].name} 중` : '● ON AIR'} <small>⚡−{{ talk: 12, game: 15, song: 17 }[topic]}</small>
         </button>
       </div>
@@ -291,7 +291,7 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: Eveni
       <PanelHead icon="🌙" title="저녁 한 시간" sub="하나만!" />
       <div className="pp-grid">
         {list.map((x) => (
-          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { sfx.tap(); setSel(x.id); }}>
+          <button key={x.id} className={'etile' + (sel === x.id ? ' on' : '')} data-skin="tile" disabled={!eveningAllowed(g, x.id)} onClick={() => { setSel(x.id); }}>
             <span>{x.icon}</span><b>{x.name}</b>
           </button>
         ))}
@@ -308,7 +308,7 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: Eveni
           {(sel === 'clip' || sel === 'allnight') && scenes.length > 1 && (
             <div className="mini-pick">{scenes.slice(0, 3).map((_sc, i) => <button key={i} className={sceneIdx === i ? 'on' : ''} onClick={() => setSceneIdx(i)}>🎬{i + 1}</button>)}</div>
           )}
-          <button className="btn primary" data-skin="btn_primary" onClick={() => { sfx.tap(); onDo(sel!, { skill, sceneIdx, platform }); }}>{a.icon} 하기</button>
+          <button className="btn primary" data-skin="btn_primary" onClick={() => { onDo(sel!, { skill, sceneIdx, platform }); }}>{a.icon} 하기</button>
         </div>
       ) : <p className="pp-hint">활동을 골라요 · 🎁 굿즈 부업은 🎟️·💖 획득!</p>}
     </div>
@@ -326,7 +326,7 @@ function NightPanel({ g, msg, onSleep }: { g: GameState; msg: string | null; onS
       <PanelHead icon="🌙" title={`D${g.day} 밤`} />
       {msg && <p className="pp-msg">{msg}</p>}
       {warns.length > 0 && <div className="warns">{warns.map((w) => <span key={w} className="warn">{w}</span>)}</div>}
-      <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); onSleep(); }}>💤 잠자기</button>
+      <button className="btn primary big" data-skin="btn_primary" onClick={() => { onSleep(); }}>💤 잠자기</button>
     </div>
   );
 }
@@ -356,7 +356,7 @@ export function TabBar({ tab, onTab, badges }: { tab: TabKey; onTab: (t: TabKey)
   return (
     <nav className="tabbar" data-skin="tabbar_bg">
       {items.map(([k, l, ic, sk]) => (
-        <button key={k} className={'tab' + (tab === k ? ' on' : '') + (k === 'home' ? ' home' : '')} data-skin={sk} data-tut={'tab-' + k} onClick={() => { sfx.tap(); onTab(k); }}>
+        <button key={k} className={'tab' + (tab === k ? ' on' : '') + (k === 'home' ? ' home' : '')} data-skin={sk} data-tut={'tab-' + k} onClick={() => { onTab(k); }}>
           <span className="ico"><img src={asset(ic)} alt="" /></span>
           <small>{l}</small>
           {badges[k] && <em className="dot-badge">!</em>}

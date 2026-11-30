@@ -33,7 +33,7 @@ import {
 } from './screens';
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
-import { say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './sound';
+import { cue, voice } from './cue';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
@@ -114,20 +114,15 @@ export default function App() {
     });
   };
   const got = (r: Reward | null | undefined, title = '획득!') => {
-    if (!r || !Object.values(r).some((v) => v)) { sfx.miss(); toast.show('받을 보상이 없어요'); return; }
+    if (!r || !Object.values(r).some((v) => v)) { cue('miss'); toast.show('받을 보상이 없어요'); return; }
     setGotR({ r, title });
   };
 
   useEffect(() => { applySkin(); }, []);
-  useEffect(() => {
-    const h = () => unlockAudio();
-    window.addEventListener('pointerdown', h, { once: true });
-    return () => window.removeEventListener('pointerdown', h);
-  }, []);
-  useEffect(() => { setSoundEnabled(meta.settings.sound); }, [meta.settings.sound]);
-  useEffect(() => { setVoiceEnabled(meta.settings.voice !== false); }, [meta.settings.voice]);
+  // 소리 · 음성 설정은 사운드 매니저에게 알린다 (첫 터치 때 오디오 잠금 해제도 매니저가 한다)
+  useEffect(() => { emit('settings:audio', { sound: meta.settings.sound, voice: meta.settings.voice !== false }); }, [meta.settings.sound, meta.settings.voice]);
   useEffect(() => { document.documentElement.style.setProperty('--av-filter', g ? avatarStyle(g) : 'none'); }, [g?.equip]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => say(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => voice(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // 배경음악은 사운드 매니저가 고른다: 여기서는 지금 장면만 알린다
   const scene = !g || view !== 'game' ? 'title' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? 'silent' : 'game';
   useEffect(() => { emit('ui:scene', { scene, phase: gRef.current?.phase }); }, [scene]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,8 +157,8 @@ export default function App() {
       else if (m.startsWith('TIER:')) tier = m.slice(5);
       else msgs.push(m);
     }
-    if (lv) { setLvup({ lv, tier }); say(s.outfit, 'lvup', 0); }
-    msgs.slice(-3).forEach((m, i) => window.setTimeout(() => { sfx.mission(); toast.show(m); }, 400 + i * 500));
+    if (lv) { setLvup({ lv, tier }); voice(s.outfit, 'lvup', 0); }
+    msgs.slice(-3).forEach((m, i) => window.setTimeout(() => { cue('mission'); toast.show(m); }, 400 + i * 500));
     saveGame(s);
   }, [mlog, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -279,7 +274,7 @@ export default function App() {
       if (!x.flags.includes('fandom_asked')) x.flags.push('fandom_asked');
     });
     setFandomOpen(false);
-    if (name) { sfx.mission(); toast.show(`💜 팬덤 "${name}"`); }
+    if (name) { cue('mission'); toast.show(`💜 팬덤 "${name}"`); }
   };
   const openSide = (k: SideKey) => {
     if (k === 'idle') {
@@ -382,13 +377,13 @@ export default function App() {
           {notice.choices ? (
             <div className="ec-opts">
               {notice.choices.map((c, i) => (
-                <button key={i} className="opt" data-skin="tile" onClick={() => { sfx.tap(); let r: string | null = null; act((x) => { r = resolveNoticeChoice(x, i); }); setNoticeResult(r); }}>
+                <button key={i} className="opt" data-skin="tile" onClick={() => { let r: string | null = null; act((x) => { r = resolveNoticeChoice(x, i); }); setNoticeResult(r); }}>
                   <span className="opt-label">{c.label}</span>
                 </button>
               ))}
             </div>
           ) : (
-            <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); act((x) => { resolveNoticeChoice(x, null); }); }}>확인</button>
+            <button className="btn primary big" data-skin="btn_primary" onClick={() => { act((x) => { resolveNoticeChoice(x, null); }); }}>확인</button>
           )}
         </Modal>
       )}
@@ -398,7 +393,7 @@ export default function App() {
           <button className="btn primary big" onClick={() => setNoticeResult(null)}>확인</button>
         </Modal>
       )}
-      {report && !cutin && <ReportModal {...report} onClose={() => { sfx.tap(); setReport(null); }} />}
+      {report && !cutin && <ReportModal {...report} onClose={() => { setReport(null); }} />}
       {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}

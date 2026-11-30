@@ -14,10 +14,21 @@ export interface GameEvents {
   'crisis:resolve': { id: CrisisId };
   'collab:start': { rival: string };
   'collab:finish': { rival: string; win: boolean };
+  // 소리: 화면은 '어떤 소리가 날 상황'만 알리고, 사운드 매니저가 실제로 낸다
+  'sound': { cue: SoundCue; arg?: number | string };
+  'voice': { char: string; key: VoiceKey; minGap?: number };
+  'song:play': { songId: string; seconds: number };
+  'song:stop': Record<string, never>;
+  'settings:audio': { sound: boolean; voice: boolean };
   // 화면 쪽에서 알리는 장면 (매니저가 배경음악 등을 고른다)
   'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase };
 }
 export type GameEvent = keyof GameEvents;
+/** 효과음 이름 (사운드 매니저가 소리로 바꾼다) */
+export type SoundCue =
+  | 'tap' | 'chat' | 'hit' | 'miss' | 'block' | 'follow' | 'tip' | 'combo' | 'perfect' | 'good' | 'card' | 'raid'
+  | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr';
+export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
 type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void;
 
 const handlers: { [K in GameEvent]?: Handler<K>[] } = {};

@@ -8,7 +8,7 @@ import type { GameState, Topic } from '../game/types';
 import { Avatar, Modal, RewardRow, Sheet, asset } from './common';
 import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
-import { say, sfx } from './sound';
+import { cue, voice } from './cue';
 
 const GAME_NAME: Record<Topic, string> = { song: '리듬', game: '슈팅', talk: '퍼즐' };
 const stars = (rating: number) => '★'.repeat(Math.max(1, Math.min(5, Math.round((rating - 40) / 10)))).padEnd(5, '☆');
@@ -23,7 +23,7 @@ export function CollabPick({ g, act, onClose }: { g: GameState; act: Act; onClos
           const c = CHAR_BY_ID[r.char];
           const wins = g.rivalWins?.[r.id] ?? 0;
           return (
-            <button key={r.id} className="rival" style={{ ['--rc' as string]: c.color }} onClick={() => { sfx.live(); act((s) => { startCollab(s, r.id); }); onClose(); }}>
+            <button key={r.id} className="rival" style={{ ['--rc' as string]: c.color }} data-sfx="live" onClick={() => { act((s) => { startCollab(s, r.id); }); onClose(); }}>
               <span className="rv-face" style={{ backgroundImage: `url(${asset(`avatar_${r.char}_happy`)})` }} />
               <div className="rv-info">
                 <b>{c.name} <small>{c.title}</small></b>
@@ -56,7 +56,7 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
     act((s) => recordRound(s, res.score));
     setLastDone(round);
     const won = res.score > c.them[round];
-    if (won) { sfx.perfect(); say(g.outfit, 'skill', 0); } else sfx.miss();
+    if (won) { cue('perfect'); voice(g.outfit, 'skill', 0); } else cue('miss');
   };
   // 2판을 먼저 이기면 남은 라운드는 하지 않는다: 남은 칸은 0점으로 채워 정산
   const finish = () => {
@@ -95,9 +95,9 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
         {round === 0 && !last && <p className="cb-line">{rc.name}: "{r.hello}"</p>}
         {last && <p className="cb-line">{last.me > last.them ? `🎉 ${last.topic === 'song' ? '리듬' : last.topic === 'game' ? '슈팅' : '퍼즐'} 라운드 승리! (${last.me} : ${last.them})` : `💧 ${rc.name}의 승리… (${last.me} : ${last.them})`}</p>}
         {!over ? (
-          <button className="btn live big" data-skin="btn_live" onClick={() => { sfx.tap(); act((s) => beginRound(s)); setPlaying(true); }}>{round + 1}라운드 · {GAME_NAME[topic]} ({TOPIC_LABEL[topic]}) 시작</button>
+          <button className="btn live big" data-skin="btn_live" onClick={() => { act((s) => beginRound(s)); setPlaying(true); }}>{round + 1}라운드 · {GAME_NAME[topic]} ({TOPIC_LABEL[topic]}) 시작</button>
         ) : (
-          <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); finish(); }}>결과 보기</button>
+          <button className="btn primary big" data-skin="btn_primary" onClick={() => { finish(); }}>결과 보기</button>
         )}
       </div>
       {playing && <div className="mini-wrap"><MiniGame topic={topic} skillLv={g.skills[topic].lv} char={g.outfit as 'luna'} onDone={done} onCancel={() => done({ score: 0, grade: 'C', detail: '기권' })} /></div>}

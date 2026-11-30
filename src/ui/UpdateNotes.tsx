@@ -1,10 +1,9 @@
 // 업데이트 내역 팝업 (src/data/changelog.ts)
 import type { Release } from '../data/changelog';
 import { Modal } from './common';
-import { sfx } from './sound';
 
 export function UpdateNotes({ list, onClose }: { list: Release[]; onClose: () => void }) {
-  const close = () => { sfx.tap(); onClose(); };
+  const close = () => onClose();
   return (
     <Modal onClose={close} className="update-notes">
       <h2>✨ v{list[0].version} 업데이트</h2>

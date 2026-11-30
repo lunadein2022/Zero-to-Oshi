@@ -78,3 +78,16 @@ describe('사운드 매니저', () => {
     expect(bgmFor('game', 'evening')).toBe('room');
   });
 });
+
+describe('소리는 사운드 매니저만', () => {
+  it('화면 코드(src/ui)는 소리 모듈을 직접 부르지 않는다 (cue · voice 이벤트로만)', () => {
+    const files = import.meta.glob('/src/ui/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const bad = Object.entries(files).filter(([, src]) => /managers\/audio|from '\.\/sound'|\bsfx\./.test(src)).map(([f]) => f);
+    expect(bad).toEqual([]);
+  });
+  it('효과음 이벤트는 매니저가 받아 낸다', async () => {
+    const { CUES } = await import('../managers/soundManager');
+    const names = ['tap', 'chat', 'hit', 'miss', 'block', 'follow', 'tip', 'combo', 'perfect', 'good', 'card', 'raid', 'levelup', 'grade', 'coin', 'mission', 'live', 'blip', 'gachaSpin', 'boing', 'shower', 'ssr'];
+    expect(Object.keys(CUES).sort()).toEqual(names.sort());
+  });
+});
