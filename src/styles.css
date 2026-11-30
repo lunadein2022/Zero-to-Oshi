@@ -1181,3 +1181,8 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .collab-screen.mini-on > :is(.cb-top, .cb-rounds, .cb-panel) { visibility: hidden; }
 /* 데뷔 화면: 캐릭터 감정 표시가 말풍선에 가리지 않게 아래로 */
 .debut-avatar .emote, .roll-avatar .emote { top: 30%; right: 16%; }
+/* 업데이트 내역 팝업 */
+.update-notes section { display: flex; flex-direction: column; gap: 4px; }
+.update-notes section.older { padding-top: 8px; border-top: 2px dashed #e6e0f3; opacity: .8; }
+.update-notes small { color: var(--ink2); font-size: 12px; }
+.update-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.45; color: var(--ink); }

@@ -87,7 +87,7 @@ scripts/    balance.ts (자동 플레이 밸런스), *.py (Playwright 모바일 
 
 > 비공개(private) 저장소에서 Pages를 쓰려면 GitHub Pro 이상 요금제가 필요합니다. 무료 계정이라면 저장소를 공개로 바꾸거나, Vercel · Netlify · Cloudflare Pages에 저장소를 연결해 `pnpm build` / 출력 폴더 `dist` 로 배포하면 됩니다. `vite.config.ts`의 `base: './'` 덕분에 어떤 경로에서도 그대로 동작합니다.
 
-새 버전을 배포할 때는 `public/sw.js`의 `VERSION` 값을 올리면 설치된 앱의 캐시가 갱신됩니다.
+새 버전을 배포할 때는 `public/sw.js`의 `VERSION` 값을 올리고(설치된 앱의 캐시 갱신), `src/data/changelog.ts` 맨 위에 같은 버전의 업데이트 내역을 한 줄 더합니다. 게임 타이틀을 지나 홈에 들어오면 이 기기에서 아직 못 본 버전의 내역이 팝업으로 한 번 뜹니다. 두 버전이 다르면 테스트가 실패합니다.
 
 ## 홈 화면에 추가
 

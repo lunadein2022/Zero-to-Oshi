@@ -93,3 +93,16 @@ describe('밸런스 수치 파일 (public/data/balance.json)', () => {
     expect(CRISIS.burnout.waitHours).toBe(before.crisis.burnout.waitHours);
   });
 });
+
+describe('업데이트 내역', () => {
+  it('최신 버전이 서비스 워커 캐시 버전과 같다 (배포할 때 내역을 꼭 쓰게)', async () => {
+    const { APP_VERSION, CHANGELOG, unseenReleases } = await import('./changelog');
+    const sw = Object.values(import.meta.glob('/public/sw.js', { query: '?raw', import: 'default', eager: true }))[0] as string;
+    expect(sw).toContain(`'zto-v${APP_VERSION}'`);
+    expect(new Set(CHANGELOG.map((r) => r.version)).size).toBe(CHANGELOG.length);
+    for (const r of CHANGELOG) expect(r.notes.length).toBeGreaterThan(0);
+    expect(unseenReleases(APP_VERSION)).toEqual([]);
+    expect(unseenReleases(undefined)[0].version).toBe(APP_VERSION);
+    expect(unseenReleases(CHANGELOG[2].version).map((r) => r.version)).toEqual([CHANGELOG[0].version, CHANGELOG[1].version]);
+  });
+});

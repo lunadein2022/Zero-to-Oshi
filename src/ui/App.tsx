@@ -21,6 +21,8 @@ import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useTo
 import { CrisisCard, Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
+import { APP_VERSION, unseenReleases, type Release } from '../data/changelog';
+import { UpdateNotes } from './UpdateNotes';
 import { goPhase } from '../game/fsm';
 import { emit } from '../core/bus';
 import { CafePage, DrawerPage, WardrobePage } from './Extra';
@@ -76,6 +78,8 @@ export default function App() {
   const [finale, setFinale] = useState(false);
   const [fandomOpen, setFandomOpen] = useState(false);
   const [gotR, setGotR] = useState<{ r: Reward; title: string } | null>(null);
+  const [updateNotes, setUpdateNotes] = useState<Release[] | null>(null);
+  const attendAfter = useRef(false);
   const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
   const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
   const [collabPick, setCollabPick] = useState(false);
@@ -135,7 +139,12 @@ export default function App() {
     if (!s) return;
     const fresh = checkLogin(s);
     saveGame(s);
-    if ((fresh || !s.loginClaimed) && s.tut >= TUT_DONE && s.phase !== 'live') setSide('attend');
+    const wantAttend = (fresh || !s.loginClaimed) && s.tut >= TUT_DONE && s.phase !== 'live';
+    // 업데이트 내역: 이 기기에서 아직 못 본 버전이면 먼저 보여 주고, 닫으면 출석을 연다 (막 데뷔한 새 세이브는 건너뜀)
+    const m = metaRef.current;
+    const brandNew = !m.seenVersion && s.day <= 1 && !s.logs.length;
+    if (m.seenVersion !== APP_VERSION && !brandNew) { setUpdateNotes(unseenReleases(m.seenVersion)); attendAfter.current = wantAttend; }
+    else { if (brandNew) setMeta({ ...m, seenVersion: APP_VERSION }); if (wantAttend) setSide('attend'); }
     setVer((v) => v + 1);
   }, [view]);
 
@@ -262,7 +271,7 @@ export default function App() {
     );
   }
 
-  const notice = report || cutin || lvup ? undefined : s.noticeQueue[0];
+  const notice = report || cutin || lvup || updateNotes ? undefined : s.noticeQueue[0]; // 업데이트 내역을 먼저, 알림은 그다음
   const needFandom = !notice && !report && !cutin && s.noticeQueue.length === 0 && s.chapter >= 2 && !s.fandomName && !s.flags.includes('fandom_asked') && s.phase === 'day';
   const pickFandom = (name: string | null) => {
     act((x) => {
@@ -291,7 +300,7 @@ export default function App() {
   const roomBg = eqBg && s.phase !== 'day' && s.phase !== 'night' ? eqBg : s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
   const tutStep = s.tut < TUT.length ? TUT[s.tut] : null;
   // 튜토리얼 대상이 지금 화면에 없으면 숨김
-  const tutVisible = tutStep && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
+  const tutVisible = tutStep && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
     && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
     && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'studio');
   const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
@@ -393,6 +402,7 @@ export default function App() {
       {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
+      {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); if (attendAfter.current) setSide('attend'); }} />}
       {lvup && !cutin && <LevelUp lv={lvup.lv} tier={lvup.tier} onDone={() => setLvup(null)} />}
       {tutVisible && tutStep && <Guide target={tutStep.target} text={tutStep.text} onSkip={() => act((x) => { x.tut = TUT_DONE; })} />}
       {admin && <AdminButton onOpen={() => setAdminOpen(true)} />}

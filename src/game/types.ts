@@ -359,6 +359,7 @@ export interface Meta {
   immune: BadEndId[];
   rewinds: number;
   settings: Settings;
+  seenVersion?: string; // 업데이트 내역 팝업을 마지막으로 본 버전
 }
 
 export interface Settings {
