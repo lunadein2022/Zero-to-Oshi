@@ -9,7 +9,7 @@ import { CRISIS, CRISIS_RULES } from '../data/rules';
 import {
   buyLifeAction, canFreeRecover, crisisBlocks, crisisLeftMs, freeRecover, lifeActionCost, repayWithStars, shortenCost, shortenCrisis,
 } from '../game/crisis';
-import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
+import { claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
 import { Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
@@ -97,7 +97,6 @@ export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) =>
   const items: { k: SideKey; ic: string; label: string; badge: number | string | null; skin: string }[] = [
     { k: 'attend', ic: 'ic_calendar', label: '출석', badge: g.loginClaimed ? null : '!', skin: 'side_attend' },
     { k: 'mission', ic: 'ic_mission', label: '미션', badge: claimableCount(g) || null, skin: 'side_mission' },
-    { k: 'dice', ic: 'ic_dice', label: '주사위', badge: canDice(g) ? '!' : null, skin: 'side_dice' },
     { k: 'mail', ic: 'prop_letter', label: '우편', badge: g.mail.length || null, skin: 'side_letter' },
     { k: 'idle', ic: 'prop_gift', label: idle > 0 ? short(idle) : '선물', badge: idle >= 30 ? '!' : null, skin: 'side_gift' },
   ];

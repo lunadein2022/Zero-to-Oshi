@@ -157,6 +157,7 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
   };
   return (
     <Sheet title="아침 주사위" icon={<Ico n="ic_dice" />} onClose={onClose} className="dice-sheet">
+      {/* 주사위 어디를 눌러도 굴러간다. 다 굴리면 아래 버튼으로 닫는다 */}
       <div className={'dice-wrap' + (rolling ? ' throwing' : '') + (landed ? ' landed' : '')} key={landed || 'w'} onClick={roll}>
         <div className="dice-pad" />
         <div className="dice-glow" />
@@ -175,8 +176,8 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
         </div>
       )}
       {face === null && <div className="dice-faces">{DICE_FACES.map((f, i) => <span key={i}>{f.icon}<small>{f.label}</small></span>)}</div>}
-      <button className="btn primary big" data-skin="btn_primary" disabled={done || rolling} onClick={roll}>
-        {rolling ? '데굴데굴…' : done ? (face !== null ? '좋은 하루!' : '내일 또 굴려요') : '🎲 굴리기!'}
+      <button className="btn primary big" data-skin="btn_primary" disabled={rolling} onClick={done ? onClose : roll}>
+        {rolling ? '데굴데굴…' : done ? (face !== null ? '좋은 하루! ✓' : '내일 또 굴려요') : '🎲 톡! 굴리기'}
       </button>
     </Sheet>
   );

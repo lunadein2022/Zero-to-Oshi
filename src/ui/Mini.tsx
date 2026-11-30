@@ -71,6 +71,8 @@ function MiniSession(props: MiniProps): JSX.Element {
   const total = chart ? chart.song.duration + SONG_SLACK : plain; // 세션 타이머 상한
   const shownTotal = chart ? Math.ceil(chart.song.duration) : plain; // 화면에 보이는 길이
   useEffect(() => { if (chart?.song.file) emit('song:preload', { file: chart.song.file }); }, [chart]);
+  // 큰 글씨 글꼴을 미리 받아 둔다 (처음 터질 때 밋밋한 글꼴로 나오지 않게)
+  useEffect(() => { document.fonts?.load('60px "Bagel Fat One"', '팡좋술완').catch(() => {}); }, []);
   const [phase, setPhase] = useState<Phase>('intro');
   const [countdown, setCountdown] = useState(3);
   const [elapsed, setElapsed] = useState(0);
@@ -195,7 +197,11 @@ function MiniSession(props: MiniProps): JSX.Element {
         </div>
         <CrowdSide list={crowd} side={1} />
       </div>
-      {burst && <div className="mg-burst" key={burst.id} aria-hidden="true"><b data-text={burst.text}>{burst.text}</b>{burst.sub && <small>{burst.sub}</small>}</div>}
+      {burst && <div className="mg-burst" key={burst.id} aria-hidden="true">
+        {/* 두 겹: 뒤는 두꺼운 흰 테두리 · 그림자, 앞은 사탕색 글자 */}
+        <b><span className="mg-burst-o">{burst.text}</span><span className="mg-burst-f">{burst.text}</span></b>
+        {burst.sub && <small>{burst.sub}</small>}
+      </div>}
       {phase === 'intro' && <div className="mg-overlay mg-intro" role="status">
         <div className="mg-intro-emblem">{meta.icon}</div>
         <div className="mg-intro-kicker">{chart ? `♫ ${chart.song.title} · ${shownTotal}초` : `${plain}초의 반짝이는 도전!`}</div>

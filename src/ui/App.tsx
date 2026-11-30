@@ -14,7 +14,7 @@ import { COS_BY_ID } from '../data/cosmetics';
 import { GEAR } from '../data/gear';
 import { RULES } from '../data/rules';
 import { CHAPTERS } from '../game/data';
-import { canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
+import { canDice, canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward } from '../game/types';
 import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
@@ -51,7 +51,7 @@ const TUT: { target: string; text: string }[] = [
   { target: 'tab-gear', text: '이제 장비를 강화해 볼까요? 하트와 🎟️포인트를 써요.' },
   { target: 'gear-up', text: '마이크를 강화하면 방송 품질이 올라요. 강화!' },
   { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
-  { target: 'side-dice', text: '매일 아침 주사위를 굴리면 보너스! 6이 나오면 EXP 2배!' },
+  { target: 'char', text: '매일 아침엔 주사위가 저절로 떠요. 톡 눌러 굴리면 보너스! 6이 나오면 EXP 2배!' },
   { target: 'phase', text: '낮에는 현생을 챙겨요. 하나를 고르면 방송 시간이 돼요.' },
   { target: 'onair', text: '드디어 첫 방송! ON AIR를 눌러 매일 방송 출석해요!' },
 ];
@@ -175,6 +175,21 @@ export default function App() {
     const t = window.setInterval(() => act(() => {}), 15000);
     return () => clearInterval(t);
   }, [crisisId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 아침 주사위: 자고 일어나 첫 화면이 비면(보고 · 알림 · 다른 창 없음) 저절로 뜬다. 톡 누르면 굴러간다.
+  // 닫으면 그날은 다시 띄우지 않는다 (관리자 도구로 주사위를 되돌리면 다시 뜬다)
+  const autoDice = useRef('');
+  useEffect(() => {
+    const st = gRef.current;
+    if (!st || view !== 'game' || !canDice(st) || st.phase === 'collab') return;
+    const key = `${st.day}:${st.diceDay}`;
+    if (autoDice.current === key) return;
+    const busy = side || menu || report || cutin || lvup || updateNotes || gotR || pullRes || finale || collabRes || st.noticeQueue.length > 0
+      || (st.chapter >= 2 && !st.fandomName && !st.flags.includes('fandom_asked')) || (st.finaleDone && !st.flags.includes('debut_seen'));
+    const tutOk = st.tut >= TUT_DONE || (st.tut === 7 && tab === 'home');
+    if (busy || !tutOk) return;
+    autoDice.current = key;
+    setSide('dice');
+  });
   useEffect(() => { PRELOAD.forEach((n) => { const i = new Image(); i.src = asset(n); }); }, []);
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 
@@ -350,7 +365,7 @@ export default function App() {
       {collabRes && <CollabResultModal g={s} res={collabRes} onClose={() => setCollabRes(null)} />}
       {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'attend' && <AttendSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
-      {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => setSide(null)} />}
+      {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
         <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '내 서랍', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기' }[menu]} onClose={() => setMenu(null)}>
