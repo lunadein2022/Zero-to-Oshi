@@ -280,6 +280,7 @@ export interface GameState {
   platforms?: Record<'yt' | 'tt' | 'ig', PlatformStat>; // 커리어 1단계: 플랫폼별 채널
   collab?: CollabState | null; // 진행 중인 NPC 합방
   collabWins?: number;
+  pvpWins?: number; // 실시간 합방 승리 수
   rivalWins?: Record<string, number>; // 라이벌별 승리 수
   crisisLog?: { id: BadEndId; day: number }[]; // 지금까지 겪은 위기
   finaleDone: boolean;
@@ -395,4 +396,6 @@ export interface Crisis {
 // 커리어 1단계: 플랫폼 채널
 export interface PlatformStat { subs: number; uploads: number; views: number; best: number }
 // NPC 합방 진행 상태 (앱을 닫았다 열어도 이어서 한다)
-export interface CollabState { rival: string; them: number[]; me: number[]; playing?: boolean } // playing: 라운드 진행 중 (끄고 다시 켜면 기권)
+export interface CollabState { rival: string; them: number[]; me: number[]; playing?: boolean; pvp?: PvpMatch } // playing: 라운드 진행 중 (끄고 다시 켜면 기권)
+/** 실시간 합방(다른 플레이어) 상대 · 방. rival 은 'pvp' */
+export interface PvpMatch { room: string; seed: number; host: boolean; opp: { id: string; name: string; char: string; lv: number; followers: number } }

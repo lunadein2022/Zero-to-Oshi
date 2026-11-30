@@ -6,6 +6,7 @@ import {
 import { resolveCrisisIfDue } from '../game/crisis';
 import { finishCollab, type CollabResult } from '../game/collab';
 import { CollabPick, CollabResultModal, CollabScreen } from './Collab';
+import { PvpLobby, PvpScreen } from './Pvp';
 import { AdminButton, AdminPanel } from './Admin';
 import { adminEnabled } from '../game/admin';
 import { initV3 } from '../game/progress';
@@ -83,6 +84,7 @@ export default function App() {
   const [lvup, setLvup] = useState<{ lv: number; tier: string | null } | null>(null);
   const [pullRes, setPullRes] = useState<{ res: PullResult[]; n: 1 | 10 } | null>(null);
   const [collabPick, setCollabPick] = useState(false);
+  const [pvpOpen, setPvpOpen] = useState(false); // 실시간 합방 대기실
   const [admin] = useState(adminEnabled);
   const [adminOpen, setAdminOpen] = useState(false);
   const [collabRes, setCollabRes] = useState<CollabResult | null>(null);
@@ -269,7 +271,9 @@ export default function App() {
   if (s.phase === 'collab' && s.collab) {
     return (
       <div className="app">
-        <CollabScreen g={s} act={act} reduce={reduce} onFinish={() => { let r: CollabResult | null = null; act((x) => { r = finishCollab(x); }); setCollabRes(r); }} />
+        {s.collab.pvp
+          ? <PvpScreen g={s} act={act} reduce={reduce} onFinish={() => { let r: CollabResult | null = null; act((x) => { r = finishCollab(x); }); setCollabRes(r); }} />
+          : <CollabScreen g={s} act={act} reduce={reduce} onFinish={() => { let r: CollabResult | null = null; act((x) => { r = finishCollab(x); }); setCollabRes(r); }} />}
       </div>
     );
   }
@@ -337,7 +341,7 @@ export default function App() {
                 onSkip={() => act((x) => skipStream(x))}
                 onFinale={() => setFinale(true)}
                 onChallenge={(v) => act((x) => { x.challengeNext = v; })}
-                onCollab={() => setCollabPick(true)}
+                onCollab={() => setPvpOpen(true)}
                 onEvening={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }}
                 onSleep={sleep} msg={eveningMsg} />
             </div>
@@ -361,6 +365,7 @@ export default function App() {
         {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => goPhase(x, 'evening'))} />}
       </div>
 
+      {pvpOpen && <PvpLobby g={s} act={act} onClose={() => setPvpOpen(false)} onNpc={() => setCollabPick(true)} />}
       {collabPick && <CollabPick g={s} act={act} onClose={() => setCollabPick(false)} />}
       {collabRes && <CollabResultModal g={s} res={collabRes} onClose={() => setCollabRes(null)} />}
       {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}

@@ -15,11 +15,24 @@ type MiniProps = {
   char: 'luna' | 'momo' | 'mint';
   onDone: (r: MiniResult) => void;
   onCancel: () => void;
+  /** 실시간 합방: 같은 문제(곡 · 판 · 문장)를 내도록 같은 수를 넣는다 */
+  seed?: number;
+  /** 실시간 합방: 상대의 지금 점수 (위 막대에 작게) */
+  opp?: { name: string; score: number; combo: number; playing: boolean; done?: number };
+  /** 실시간 합방: 내 점수 · 콤보가 바뀔 때 */
+  onLive?: (score: number, combo: number) => void;
 };
+/** 같은 seed 면 같은 순서의 난수 (합방 상대와 같은 문제) */
+function seeded(seed: number) {
+  let x = seed >>> 0 || 1;
+  return () => { x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+}
 /** 판에서 생긴 일: 옆 시청자 반응 · 가운데 큰 글씨 · 최대 콤보 기록에 쓴다 */
 /** combo: 지금 콤보(끊기면 0) · text: 콤보 배지에 잠깐 띄우는 말 · quiet: 시청자 반응 없이 콤보만 알림 */
 export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string; quiet?: boolean };
 type StageProps = {
+  /** 문제를 만드는 난수 (합방이면 상대와 같은 순서) */
+  rand: () => number;
   active: boolean;
   elapsed: number;
   skillLv: number;
@@ -67,7 +80,8 @@ export function MiniGame(props: MiniProps): JSX.Element {
 // 리듬 게임은 곡 길이만큼. 곡 파일을 받는 데 걸리는 시간을 감안해 여유를 두고, 곡이 끝나면 스스로 끝낸다
 const SONG_SLACK = 3;
 function MiniSession(props: MiniProps): JSX.Element {
-  const chart = useMemo(() => (props.topic === 'song' ? randomChart(Math.random()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const rand = useMemo(() => (props.seed !== undefined ? seeded(props.seed) : Math.random), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const chart = useMemo(() => (props.topic === 'song' ? randomChart(rand()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const plain = props.topic === 'game' ? MATCH.duration : DURATION; // 굿즈 맞추기는 조금 더 길게
   const total = chart ? chart.song.duration + SONG_SLACK : plain; // 세션 타이머 상한
   const shownTotal = chart ? Math.ceil(chart.song.duration) : plain; // 화면에 보이는 길이
@@ -187,7 +201,9 @@ function MiniSession(props: MiniProps): JSX.Element {
     return () => clearInterval(id);
   }, [active, say, props.topic]);
   const left = Math.max(0, shownTotal - elapsed);
-  const stageProps = { active, elapsed, skillLv: props.skillLv, onProgress: report, onEvent };
+  const stageProps = { rand, active, elapsed, skillLv: props.skillLv, onProgress: report, onEvent };
+  // 합방: 내 점수 · 콤보를 알린다
+  useEffect(() => { callbacks.current.onLive?.(score, combo); }, [score, combo]);
   return (
     <section className={`mg-root mg-${props.topic}`} aria-label={meta.title} data-sfx="off" /* 레인 · 글자는 각자 판정 소리를 낸다 */>
       <div className="mg-sparkles" aria-hidden="true">
@@ -196,9 +212,12 @@ function MiniSession(props: MiniProps): JSX.Element {
       <header className="mg-hud">
         <div className="mg-scorebox"><small>SCORE</small><strong>{score.toString().padStart(3, '0')}</strong></div>
         <div className={'mg-combo-pill' + (combo >= 2 ? ' on' : '') + (word ? ' hot' : '')} aria-live="polite" aria-label={`${combo} 콤보`}>
-          <b key={combo}>{combo}</b>
-          {word ? <em key={word.id}>{word.text}</em> : <small>COMBO</small>}
+          <b key={`n${combo}`}>{combo}</b>
+          {word ? <em key={`w${word.id}`}>{word.text}</em> : <small key="c">COMBO</small>}
         </div>
+        {props.opp && <div className={'mg-opp' + (props.opp.score > score ? ' ahead' : '')} aria-label={`상대 ${props.opp.name} ${props.opp.score}점`}>
+          <small>VS {props.opp.name}</small><b>{props.opp.done ?? props.opp.score}</b>{props.opp.done !== undefined ? <i>끝</i> : props.opp.combo >= 2 ? <i>{props.opp.combo}콤보</i> : null}
+        </div>}
         <div className={`mg-clock ${left <= 5 ? 'mg-clock-urgent' : ''}`}><small>TIME</small><strong>{Math.ceil(left)}<span>s</span></strong></div>
         <button type="button" className="mg-close" onClick={cancel} aria-label="미니게임 닫기">×</button>
       </header>
@@ -344,8 +363,8 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
 // 두 엄지로: 굿즈를 이웃 칸 쪽으로 밀거나, 하나 누르고 옆 칸을 누르면 자리를 바꾼다
 type Fx = { id: number; r: number; c: number; text: string; big?: boolean };
 const STEP_MS = 230; // 터짐 · 떨어짐 한 단계 시간
-function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
-  const [board, setBoard] = useState<Board>(() => newBoard(Math.random));
+function MatchStage({ rand, active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
+  const [board, setBoard] = useState<Board>(() => newBoard(rand));
   const [pick, setPick] = useState<Pos | null>(null);
   const [popping, setPopping] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -368,7 +387,7 @@ function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.E
   const tryMove = (a: Pos, z: Pos) => {
     if (!active || busy || !adjacent(a, z)) return;
     setPick(null);
-    const res = play(board, a, z, Math.random);
+    const res = play(board, a, z, rand);
     stats.current.lastMove = elapsed;
     const s = stats.current;
     if (!res) {
@@ -472,11 +491,11 @@ function MatchStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.E
 }
 
 // ===================== 잡담: 채팅 글자 퍼즐 =====================
-function TalkStage({ active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
-  const order = useMemo(() => [...PHRASES].sort(() => Math.random() - 0.5), []);
+function TalkStage({ rand, active, elapsed, onProgress, onEvent }: StageProps): JSX.Element {
+  const order = useMemo(() => { const a = [...PHRASES]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(0);
   const phrase = order[index % order.length];
-  const puzzle = useMemo(() => makePuzzle(phrase, Math.random), [phrase]);
+  const puzzle = useMemo(() => makePuzzle(phrase, rand), [phrase]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pos, setPos] = useState(0); // 맞힌 글자 수
   const [used, setUsed] = useState<number[]>([]);
   const [shake, setShake] = useState<{ id: number; at: number } | null>(null);

@@ -1259,3 +1259,18 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .volume.off { opacity: .5; }
 .volume.sync { grid-template-columns: auto 1fr 2.4em; }
 .volume.sync small { grid-column: 1 / -1; margin-top: -4px; font: 12px var(--body, sans-serif); color: #8f82a8; }
+
+/* ===== 실시간 합방 (src/ui/Pvp.tsx) ===== */
+.pvp-status { margin: 6px 0; padding: 6px 12px; border-radius: 12px; font: 14px var(--font); background: #f1ecfb; color: #7b6ca3; }
+.pvp-status.online { background: #e4f7ef; color: #2f8a64; } .pvp-status.offline { background: #ffe9ee; color: #c2456d; }
+.pvp-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 6px 0; }
+.pvp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.pvp-peer { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .9); border: 1.5px solid #ece4ff; }
+.pvp-peer .rv-face { width: 44px; height: 44px; border-radius: 50%; background-size: 190%; background-position: 50% 8%; }
+.pvp-peer div { display: flex; flex-direction: column; min-width: 0; } .pvp-peer b { font: 15px var(--font); } .pvp-peer small { color: #8f82a8; font-size: 12px; }
+.pvp-invite { position: sticky; bottom: 0; margin-top: 10px; padding: 12px; border-radius: 16px; background: linear-gradient(120deg, #fff, #ffe9f1); box-shadow: 0 0 0 2px #ffd0e2, 0 8px 20px rgba(240, 140, 180, .35); text-align: center; animation: pop .3s ease-out both; }
+.pvp-invite .row { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.pvp-emotes { display: flex; gap: 4px; } .pvp-emotes .btn { min-width: 40px; padding: 2px 8px; color: #fff; background: rgba(20, 10, 40, .45); border-color: rgba(255, 255, 255, .5); }
+.pvp-screen .cb-side { position: relative; }
+.pvp-screen .cb-side b small { font-family: var(--body); font-size: 11px; opacity: .85; }
+.pvp-bubble { position: absolute; top: 18%; z-index: 4; padding: 6px 14px; border-radius: 16px; background: #fff; color: #6a5c8c; font: 20px var(--font); box-shadow: 0 6px 16px rgba(20, 10, 40, .3); animation: pop .3s ease-out both; }

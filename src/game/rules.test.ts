@@ -7,7 +7,7 @@ import { UPLOADS } from '../data/career';
 import { clearCrisis, fastForward, forceCrisis, levelTo, presetSave } from './admin';
 import { COLLAB } from '../data/rivals';
 import { platforms, uploadVideo } from './career';
-import { canCollab, finishCollab, quitCollab, recordRound, rivalsFor, startCollab } from './collab';
+import { canCollab, finishCollab, padPvp, quitCollab, recordRound, recordTheirs, rivalsFor, startCollab, startPvp } from './collab';
 import { checkCrisis, crisisBlocks, freeRecover, repayWithStars, resolveCrisisIfDue, shortenCost, shortenCrisis } from './crisis';
 import {
   advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
@@ -316,6 +316,30 @@ describe('NPC 합방', () => {
     recordRound(s, 10);
     quitCollab(s);
     expect(s.collab).not.toBeNull();
+  });
+  const opp = { id: 'x1', name: '상대', char: 'momo', lv: 5, followers: 100 };
+  it('실시간 합방: 2판 먼저 이기면 끝, 하지 않은 라운드는 —(-1)', () => {
+    const s = ready();
+    expect(startPvp(s, { room: 'r', seed: 1, host: true, opp })).toBe(true);
+    expect(s.phase).toBe('collab');
+    recordRound(s, 80); recordTheirs(s, 50); recordRound(s, 70); recordTheirs(s, 60);
+    padPvp(s, 'done');
+    const res = finishCollab(s)!;
+    expect(res.win).toBe(true);
+    expect(res.me).toEqual([80, 70, -1]); expect(res.them).toEqual([50, 60, -1]);
+    expect(res.firstWin).toBe(false);
+    expect(s.pvpWins).toBe(1);
+    expect(s.logs.at(-1)!.sceneTitle).toBe('실시간 합방 · vs 상대 승리 (2:0)');
+  });
+  it('실시간 합방: 같은 점수는 무승부, 상대가 나가면 남은 판은 내 승리, 내가 나가면 상대 승리', () => {
+    const a = ready();
+    startPvp(a, { room: 'r', seed: 1, host: true, opp });
+    recordRound(a, 60); recordTheirs(a, 60); padPvp(a, 'oppLeft');
+    expect(finishCollab(a)!.win).toBe(true);
+    const b = ready();
+    startPvp(b, { room: 'r', seed: 1, host: false, opp });
+    recordRound(b, 90); recordTheirs(b, 10); padPvp(b, 'meLeft');
+    expect(finishCollab(b)!.win).toBe(false);
   });
   it('위기로 방송이 막히면 합방도 막힌다', () => {
     const s = ready();

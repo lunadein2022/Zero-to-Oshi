@@ -107,6 +107,16 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
 
 /** 합방 결과 (저녁 화면 위에 띄움) */
 export function CollabResultModal({ g, res, onClose }: { g: GameState; res: CollabResult; onClose: () => void }) {
+  if (res.opp) return (
+    <Modal onClose={onClose} className="collab-result">
+      <h2>{res.win ? '🏆 실시간 합방 승리!' : '⚔️ 실시간 합방 패배'}</h2>
+      <p className="muted">vs {res.opp.name} (Lv.{res.opp.lv}) · {res.me.map((m, i) => (m < 0 && res.them[i] < 0 ? '—' : `${m < 0 ? '—' : m}:${res.them[i] < 0 ? '—' : res.them[i]}`)).join(' / ')}</p>
+      <p className="cb-line">{res.win ? `${res.opp.name} 님: "다음엔 안 질 거예요!"` : `${res.opp.name} 님: "좋은 합방이었어요!"`}</p>
+      <RewardRow r={res.reward} big />
+      <p className="muted">👥 팔로워 +{res.followers.toLocaleString()}{!res.win ? ` · 패배 보상 ${Math.round(COLLAB.loseMul * 100)}%` : ''} · 실시간 합방 {g.pvpWins ?? 0}승</p>
+      <button className="btn primary big" data-skin="btn_primary" onClick={onClose}>저녁으로 🌙</button>
+    </Modal>
+  );
   const r = RIVAL_BY_ID[res.rival];
   const rc = CHAR_BY_ID[r.char];
   return (
