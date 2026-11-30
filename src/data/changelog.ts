@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.27', date: '2026-11-30',
+    notes: [
+      '실시간 합방! 지금 접속한 다른 플레이어와 같은 문제로 동시에 대결 (빠른 매칭 · 도전 신청 · 이모트)',
+      '리듬 판정 개선: 노트를 실제 소리가 시작되는 순간에 다시 찍었어요 + EARLY/LATE 표시',
+      '설정에 리듬 싱크 조절 추가 (블루투스 이어폰이면 + 쪽으로)',
+      '미니게임 가운데 큰 글씨를 없애고, 콤보는 위 점수 옆 배지로',
+    ],
+  },
+  {
     version: '3.26', date: '2026-11-30',
     notes: [
       '새 미니게임 \'굿즈 맞추기\': 같은 굿즈 3개를 줄 세워 팡팡! 연쇄 · 콤보 · 특수 굿즈',
