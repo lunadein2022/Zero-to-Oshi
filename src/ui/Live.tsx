@@ -251,11 +251,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     return () => clearTimeout(id);
   }, [miniOffer]);
   useEffect(() => { if (card || L.finished) setMiniOffer(null); }, [card, L.finished]);
-  const startMini = () => {
-    setMiniOffer(null);
-    const topics: Topic[] = ['song', 'game', 'talk'];
-    setMiniTopic(topics[Math.floor(Math.random() * topics.length)]);
-  };
+  const startMini = (topic: Topic) => { setMiniOffer(null); setMiniTopic(topic); };
   const skillLv = g.skills[miniTopic ?? L.topic]?.lv ?? 1;
   const finishMini = (r: MiniResult) => {
     setMiniTopic(null);
@@ -403,17 +399,22 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
       )}
 
       {miniOffer && !mini && (
-        <button className="mini-offer" key={miniOffer.id} data-sfx="perfect" onClick={startMini} aria-label={`미니게임 도전! 남은 기회 ${playsLeft}번`}
-          style={{ ['--t' as string]: `${MG.offerSeconds}s` }}>
+        <div className="mini-offer" key={miniOffer.id} role="dialog" aria-label={`미니게임 도전! 고르세요 · 남은 기회 ${playsLeft}번`} style={{ ['--t' as string]: `${MG.offerSeconds}s` }}>
           <span className="mo-rays" aria-hidden />
-          <span className="mo-ring" aria-hidden><i /></span>
-          <span className="mo-body">
-            <small>{L.combo} COMBO 보너스!</small>
+          <div className="mo-body">
+            <small>{L.combo} COMBO 보너스! · 남은 기회 {playsLeft}번</small>
             <b>미니게임 도전!</b>
-            <em>지금 눌러요 · 남은 기회 {playsLeft}번</em>
-          </span>
+            <div className="mo-choices">
+              {MINI_CHOICES.map(([tp, icon, name]) => (
+                <button key={tp} className={'mo-pick mo-' + tp} data-sfx="perfect" onClick={() => startMini(tp)}>
+                  <span aria-hidden>{icon}</span><b>{name}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+          <span className="mo-ring" aria-hidden><i /></span>
           {!reduce && Array.from({ length: 10 }, (_, i) => <i key={i} className="mo-spark" style={{ ['--i' as string]: i }} aria-hidden>✦</i>)}
-        </button>
+        </div>
       )}
       {mini && <div className="mini-wrap"><MiniGame topic={miniTopic!} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMiniTopic(null)} /></div>}
       {paused && !card && <div className="paused" onClick={() => setPaused(false)}>❚❚ 탭해서 계속</div>}
@@ -449,6 +450,8 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   );
 }
 
+// 미니게임 고르기: 방송 주제와 상관없이 셋 중 하나
+const MINI_CHOICES: [Topic, string, string][] = [['song', '♫', '리듬'], ['game', '✦', '슈팅'], ['talk', '♡', '글자 퍼즐']];
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 // design/landscape/assets/buttons 의 반응 버튼 (연결 순서 laugh, thank, wow, answer, block)
 const REACT_FILE: Record<Mood, string> = { lol: 'laugh', love: 'thank', wow: 'wow', ask: 'answer', troll: 'block' };

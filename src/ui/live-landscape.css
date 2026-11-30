@@ -222,7 +222,7 @@
 }
 
 /* ===== 미니게임 도전 버튼: 콤보가 쌓이면 화면 가운데에 크게 (빨리 누르고 싶게) ===== */
-.mini-offer { position: absolute; z-index: 15; left: 50%; top: 46%; width: min(300px, 62vw); aspect-ratio: 1.7; transform: translate(-50%, -50%); padding: 0; border: 0; background: none;
+.mini-offer { position: absolute; z-index: 15; left: 50%; top: 46%; width: min(420px, 86vw); aspect-ratio: 2.1; transform: translate(-50%, -50%); padding: 0; border: 0; background: none;
   font-family: var(--font); color: #fff; animation: mo-in .35s cubic-bezier(.2, 1.8, .4, 1) both; touch-action: manipulation; }
 .mini-offer .mo-rays { position: absolute; inset: -55%; border-radius: 50%; pointer-events: none;
   background: repeating-conic-gradient(from 0deg, #fff6b055 0 8deg, transparent 8deg 20deg); -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent);
@@ -239,7 +239,6 @@
 .mini-offer .mo-ring i { position: absolute; inset: 0; background: linear-gradient(90deg, #fff39b, #ff5aa8); transform-origin: left; animation: mo-time var(--t) linear both; }
 .mini-offer .mo-spark { position: absolute; left: 50%; top: 50%; font-style: normal; color: #fff39b; font-size: 18px; text-shadow: 0 0 8px #fff; pointer-events: none;
   animation: mo-spark 1.2s ease-out infinite; animation-delay: calc(var(--i) * -.12s); transform: rotate(calc(var(--i) * 36deg)) translateY(-120px); }
-.mini-offer:active .mo-body { transform: scale(.95); }
 @keyframes mo-in { from { transform: translate(-50%, -50%) scale(.2) rotate(-12deg); opacity: 0; } }
 @keyframes mo-spin { to { transform: rotate(360deg); } }
 @keyframes mo-beat { from { transform: scale(1); } to { transform: scale(1.06); } }
@@ -247,3 +246,22 @@
 @keyframes mo-time { to { transform: scaleX(0); } }
 @keyframes mo-spark { 0% { opacity: 0; transform: rotate(calc(var(--i) * 36deg)) translateY(-70px) scale(.5); } 40% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--i) * 36deg)) translateY(-140px) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .mini-offer, .mini-offer * { animation-duration: 0s !important; animation-iteration-count: 1 !important; } .mini-offer .mo-ring i { animation: mo-time var(--t) linear both !important; } }
+
+/* 고르기 버튼 셋 (엄지로 누르기 좋게 큼직하게) */
+.mini-offer .mo-choices { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 6px; width: 92%; }
+.mo-pick { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 14px; border: 3px solid #fff; color: #fff;
+  font-family: var(--font); box-shadow: 0 4px 0 #3d1a6a, 0 0 14px #fff8; animation: mo-pick-in .3s cubic-bezier(.2, 1.8, .4, 1) both; }
+.mo-pick span { font-size: 20px; line-height: 1; } .mo-pick b { font-size: 16px; -webkit-text-stroke: 0; text-shadow: 0 2px 0 #3d1a6a; }
+.mo-pick.mo-song { background: linear-gradient(#ff9ad2, #e0458f); animation-delay: .05s; } .mo-pick.mo-game { background: linear-gradient(#8fb2ff, #4f5fe0); animation-delay: .12s; } .mo-pick.mo-talk { background: linear-gradient(#ffd36e, #f08a24); animation-delay: .19s; }
+.mo-pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #3d1a6a; }
+.mini-offer .mo-body > b { font-size: clamp(22px, 4vw, 30px); }
+@keyframes mo-pick-in { from { transform: translateY(14px) scale(.6); opacity: 0; } }
+/* 고르기 창: 버튼 글자는 작게(위 큰 제목 규칙 덮어쓰기), 창은 흔들지 않는다(누르기 편하게) — 반짝임은 빛줄기 · 테두리로만 */
+.mini-offer .mo-pick b { font-size: 15px; line-height: 1.1; -webkit-text-stroke: 0; white-space: nowrap; }
+.mini-offer .mo-body { animation: mo-glow .6s ease-in-out infinite alternate; }
+@keyframes mo-glow { from { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff8fd0, 0 0 30px 6px #ffd35c88, 0 10px 0 4px #6b3fc4; } to { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffd35c, 0 0 46px 14px #ff8fd0aa, 0 10px 0 4px #6b3fc4; } }
+/* 가로: 왼쪽 점수판과 오른쪽 채팅 사이(캐릭터 자리)에만 뜬다 — 채팅 · 버튼을 가리지 않게 */
+@media (min-aspect-ratio: 5/4) { .mini-offer { width: min(340px, 37vw); aspect-ratio: auto; height: auto; top: 50%; } .mini-offer .mo-body { position: relative; padding: 10px 0 12px; } }
+/* 세로: 위쪽 정보와 채팅 사이 */
+@media (max-aspect-ratio: 1/1) { .mini-offer { width: min(360px, 92vw); aspect-ratio: auto; top: calc(var(--st) + 2.5em + 143px); transform: translateX(-50%); animation-name: mo-in-top; } .mini-offer .mo-body { position: relative; padding: 5px 0 7px; gap: 0; } .mini-offer .mo-body > b { font-size: 21px; } .mini-offer .mo-pick { min-height: 44px; } .mini-offer .mo-ring { bottom: -10px; } }
+@keyframes mo-in-top { from { transform: translateX(-50%) scale(.2) rotate(-12deg); opacity: 0; } }
