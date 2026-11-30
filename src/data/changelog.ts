@@ -5,6 +5,15 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.34', date: '2026-12-01',
+    notes: [
+      '리듬 타격음이 반짝이는 \'찰칵\'으로! 플릭은 \'휙\', 롱노트 끝은 \'치잉\', 10콤보마다 \'샤라랑\' (설정에서 드럼으로 바꿀 수 있어요)',
+      '옆으로 긋는 플릭 노트 등장: 화살표 노트를 누르고 그 쪽으로 쓱',
+      '곡 시작에 레이저 무대 제목 카드, 왼쪽 위에 랭크(D~SS) · 라이브 점수',
+      '곡이 끝나면 LIVE CLEAR / FULL COMBO / ALL PERFECT!',
+    ],
+  },
+  {
     version: '3.33', date: '2026-12-01',
     notes: [
       '리듬 게임 무대가 새로워졌어요: 빛나는 네온 트랙 · 두 줄 판정선 · 빛나는 노트',
