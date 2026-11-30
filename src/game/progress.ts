@@ -146,7 +146,8 @@ export function cardBonus(id: string, lv: number) {
   const d = CARD_DEF[id];
   return RARITY_BASE[d.r] * (1 + 0.25 * (lv - 1));
 }
-export function bonus(s: GameState, kind: BonusKind) {
+/** 응원단(편성한 팬카드)만의 보너스 (배율 적용 전) */
+export function squadBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const id of s.squad ?? []) {
     if (!id) continue;
@@ -156,8 +157,12 @@ export function bonus(s: GameState, kind: BonusKind) {
     if (d.kind === kind) b += cardBonus(id, c.lv);
     if (id === 'raid3' && kind === 'xp') b += cardBonus(id, c.lv) / 2;
   }
-  b += cosBonus(s, kind);
-  return kind === 'quality' ? b * 0.5 : b;
+  return b;
+}
+/** 시청 품질 보너스는 절반만 적용된다 */
+export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
+export function bonus(s: GameState, kind: BonusKind) {
+  return (squadBonus(s, kind) + cosBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {

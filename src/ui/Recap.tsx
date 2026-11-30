@@ -1,0 +1,118 @@
+// 방종 결산 (전면): 방송 성적 · 후원 랭킹 · 팬 성장
+// 이 화면은 넘겨받은 방송 기록(LogEntry) 하나만 읽는다. 정산은 engine.finishLive 에서 한 번만 일어난다.
+// 이 기능 이전 기록에는 없는 값은 '—', 실제 0 은 0 으로 보여 준다.
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CHAR_BY_ID } from '../data/characters';
+import type { GameState, GrowthSnap, LogEntry } from '../game/types';
+import { Avatar, Confetti } from './common';
+import { sfx } from './sound';
+import './live-landscape.css';
+
+const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
+const DASH = '—';
+const n0 = (v: number | undefined, unit = '') => (v === undefined ? DASH : `${v.toLocaleString()}${unit}`);
+const signed = (v: number) => (v > 0 ? `+${v.toLocaleString()}명` : v < 0 ? `−${Math.abs(v).toLocaleString()}명` : '0명');
+
+export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce }: { g: GameState; log: LogEntry; onNext: () => void; nextLabel?: string; reduce: boolean }) {
+  const [tab, setTab] = useState(0);
+  const ch = CHAR_BY_ID[log.outfit] ?? CHAR_BY_ID.luna;
+  const room = log.topic === 'game'; // B: 방송실 기록 분위기 · A: 콘서트 포스터
+  const idol = log.outfit === 'luna' && log.topic === 'song';
+  const grade = log.grade ?? DASH;
+  const club = g.fandomName ? g.fandomName : `${ch.name} 응원단`;
+  const tabs = ['방송 성적', '후원 랭킹', '팬 성장'];
+  return createPortal(
+    <div className={'lr' + (room ? ' lr-b' : '')} style={{ ['--bg' as string]: `url(${land(room ? 'stage.webp' : 'concert.webp')})` }} role="dialog" aria-label="오늘의 방송 결산">
+      {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
+      {idol
+        ? <div className="portrait"><img src={land('luna-idol.webp')} alt="" /></div>
+        : <Avatar outfit={log.outfit} expr={log.grade === 'C' ? 'sad' : 'happy'} pose={log.grade === 'S' ? 'cheer' : null} className="portrait" reduce={reduce} />}
+      <article>
+        <small className="kicker">{ch.name.toUpperCase()}　/　AFTER LIVE · D{log.day}</small>
+        <h1>오늘의 방송 결산</h1>
+        <nav className="lr-tabs">
+          {tabs.map((t, i) => <button key={t} aria-pressed={tab === i} onClick={() => { sfx.tap(); setTab(i); }}>{t}</button>)}
+        </nav>
+        <div className="lr-body">
+          {tab === 0 && <Results log={log} grade={grade} />}
+          {tab === 1 && <Ranking log={log} />}
+          {tab === 2 && <Fans log={log} club={club} />}
+        </div>
+        <div className="actions">
+          <span>{ch.name}의 방송 일지 · {log.sceneTitle}</span>
+          <button className="next" data-skin="btn_primary" onClick={() => { sfx.tap(); onNext(); }}>{nextLabel}　→</button>
+        </div>
+      </article>
+    </div>,
+    document.body,
+  );
+}
+
+function Results({ log, grade }: { log: LogEntry; grade: string }) {
+  const stats: [string, string, string?][] = [
+    ['최종 방송 품질', log.finalQuality === undefined ? DASH : `${log.finalQuality.toFixed(2)}배`],
+    ['평균 텐션', log.avgHype === undefined ? DASH : `${Math.round(log.avgHype)} / 100`],
+    ['팔로워 변화', signed(log.newFollowers), log.newFollowers < 0 ? 'neg' : 'accent'],
+    ['최고 동시 시청', n0(log.peak, '명')],
+    ['순 시청자', n0(log.unique, '명')],
+    ['재방문 시청자', n0(log.revisit, '명')],
+  ];
+  return (
+    <>
+      <div className="lead">
+        <div className="rank" aria-label={`방송 등급 ${grade}`}>{grade}</div>
+        <div><label>최종 방송 점수</label><strong className="total">{n0(log.score)}</strong></div>
+      </div>
+      <dl>{stats.map(([k, v, c]) => <div key={k}><dt>{k}</dt><dd className={c}>{v}</dd></div>)}</dl>
+      <p className="tail">
+        <span>최대 콤보　{n0(log.maxCombo, '회')}</span>
+        <span>채팅 후원　{log.tipsWon === undefined ? DASH : `₩${log.tipsWon.toLocaleString()}`}</span>
+      </p>
+      <p className="tail">
+        <span>하트　+{n0(log.hearts)}</span><span>P　+{log.p.toLocaleString()}</span>
+        {log.won > 0 && <span>수익　₩{log.won.toLocaleString()}</span>}
+        {log.streak ? <span>방송 출석 연속 {log.streak}일</span> : null}
+      </p>
+      {log.self ? <Grow name="내 방송" x={log.self} /> : <Grow name="내 방송" gainOnly={log.xp} />}
+      <p className="tail">“{log.scene}”</p>
+    </>
+  );
+}
+
+function Ranking({ log }: { log: LogEntry }) {
+  if (!log.tipRank) return <p className="empty">이 기록은 후원 랭킹을 모으기 전에 한 방송이에요.</p>;
+  if (!log.tipRank.length) return <p className="empty">이번 방송에는 후원이 없었어요.</p>;
+  return (
+    <ol className="lr-ranks">
+      {log.tipRank.map((r) => (
+        <li key={r.id}><small>{String(r.rank).padStart(2, '0')}</small><b>{r.name}</b><em>₩{r.won.toLocaleString()}</em></li>
+      ))}
+    </ol>
+  );
+}
+
+function Fans({ log, club }: { log: LogEntry; club: string }) {
+  if (!log.club || !log.fanGrowth) return <p className="empty">이 기록은 팬 성장을 모으기 전에 한 방송이에요.</p>;
+  return (
+    <>
+      <Grow name={club} x={log.club} />
+      {log.fanGrowth.map((f) => <Grow key={f.id} name={`애청자 · ${f.name}`} x={f} />)}
+      {!log.fanGrowth.length && <p className="empty">이번 방송에 참석한 애청자가 없어요.</p>}
+      {(log.fanGrowthMore ?? 0) > 0 && <p className="empty">외 {log.fanGrowthMore}명도 애청자 EXP를 받았어요.</p>}
+    </>
+  );
+}
+
+function Grow({ name, x, gainOnly }: { name: string; x?: GrowthSnap; gainOnly?: number }) {
+  if (!x) return (
+    <div className="lr-grow"><div><b>{name}</b><span>레벨 기록 없음</span><em>{gainOnly === undefined ? DASH : `+${gainOnly} EXP`}</em></div></div>
+  );
+  return (
+    <div className="lr-grow">
+      <div><b>{name}</b>　<span>Lv.{x.before.toLocaleString()}{x.lv > x.before ? ` → ${x.lv.toLocaleString()}` : ''}</span><em>+{x.gain.toLocaleString()} EXP</em></div>
+      <div className="lr-track"><i style={{ width: `${Math.min(100, (100 * x.xp) / x.need)}%` }} /></div>
+      <small>{x.xp.toLocaleString()} / {x.need.toLocaleString()} EXP</small>
+    </div>
+  );
+}

@@ -81,3 +81,14 @@ export const CRISIS_RULES = {
   debtStars: 100, // 생활비 연체: 스타 debtStars 개로
   debtWon: 50000, // 빚 이만큼 상환
 };
+
+/** 방종 결산의 팬 성장 (팬카드 강화 레벨과 별개). 후원 금액은 EXP에 더하지 않는다 */
+export const FAN_GROWTH = {
+  base: 5, // 방송에 참석하면
+  perChat: 2, // 일반 채팅 1회당
+  chatCap: 10, // 채팅 EXP를 주는 최대 횟수
+  clubPerFan: 5, // 참석자 1명당 팬클럽 EXP
+  fanNeed: 20, // 애청자 다음 레벨까지 = 현재 레벨 × 20
+  clubNeed: 30, // 팬클럽 다음 레벨까지 = 현재 레벨 × 30
+  logMax: 20, // 방송 기록에 남기는 애청자 수
+};

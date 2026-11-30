@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARDS } from '../game/cards';
 import { CHAR_BY_ID } from '../data/characters';
 import { CHALLENGE } from '../data/rules';
@@ -6,13 +7,16 @@ import { COS_BY_ID } from '../data/cosmetics';
 import { TOPIC_LABEL } from '../game/data';
 import { advanceLive, cardView, ccvAt, LIVE_LEN, optionLocked, resolveCard } from '../game/engine';
 import { MOOD_INFO, MOODS, REACT_WINDOW, SKILL_CD, SKILL_NAME, applyMiniResult, gradeOf, reactChat, useSkill } from '../game/realtime';
-import type { ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
-import { Avatar, Chips, Confetti, CountUp, Sparkles, StageFX, asset, num, short } from './common';
+import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose } from '../game/types';
+import { BONUS_LABEL } from '../data/fans';
+import { bonusMul, squadBonus } from '../game/progress';
+import { cosBonus, lookMap } from '../game/closet';
+import { Avatar, Chips, Confetti, CountUp, Sparkles, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
 import { MiniGame, type MiniResult } from './Mini';
 import { sfx, say } from './sound';
+import './live-landscape.css';
 
-const TOPIC_ICON = { talk: '🗯️', game: '🎮', song: '🎤' } as const;
 interface Fly { id: number; text: string; lane: number; color: string; dur: number; big?: boolean }
 interface Reaction { expr: Expr | null; pose: Pose | null; motion: string; until: number }
 
@@ -210,8 +214,6 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     return () => clearInterval(id);
   }, [sub?.t, subOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ===== 글래스 채팅 (최근 5줄) =====
-  const glass = L.chats.slice(0, L.shownChats).filter((c) => c.mood || c.sys || c.kind).slice(-5);
   const pendingMoods = new Set(L.chats.slice(0, L.shownChats).filter((c) => c.mood && !c.reacted && L.t - c.t < REACT_WINDOW).map((c) => c.mood!));
 
   const mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -246,57 +248,83 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   const avgHype = L.t > 1 ? L.hypeSum / L.t : L.hype;
   const liveGrade = gradeOf(avgHype, L.hits, L.misses);
   const eqBg = COS_BY_ID[g.equip?.bg ?? '']?.art;
-  const room = eqBg ? eqBg : 'stage_live';
 
-  return (
-    <div className={'screen live-screen topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '')}>
-      <div className="live-bg" style={{ backgroundImage: `url(${asset(room)})` }} />
-      <div className="live-light" />
-      <StageFX color={ch.color} hot={L.hype >= 70} />
-      <div className="rec-corners" /><div className="onair-neon">ON AIR</div>
+  // ===== 가로 방송 구도 (design/landscape preview) =====
+  // A = 소통 방송(캐릭터가 화면을 채움), B = 게임 송출(게임 화면 + 오른쪽 아래 작은 아바타). 보기만 바뀌고 방송 규칙은 같다
+  const [mode, setMode] = useState<'a' | 'b'>(L.topic === 'game' ? 'b' : 'a');
+  // 시작 2.4초: 응원단 · 착용 꾸미기 보너스를 따로 보여 준다 (서로 합치지 않음)
+  const [buffs, setBuffs] = useState(() => liveBuffs(g));
+  useEffect(() => { const id = window.setTimeout(() => setBuffs([]), 2400); return () => clearTimeout(id); }, []);
+  const idol = ch.id === 'luna' && L.topic === 'song' && !lookMap(g).luna; // 루나 대표 공연 착장 (한 포즈 원화)
+  const bgArt = eqBg ? asset(eqBg) : mode === 'b' ? asset('life_day') : land('stage.webp');
+  const tier = cutin?.tier ?? 0;
+  const lines = L.chats.slice(0, L.shownChats);
+  const miniName = L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자';
+  const avatar = (cls: string) => idol
+    ? <div className={cls + ' ls-idol'}><div className={'avatar-motion ' + (reduce ? '' : rxOn ? rx.motion : '')}><img className="on" src={land('luna-idol.webp')} alt={`방송 중인 ${ch.name}`} /></div></div>
+    : <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
+
+  // 세로 앱 틀(.app) 밖, 화면 전체에 그린다
+  return createPortal(
+    <div className={'screen live-screen ls ls-' + mode + ' topic-' + L.topic + (flash && !reduce ? ' flash-' + flash : '') + (L.hype >= 70 ? ' hot' : '') + (tier === 3 ? ' gold' : tier === 2 ? ' special' : '')}>
+      {/* 1. 배경 · 2. 캐릭터(또는 게임 화면) */}
+      <div className="ls-bg" style={{ backgroundImage: `url(${bgArt})` }} />
+      {mode === 'a' && avatar('ls-avatar')}
+      {mode === 'b' && (
+        <div className="ls-gamefeed">
+          <article>
+            <b>{ch.name} · {TOPIC_LABEL[L.topic]} 실황</b>
+            <p>{sub ? sub.text : `${TOPIC_LABEL[L.topic]} 방송을 시작했어요`}</p>
+          </article>
+        </div>
+      )}
+      {mode === 'b' && avatar('ls-avatar mini')}
+      {/* 3. 빛 */}
       {!reduce && L.hype >= 70 && <Sparkles n={12} />}
-      <div className="live-char">
-        <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className="live-avatar" model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />
-      </div>
-
-      {/* 흐르는 채팅 */}
+      {tier === 3 && <div className="ls-spark" aria-hidden>{Array.from({ length: reduce ? 0 : 28 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 99}%`, ['--y' as string]: `${(i * 23) % 95}%`, ['--s' as string]: `${8 + (i % 6) * 3}px`, ['--d' as string]: `-${(i % 10) / 10}s` }} />)}</div>}
       <div className="nico" aria-hidden>
-        {flies.map((f) => (
-          <span key={f.id} className={'fly' + (f.big ? ' big' : '')} style={{ top: `${f.lane * 13 + 2}%`, animationDuration: `${f.dur}s`, color: f.big ? f.color : undefined }}>{f.text}</span>
+        {flies.filter((f) => f.big).map((f) => (
+          <span key={f.id} className="fly big" style={{ top: `${f.lane * 9 + 14}%`, animationDuration: `${f.dur}s`, color: f.color }}>{f.text}</span>
         ))}
       </div>
+      <div className="heart-fountain" aria-hidden>{hearts.map((h) => <span key={h.id} style={{ right: `${h.x + 30}%` }}>{h.e}</span>)}</div>
 
-      {/* 상단 바 */}
-      <div className="live-top">
-        <span className="live-badge" data-skin="live_badge">● LIVE</span>
-        <span className="lt-time">{mm(L.t)}</span>
-        <span className="lt-topic">{TOPIC_ICON[L.topic]} {TOPIC_LABEL[L.topic]}{L.challenge ? ' 🔥' : ''}</span>
-        <span className="lt-view">👁 <b><CountUp value={watching} dur={400} /></b></span>
-        <span className="lt-score"><b><CountUp value={L.score} dur={300} /></b><em className={'g-' + liveGrade}>{liveGrade}</em></span>
+      {/* 4. 창: 상단 · 점수 · 채팅 */}
+      <div className="ls-top">
+        <span className="ls-tag" data-skin="live_badge">● LIVE</span>
+        <b>{ch.name}</b>
+        <b className="num">{mm(L.t)}</b>
+        <b><span aria-label="시청 중">👁</span> <CountUp value={watching} dur={400} /></b>
+        {L.challenge && <b>🔥 도전</b>}
       </div>
-      <div className="live-prog"><i style={{ width: `${(L.t / LIVE_LEN) * 100}%` }} />
-        {L.fixedCardId && <em style={{ left: '40%' }}>◆</em>}
-        {L.auxCardId && <em style={{ left: '80%' }}>◇</em>}
+      <div className="ls-prog" aria-hidden><i style={{ width: `${(L.t / LIVE_LEN) * 100}%` }} />
+        {L.fixedCardId && <em style={{ left: '40%' }} />}
+        {L.auxCardId && <em style={{ left: '80%' }} />}
       </div>
-      <div className="live-sub2">🚶 {short(visits)} · 💜 {short(g.followers)}</div>
+      <div className="ls-score">
+        <small>방송 점수</small>
+        <b><CountUp value={L.score} dur={300} /></b>
+        <em>{liveGrade}{L.combo >= 2 ? `　${L.combo} COMBO` : ''}</em>
+        <small className="ls-visits">🚶 {short(visits)} · 💜 {short(g.followers)}</small>
+      </div>
+      <ChatLog lines={lines} t={L.t} />
 
-      <div className="hype" aria-label="텐션">
-        <div className="hype-bar"><i style={{ height: `${L.hype}%` }} className={L.hype >= 70 ? 'hot' : ''} /></div>
-        <span>{L.hype >= 70 ? '🔥' : L.hype < 25 ? '🥶' : '🙂'}</span>
+      {/* 알림 · 판정 · 자막 · 후원 컷인 (채팅 창은 가리지 않는다) */}
+      <div className="ls-pop-area">
+        {buffs.length > 0 && <div className="ls-pop"><small>방송 시작 효과</small>{buffs.map((x) => <span key={x}>{x}</span>)}</div>}
+        {cutin && (
+          <div className={'ls-pop tip t' + cutin.tier} key={cutin.who + cutin.amt}>
+            <small>{cutin.tier >= 2 ? 'SPECIAL' : 'SUPER CHAT'}</small>
+            <strong>₩{cutin.amt.toLocaleString()}</strong>
+            <span>{cutin.who} 님{cutin.tier >= 2 ? '의 스페셜 응원 ✦' : '이 후원했어요'}</span>
+            {!reduce && cutin.tier >= 2 && <Confetti />}
+          </div>
+        )}
+        {alerts.map((a) => <div key={a.id} className={'ls-alert a-' + a.kind} data-skin={'alert_' + a.kind}>{a.text}</div>)}
+        {fxShow.map((f) => <div key={f.id} className={'ls-fx' + (f.good ? ' good' : ' bad') + (f.kind === 'skill' ? ' big' : '')} data-skin={f.kind === 'skill' && f.text.startsWith('PERFECT') ? 'fx_perfect' : undefined}>{f.text}</div>)}
+        {mode === 'a' && subOn && sub && !card && <div className={'ls-say' + (st.bigSubtitle ? ' big' : '')} key={sub.t}><b>{ch.name}</b>{sub.text}</div>}
       </div>
-      {L.combo >= 2 && <div className={'combo' + (L.combo >= 10 ? ' mega' : '')} key={L.combo}>{L.combo}<small>COMBO</small></div>}
-
-      <div className="alerts">{alerts.map((a) => <div key={a.id} className={'alert a-' + a.kind} data-skin={'alert_' + a.kind}>{a.text}</div>)}</div>
-      <div className="fxs">{fxShow.map((f) => <div key={f.id} className={'fx' + (f.good ? ' good' : ' bad') + (f.kind === 'skill' ? ' big' : '')} data-skin={f.kind === 'skill' && f.text.startsWith('PERFECT') ? 'fx_perfect' : undefined}>{f.text}</div>)}</div>
-      {subOn && sub && !card && <div className={'bubble live-say' + (st.bigSubtitle ? ' big' : '')} key={sub.t}>{sub.text}</div>}
       {L.raid && L.t >= 30 && L.t < 34 && !reduce && <div className="raid-fx" data-skin="fx_raid">RAID!</div>}
-      <div className="heart-fountain" aria-hidden>{hearts.map((h) => <span key={h.id} style={{ right: `${h.x}%` }}>{h.e}</span>)}</div>
-
-      {/* 글래스 채팅 */}
-      <div className="glass-chat">
-        {glass.length === 0 && <div className="gc-line sys">… 조용하다. 첫 채팅을 기다리는 중</div>}
-        {glass.map((c, i) => <GlassRow key={L.shownChats + '-' + i + c.t} c={c} t={L.t} />)}
-      </div>
 
       {aiming && (
         <div className="aim" onClick={fireSkill}>
@@ -306,42 +334,37 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
         </div>
       )}
 
+      {/* 5. 조작: 반응 버튼 · 트레이 · 송출 전환 */}
       {L.finished ? (
         <LiveEnd g={g} onFinish={onFinish} reduce={reduce} />
       ) : (
-        <div className="live-bottom">
-          <div className="react-row" data-tut="react">
+        <>
+          <div className="ls-react" data-tut="react">
             {MOODS.map((m) => (
-              <button key={m} className={'react r-' + m + (pendingMoods.has(m) ? ' want' : '')} data-skin={'react_' + m} onClick={() => react(m)} disabled={!!card}>
-                <span className="ico"><i>{MOOD_INFO[m].icon}</i></span>
-                <small>{MOOD_INFO[m].label}</small>
+              <button key={m} className={'ls-rx r-' + m + (pendingMoods.has(m) ? ' want' : '')} data-skin={'react_' + m} onClick={() => react(m)} disabled={!!card} aria-label={MOOD_INFO[m].label}>
+                <img src={land(`buttons/react-${REACT_FILE[m]}.svg`)} alt="" draggable={false} />
               </button>
             ))}
-            <button className={'react skill' + (skillReady ? ' ready' : '') + (aiming ? ' aiming' : '')} data-skin="react_skill" onClick={fireSkill} disabled={!!card}
-              style={{ ['--p' as string]: `${skillPct}%` }}>
-              <span className="ico"><i>{TOPIC_ICON[L.topic]}</i></span>
-              <small>{aiming ? '지금!' : skillReady ? '필살기' : '충전'}</small>
+            <button className={'ls-rx skill' + (skillReady ? ' ready' : '') + (aiming ? ' aiming' : '')} data-skin="react_skill" onClick={fireSkill} disabled={!!card}
+              aria-label={aiming ? '지금!' : skillReady ? '필살기' : '필살기 충전 중'} style={{ ['--p' as string]: `${skillPct}%` }}>
+              <img src={land('icons/bolt.svg')} alt="" /><span>{aiming ? '지금!' : skillReady ? '필살기' : `충전 ${Math.floor(skillPct)}%`}</span>
             </button>
           </div>
-          {miniReady && <button className="mini-go" onClick={() => { sfx.tap(); setMini(true); }}>{TOPIC_ICON[L.topic]} 도전! {L.topic === 'song' ? '리듬' : L.topic === 'game' ? '슈팅' : '타자'} 미니게임</button>}
-          <div className="live-ctrl">
-            {([1, 2] as const).map((v) => (
-              <button key={v} className={'chipbtn' + (st.speed === v ? ' on' : '')} onClick={() => setSetting({ speed: v })}>{v}x</button>
-            ))}
-            <button className={'chipbtn' + (st.autoPlay ? ' on' : '')} data-skin="ctrl_auto" onClick={() => setSetting({ autoPlay: !st.autoPlay })}>AUTO</button>
-            <button className="chipbtn" data-skin={paused ? 'ctrl_play' : 'ctrl_pause'} onClick={() => setPaused(!paused)}>{paused ? '▶' : '❚❚'}</button>
-            <button className="chipbtn" data-skin="ctrl_skip" onClick={skip}>⏭</button>
+          <div className="ls-tray">
+            <span>텐션</span><i className={'ls-meter' + (L.hype >= 70 ? ' hot' : '')} style={{ ['--h' as string]: `${L.hype}%` }} aria-label={`텐션 ${Math.round(L.hype)}`} />
+            <button onClick={() => setSetting({ speed: st.speed === 2 ? 1 : 2 })} aria-label="배속">{st.speed}×</button>
+            <button className={st.autoPlay ? 'on' : ''} data-skin="ctrl_auto" onClick={() => setSetting({ autoPlay: !st.autoPlay })}>{st.autoPlay ? 'AUTO' : '수동'}</button>
+            {miniReady && <button className="mini" onClick={() => { sfx.tap(); setMini(true); }}>{miniName} 도전</button>}
+            <button data-skin="ctrl_skip" onClick={skip} aria-label="빨리 감기">⏭</button>
           </div>
-        </div>
+          <div className="ls-foot">
+            <button onClick={() => setMode(mode === 'a' ? 'b' : 'a')}>{mode === 'a' ? '게임 방송' : '소통 방송'}</button>
+            <button data-skin={paused ? 'ctrl_play' : 'ctrl_pause'} onClick={() => setPaused(!paused)}>{paused ? '▶　재개' : 'Ⅱ　일시정지'}</button>
+          </div>
+        </>
       )}
 
       {mini && <div className="mini-wrap"><MiniGame topic={L.topic} skillLv={skillLv} char={ch.id as 'luna'} onDone={finishMini} onCancel={() => setMini(false)} /></div>}
-      {cutin && (
-        <div className={'donate-cut t' + cutin.tier} key={cutin.who + cutin.amt}>
-          <div className="dc-band"><small>SUPER CHAT</small><b>₩{cutin.amt.toLocaleString()}</b><span>{cutin.who} 님 후원!</span></div>
-          {!reduce && <Confetti />}
-        </div>
-      )}
       {paused && !card && <div className="paused" onClick={() => setPaused(false)}>❚❚ 탭해서 계속</div>}
 
       {card && (
@@ -369,23 +392,54 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
         </div>
       )}
       {tut && !card && !L.finished && <Guide target="react" text="채팅 옆 아이콘과 같은 리액션 버튼을 빨리 눌러요! 맞히면 콤보, 하트 채팅엔 애교가 나와요 💕" onSkip={onTut} />}
+    </div>,
+    document.body,
+  );
+}
+
+const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
+// design/landscape/assets/buttons 의 반응 버튼 (연결 순서 laugh, thank, wow, answer, block)
+const REACT_FILE: Record<Mood, string> = { lol: 'laugh', love: 'thank', wow: 'wow', ask: 'answer', troll: 'block' };
+
+/** 방송 시작 효과: 응원단과 착용 꾸미기를 종류별로 따로 */
+function liveBuffs(g: GameState): string[] {
+  const out: string[] = [];
+  for (const k of Object.keys(BONUS_LABEL) as BonusKind[]) {
+    const sq = Math.round(squadBonus(g, k) * bonusMul(k) * 100);
+    const cs = Math.round(cosBonus(g, k) * bonusMul(k) * 100);
+    if (sq > 0) out.push(`응원단　${BONUS_LABEL[k]} +${sq}%`);
+    if (cs > 0) out.push(`착용 꾸미기　${BONUS_LABEL[k]} +${cs}%`);
+  }
+  return out;
+}
+
+/** 채팅 기록: 지난 줄은 그대로 두고, 맨 아래를 보고 있을 때만 새 줄을 따라간다 */
+function ChatLog({ lines, t }: { lines: ChatLine[]; t: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  useLayoutEffect(() => { const b = box.current; if (b && follow.current) b.scrollTop = b.scrollHeight; }, [lines.length]);
+  return (
+    <div className="ls-log" role="log" aria-label="시청자 채팅" ref={box}
+      onScroll={(e) => { const b = e.currentTarget; follow.current = b.scrollTop + b.clientHeight >= b.scrollHeight - 8; }}>
+      {lines.length === 0 && <div className="ls-line sys">… 조용하다. 첫 채팅을 기다리는 중</div>}
+      {lines.map((c, i) => <ChatRow key={i} c={c} t={t} />)}
     </div>
   );
 }
 
-function GlassRow({ c, t }: { c: ChatLine; t: number }) {
-  if (c.sys) return <div className={'gc-line sys' + (c.kind ? ' k-' + c.kind : '')}>{c.text}</div>;
+function ChatRow({ c, t }: { c: ChatLine; t: number }) {
+  if (c.sys) return <div className={'ls-line sys' + (c.kind ? ' k-' + c.kind : '')}>{c.text}</div>;
   const pending = c.mood && !c.reacted && t - c.t < REACT_WINDOW;
   const left = pending ? Math.max(0, 1 - (t - c.t) / REACT_WINDOW) : 0;
   return (
-    <div className={'gc-line' + (c.mood ? ' m-' + c.mood : '') + (pending ? ' pending' : '') + (c.reacted === 1 ? ' ok' : c.reacted === -1 ? ' ng' : '') + (c.kind === 'tip' ? ' tip' : '')}>
+    <div className={'ls-line' + (c.mood ? ' m-' + c.mood : '') + (pending ? ' pending' : '') + (c.reacted === 1 ? ' ok' : c.reacted === -1 ? ' ng' : '') + (c.kind === 'tip' ? ' tip' + ((c.tip ?? 0) < 10000 ? ' small' : '') : '')}>
       {c.mood && (
         <span className="mood" style={{ ['--l' as string]: `${left * 360}deg` }}>
           <em>{c.reacted === 1 ? '✔' : c.reacted === -1 ? '✕' : MOOD_INFO[c.mood].icon}</em>
         </span>
       )}
-      <span className="nick" style={{ color: c.color }}>{c.who}</span>
-      <span className="msg">{c.text}</span>
+      <b style={{ color: c.color }}>{c.who}</b>
+      <span>{c.text}</span>
     </div>
   );
 }

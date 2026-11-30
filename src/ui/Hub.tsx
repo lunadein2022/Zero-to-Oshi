@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ROOM_ART, SKILL_LABEL, TOPIC_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, roomFor, streamCount, todayScenes, topicsAvailable } from '../game/engine';
+import { SKILL_LABEL, TOPIC_LABEL } from '../game/data';
+import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, topicsAvailable } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
 import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab } from '../game/collab';
@@ -11,8 +11,9 @@ import {
 } from '../game/crisis';
 import { canDice, claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName, xpNeed } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
-import { Avatar, Chips, Confetti, CountUp, Gauge, Ico, RewardRow, asset, short, useParticles, won } from './common';
+import { Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
+import { StreamRecap } from './Recap';
 import { say as speak, sfx } from './sound';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
@@ -333,34 +334,11 @@ function NightPanel({ g, msg, onSleep }: { g: GameState; msg: string | null; onS
 // ===================================================================
 // 방종 결과
 // ===================================================================
+/** 방종 결산: 마지막 방송 기록 하나를 전면 결산 화면으로 보여 준다 (onNext = 기존 저녁 전이) */
 export function RecapOverlay({ g, onNext, reduce }: { g: GameState; onNext: () => void; reduce: boolean }) {
   const log = g.logs[g.logs.length - 1];
   if (!log) return null;
-  const grade = log.grade ?? 'B';
-  const room = ROOM_ART[roomFor(g)];
-  return (
-    <div className="recap">
-      <div className="recap-bg" style={{ backgroundImage: `url(${asset(room)})` }} />
-      {!reduce && (grade === 'S' || grade === 'A') && <Confetti n={30} />}
-      <Avatar outfit={log.outfit} expr={grade === 'C' ? 'sad' : grade === 'S' ? 'laugh' : 'happy'} pose={grade === 'S' ? 'cheer' : null} className="recap-avatar" reduce={reduce} motion="m-jump" />
-      <div className={'recap-grade g-' + grade}>{grade}</div>
-      <div className="recap-card" data-skin="panel">
-        <div className="rc-title"><b>D{log.day} 방종</b><span>{log.sceneTitle}</span></div>
-        <div className="stat-grid">
-          <div><span>👁 최고</span><b><CountUp value={log.peak} /></b></div>
-          <div><span>💜 팔로워</span><b className={log.newFollowers < 0 ? 'neg' : 'pos'}>{log.newFollowers >= 0 ? '+' : ''}<CountUp value={log.newFollowers} /></b></div>
-          <div><span>🔥 콤보</span><b>{log.maxCombo ?? 0}</b></div>
-          <div><span>EXP</span><b className="pos">+<CountUp value={log.xp ?? 0} /></b></div>
-          <div><span><Ico n="ic_heart" /> 하트</span><b className="pos">+<CountUp value={log.hearts ?? 0} /></b></div>
-          <div><span>🎟️ P</span><b>+<CountUp value={log.p} /></b></div>
-        </div>
-        {log.won > 0 && <div className="stamp-line">💰 오늘 수익 <b>{won(log.won)}</b>{log.tipsWon ? ` (후원 ${won(log.tipsWon)} 포함)` : ''}</div>}
-        {log.streak ? <div className="stamp-line">📺 방송 출석 도장 쾅! <b>연속 {log.streak}일</b></div> : null}
-        <div className="scene-card">“{log.scene}”</div>
-        <button className="btn primary big" data-skin="btn_primary" onClick={() => { sfx.tap(); onNext(); }}>🌙 저녁으로</button>
-      </div>
-    </div>
-  );
+  return <StreamRecap g={g} log={log} onNext={onNext} reduce={reduce} />;
 }
 
 // ===================================================================

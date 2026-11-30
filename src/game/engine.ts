@@ -14,10 +14,11 @@ import { chance, pick, rand, randInt } from './store';
 import { MINI_P, bumpMission, decorateChats, gradeOf, rollMissions, tickRealtime } from './realtime';
 import { persona } from './persona';
 import {
-  LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin,
+  LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin, xpNeed,
 } from './progress';
+import { fanGrowth, tipRanking } from './recap';
 import type {
-  Profile, CardOption, ChatLine, EventCard, Expr, GameState, LiveState, LiveViewer, LogEntry, Notice,
+  Profile, CardOption, ChatLine, EventCard, Expr, GameState, GrowthSnap, LiveState, LiveViewer, LogEntry, Notice,
   Outfit, Skill, Snapshot, StatDelta, Topic,
 } from './types';
 
@@ -642,7 +643,10 @@ export function finishLive(s: GameState): LogEntry | null {
   s.mental = clamp(s.mental + (peak === 0 ? -3 : qFinal > 0.9 ? 5 : 2) + Math.round(bonus(s, 'mental') * 20));
   // v3 성장 보상
   const gMul = { S: 1.6, A: 1.3, B: 1, C: 0.8 }[grade];
+  const lvBefore = s.lv;
   const xp = addXp(s, Math.round((30 + 45 * s.chapter * s.chapter + peak * 0.75 + (L.score ?? 0) * 0.12 + Math.max(0, newF) * 1.2) * gMul * (s.buff?.xp2 === s.day ? 2 : 1)));
+  const self: GrowthSnap = { before: lvBefore, lv: s.lv, xp: s.xp, need: xpNeed(s.lv), gain: xp };
+  const fg = fanGrowth(s, L);
   const hearts = 20 + (L.hits ?? 0) * 3 + (L.thanks ?? 0) * 10;
   s.hearts += hearts;
   if (grade === 'S') s.stars += 30;
@@ -664,6 +668,7 @@ export function finishLive(s: GameState): LogEntry | null {
     scene: main?.memory ?? (peak === 0 ? '아무도 없는 방에서 끝까지 방송했다' : '평범하게, 그래도 끝까지 방송했다'),
     sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
     tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
+    score: L.score ?? 0, avgHype, finalQuality: qFinal, self, tipRank: tipRanking(L), club: fg.club, fanGrowth: fg.fans, fanGrowthMore: fg.more,
   };
   const GR = ['C', 'B', 'A', 'S'];
   if (!s.bestGrade || GR.indexOf(grade) > GR.indexOf(s.bestGrade)) s.bestGrade = grade;

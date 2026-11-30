@@ -170,7 +170,20 @@ export interface LogEntry {
   xp?: number;
   hearts?: number;
   streak?: number;
+  // 방종 결산 (이 기능 이전 기록에는 없음 → 화면에 '—')
+  score?: number; // L.score
+  avgHype?: number; // 평균 텐션 (0~100)
+  finalQuality?: number; // 최종 방송 품질 배율 qFinal
+  self?: GrowthSnap; // 내 방송 레벨: addXp 전후
+  tipRank?: TipRank[]; // 이번 방송에 실제로 뜬 후원을 보낸 사람별로 합산
+  club?: GrowthSnap; // 팬클럽 공동 레벨
+  fanGrowth?: (GrowthSnap & { id: string; name: string })[]; // 참석한 애청자 개인 레벨 (EXP 많은 순)
+  fanGrowthMore?: number; // 기록에서 생략한 참석자 수
 }
+
+/** 성장 전후 스냅샷: before → lv, 지금 xp / 다음 레벨까지 need */
+export interface GrowthSnap { before: number; lv: number; xp: number; need: number; gain: number }
+export interface TipRank { id: string; name: string; won: number; rank: number }
 
 export interface Clip {
   id: string;
@@ -242,6 +255,8 @@ export interface GameState {
   promise: Promise | null;
   fans: Record<string, FanRecord>;
   anonCounter: number;
+  fanExp?: Record<string, { lv: number; xp: number }>; // 애청자 개인 레벨 (팬카드 강화와 별개)
+  clubExp?: { lv: number; xp: number }; // 팬클럽(응원단) 공동 레벨
   logs: LogEntry[];
   clips: Clip[];
   letters: { day: number; from: string; text: string }[];

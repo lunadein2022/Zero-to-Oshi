@@ -14,6 +14,7 @@ import {
 } from './engine';
 import { LV_GATE, bonus, pull, questList, rollDice } from './progress';
 import { applyMiniResult } from './realtime';
+import { tipRanking } from './recap';
 import type { GameState } from './types';
 
 const game = (over: Partial<GameState> = {}) => {
@@ -351,5 +352,73 @@ describe('관리자 도구', () => {
     const s = game();
     levelTo(s, 150);
     expect(s.lv).toBe(150);
+  });
+});
+
+describe('방종 결산 기록', () => {
+  it('점수 · 평균 텐션 · 품질 · 내 방송 EXP 전후를 기록한다', () => {
+    const s = veteran(game());
+    const lv0 = s.lv;
+    const e = runLive(s);
+    expect(e.score).toBe(s.live!.score);
+    expect(e.avgHype).toBeGreaterThanOrEqual(0);
+    expect(e.avgHype).toBeLessThanOrEqual(100);
+    expect(e.finalQuality).toBeGreaterThan(0);
+    expect(e.self).toMatchObject({ before: lv0, lv: s.lv, xp: s.xp, gain: e.xp });
+    expect(e.self!.xp).toBeLessThan(e.self!.need);
+  });
+  it('후원 랭킹은 화면에 뜬 후원만 보낸 사람별로 합치고, 같은 금액은 공동 순위', () => {
+    const s = veteran(game());
+    const e = runLive(s);
+    const L = s.live!;
+    const shownTips = L.chats.slice(0, L.shownChats).filter((c) => c.kind === 'tip').reduce((a, c) => a + (c.tip ?? 0), 0);
+    expect(e.tipRank!.reduce((a, r) => a + r.won, 0)).toBe(shownTips);
+    expect(e.tipRank!.reduce((a, r) => a + r.won, 0)).toBe(e.tipsWon);
+    for (let i = 1; i < e.tipRank!.length; i++) {
+      const [a, b] = [e.tipRank![i - 1], e.tipRank![i]];
+      expect(b.won).toBeLessThanOrEqual(a.won);
+      expect(b.rank).toBe(b.won === a.won ? a.rank : i + 1);
+    }
+  });
+  it('참석한 애청자마다 EXP, 팬클럽은 참석자 수 × 5, 다음 방송에 이어진다', () => {
+    const s = veteran(game());
+    const e1 = runLive(s);
+    const n = new Set(s.live!.viewers.map((v) => v.id)).size;
+    expect(e1.club!.gain).toBe(n * 5);
+    for (const f of e1.fanGrowth!) {
+      expect(f.gain).toBeGreaterThanOrEqual(5);
+      expect(f.gain).toBeLessThanOrEqual(25);
+      expect(s.fanExp![f.id]).toEqual({ lv: f.lv, xp: f.xp });
+    }
+    const club1 = { ...s.clubExp! };
+    s.live = null; s.phase = 'studio'; s.day++;
+    const e2 = runLive(s);
+    expect(e2.club!.before).toBe(club1.lv);
+  });
+  it('후원 랭킹: 같은 사람은 합치고, 아직 안 뜬 후원은 빼고, 동점은 공동 순위', () => {
+    const tip = (who: string, fanId: string | undefined, amt: number) => ({ t: 1, who, color: '', shape: '', text: '', kind: 'tip' as const, tip: amt, fanId });
+    const L = { chats: [tip('귤껍질', 'gyul', 10000), tip('낮은도', 'lowdo', 30000), tip('귤껍질', 'gyul', 20000), tip('막차', 'last', 5000), tip('모서리', 'corner', 99000)], shownChats: 4 } as unknown as Parameters<typeof tipRanking>[0];
+    expect(tipRanking(L)).toEqual([
+      { id: 'gyul', name: '귤껍질', won: 30000, rank: 1 },
+      { id: 'lowdo', name: '낮은도', won: 30000, rank: 1 },
+      { id: 'last', name: '막차', won: 5000, rank: 3 },
+    ]);
+    expect(tipRanking({ chats: [], shownChats: 0 } as unknown as Parameters<typeof tipRanking>[0])).toEqual([]);
+  });
+  it('같은 방송을 두 번 정산하지 않는다', () => {
+    const s = veteran(game());
+    runLive(s);
+    const club = { ...s.clubExp! }, fans = JSON.stringify(s.fanExp), lv = s.lv, n = s.logs.length;
+    finishLive(s);
+    expect(s.clubExp).toEqual(club);
+    expect(JSON.stringify(s.fanExp)).toBe(fans);
+    expect([s.lv, s.logs.length]).toEqual([lv, n]);
+  });
+  it('이전 버전 세이브는 애청자 · 팬클럽 Lv.1 EXP 0 에서 시작한다', () => {
+    const s = veteran(game());
+    delete s.fanExp; delete s.clubExp;
+    const e = runLive(s);
+    expect(e.club!.before).toBe(1);
+    for (const f of e.fanGrowth!) expect(f.before).toBe(1);
   });
 });
