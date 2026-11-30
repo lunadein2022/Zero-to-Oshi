@@ -1,6 +1,7 @@
 import type { GameState, Meta, Snapshot } from './types';
 import { initV3 } from './progress';
 import { enterCrisis } from './crisis';
+import { forcePhase } from './fsm';
 
 // ===== 저장된 난수 (mulberry32) =====
 export function rand(s: { rng: number }): number {
@@ -76,7 +77,7 @@ function migrate1(s: GameState) {
   s.missionLog = [];
   s.challengeNext = false;
   s.live = null;
-  if (s.phase === 'live') s.phase = 'studio';
+  if (s.phase === 'live') forcePhase(s, 'studio', '세이브 복구: 방송 중에 꺼짐');
   s.version = 2;
 }
 export function saveGame(s: GameState | null) {

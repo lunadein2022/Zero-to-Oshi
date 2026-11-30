@@ -7,6 +7,8 @@ import { addXp, grant, stampStream, track } from './progress';
 import { bumpMission } from './realtime';
 import { rand } from './store';
 import type { GameState, Reward } from './types';
+import { goPhase } from './fsm';
+import { emit } from '../core/bus';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
@@ -24,7 +26,8 @@ export function startCollab(s: GameState, rivalId: string) {
   if (!r || !canCollab(s) || r.char === s.outfit) return false;
   const them = COLLAB.rounds.map((t) => Math.round(clamp(r.rating + (t === r.best ? COLLAB.bestBonus : 0) + (rand(s) - 0.5) * COLLAB.swing)));
   s.collab = { rival: rivalId, them, me: [] };
-  s.phase = 'collab';
+  goPhase(s, 'collab');
+  emit('collab:start', { rival: rivalId });
   return true;
 }
 
@@ -76,7 +79,8 @@ export function finishCollab(s: GameState): CollabResult | null {
   track(s, 'follow', followers);
   if (grade === 'S' || grade === 'A') bumpMission(s, 'grade', 1);
   s.collab = null;
-  s.phase = 'evening';
+  goPhase(s, 'evening');
+  emit('collab:finish', { rival: c.rival, win });
   return { rival: c.rival, win, me: c.me, them: c.them, reward, followers, firstWin };
 }
 
@@ -84,5 +88,5 @@ export function finishCollab(s: GameState): CollabResult | null {
 export function quitCollab(s: GameState) {
   if (!s.collab || s.collab.me.length > 0) return;
   s.collab = null;
-  s.phase = 'studio';
+  goPhase(s, 'studio');
 }

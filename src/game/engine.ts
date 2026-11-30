@@ -18,6 +18,8 @@ import {
   LV_GATE, addXp, bonus, clv, gearQuality, glv, initV3, joinCrew, stampStream, track, welcomeGifts, checkLogin, xpNeed,
 } from './progress';
 import { fanGrowth, tipRanking } from './recap';
+import { goPhase } from './fsm';
+import { emit } from '../core/bus';
 import type {
   Profile, CardOption, ChatLine, EventCard, Expr, GameState, GrowthSnap, LiveState, LiveViewer, LogEntry, Notice,
   Outfit, Skill, Snapshot, StatDelta, Topic,
@@ -152,7 +154,7 @@ export function optionLocked(s: GameState, o: CardOption): string | null {
 // 낮(현생)
 // =====================================================================
 export function startDay(s: GameState) {
-  s.phase = 'day';
+  goPhase(s, 'day');
   rollMissions(s);
   if (s.buff?.xp2 && s.buff.xp2 < s.day) s.buff = {};
   s.dayAction = null;
@@ -210,7 +212,7 @@ export function doDayAction(s: GameState, id: string) {
   if (!a || s.dayAction) return;
   applyDelta(s, a.effects);
   s.dayAction = id;
-  s.phase = 'studio';
+  goPhase(s, 'studio');
   if (id !== 'sleep') countLifeAction(s); // 현생 비상: 현생 행동 횟수
 }
 
@@ -459,7 +461,8 @@ export function startLive(s: GameState, topic: Topic) {
   };
   s.challengeNext = false;
   if (s.breather > 0) s.breather--;
-  s.phase = 'live';
+  goPhase(s, 'live');
+  emit('live:start', { topic, day: s.day });
 }
 
 function recallLine(s: GameState, id: string, topic: Topic): string | null {
@@ -685,7 +688,8 @@ export function finishLive(s: GameState): LogEntry | null {
     s.clips.push({ id: `clip${s.clips.length + 1}`, day: s.day, title: `[편집자 컷] ${main.title}`, scene: main.memory, expr: main.expr ?? 'neutral', outfit: s.outfit, grade, views: Math.round(s.followers * (0.3 + rand(s))) });
     s.pendingClipBoost = (2 + s.followers * 0.015) * persona(s).clipMul;
   }
-  s.phase = 'recap';
+  goPhase(s, 'recap');
+  emit('live:finish', { topic: L.topic, grade, score: L.score ?? 0 });
   return entry;
 }
 
@@ -699,7 +703,7 @@ export function skipStream(s: GameState) {
   s.mental = clamp(s.mental + 6);
   if (s.restStreak >= 3) s.followers = Math.max(0, s.followers - Math.round(s.followers * 0.015));
   s.live = null;
-  s.phase = 'evening';
+  goPhase(s, 'evening');
 }
 
 // =====================================================================
@@ -764,7 +768,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   if (id === 'allnight') s.flags.push('allnight');
   s.eveningAction = id;
   bumpMission(s, 'evening', 1);
-  s.phase = 'night';
+  goPhase(s, 'night');
   return msg;
 }
 

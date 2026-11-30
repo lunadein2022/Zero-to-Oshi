@@ -1,0 +1,80 @@
+// 상태 머신 · 이벤트 버스
+import { afterEach, describe, expect, it } from 'vitest';
+import { clearBus, emit, on } from '../core/bus';
+import { autoPlayDay, newAutoState } from './autoplay';
+import { newGame } from './engine';
+import { PHASE_FLOW, forcePhase, goPhase, invalidLog } from './fsm';
+import type { Phase } from './types';
+
+afterEach(() => { clearBus(); invalidLog.length = 0; });
+const game = () => { const s = newGame({ name: '테스트', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.rng = 4242; s.noticeQueue = []; return s; };
+
+describe('하루 진행 상태 머신', () => {
+  it('봇이 60일을 플레이해도 표에 없는 전환이 한 번도 없다', () => {
+    const s = game(); const st = newAutoState();
+    const seen = new Set<string>();
+    on('phase:change', (e) => { if (!e.forced) seen.add(`${e.from}>${e.to}`); });
+    for (let d = 0; d < 60; d++) autoPlayDay(s, { fav: 'talk' }, st);
+    expect(invalidLog).toEqual([]);
+    for (const t of seen) { const [a, b] = t.split('>') as Phase[]; expect(PHASE_FLOW[a], t).toContain(b); }
+    expect(seen.has('studio>live') && seen.has('live>recap') && seen.has('night>day')).toBe(true);
+  });
+  it('하루가 낮 → 방송 준비 → 라이브 → 결산 → 저녁 → 밤 → 낮 순서로 지나간다', () => {
+    const s = game(); const st = newAutoState();
+    autoPlayDay(s, { fav: 'talk' }, st); // 첫날은 방송 준비부터
+    const order: Phase[] = [];
+    on('phase:change', (e) => order.push(e.to));
+    autoPlayDay(s, { fav: 'talk' }, st);
+    expect(order.slice(0, 2)).toEqual(['studio', 'live']);
+    expect(order).toContain('recap');
+    expect(order.indexOf('evening')).toBeGreaterThan(order.indexOf('recap'));
+    expect(order.at(-1)).toBe('day');
+  });
+  it('잘못된 전환은 막지 않되 기록하고 알린다, 강제 전환은 이유를 남긴다', () => {
+    const s = game(); s.phase = 'day';
+    const bad: string[] = []; const forced: string[] = [];
+    on('phase:invalid', (e) => bad.push(`${e.from}>${e.to}`));
+    on('phase:change', (e) => { if (e.forced) forced.push(e.forced); });
+    goPhase(s, 'recap');
+    expect(s.phase).toBe('recap');
+    expect(bad).toEqual(['day>recap']);
+    expect(invalidLog).toHaveLength(1);
+    forcePhase(s, 'studio', '테스트');
+    expect(forced).toEqual(['테스트']);
+  });
+});
+
+describe('이벤트 버스', () => {
+  it('구독 · 해제, 구독자 하나가 실패해도 나머지는 받는다', () => {
+    const got: number[] = [];
+    const off = on('level:up', (e) => got.push(e.to));
+    on('level:up', () => { throw new Error('구독자 오류'); });
+    on('level:up', (e) => got.push(e.to * 10));
+    const err = console.error; console.error = () => {};
+    emit('level:up', { from: 1, to: 2, tierUp: false });
+    off();
+    emit('level:up', { from: 2, to: 3, tierUp: false });
+    console.error = err;
+    expect(got).toEqual([2, 20, 30]);
+  });
+  it('게임 로직이 레벨업 · 방송 시작/종료를 알린다', () => {
+    const s = game(); const st = newAutoState();
+    const ev: string[] = [];
+    on('live:start', () => ev.push('start')); on('live:finish', (e) => ev.push('finish:' + e.grade)); on('level:up', () => ev.push('lv'));
+    autoPlayDay(s, { fav: 'talk' }, st);
+    expect(ev[0]).toBe('start');
+    expect(ev.some((x) => x.startsWith('finish:'))).toBe(true);
+    expect(ev).toContain('lv');
+  });
+});
+
+describe('사운드 매니저', () => {
+  it('장면과 단계로 배경음악을 고른다 (예전 App 규칙과 같음)', async () => {
+    const { bgmFor } = await import('../managers/soundManager');
+    expect(bgmFor('title', 'live')).toBe('room');
+    expect(bgmFor('finale', 'studio')).toBe('finale');
+    expect(bgmFor('silent', 'day')).toBe('');
+    expect(bgmFor('game', 'live')).toBe('live');
+    expect(bgmFor('game', 'evening')).toBe('room');
+  });
+});

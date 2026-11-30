@@ -9,6 +9,7 @@ import type { BonusKind, GameState, MissionKey, Rarity, Reward } from './types';
 import { cosBonus } from './closet';
 import { CAREER1_QUESTS } from '../data/career';
 import { careerGoalDone } from './career';
+import { emit } from '../core/bus';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
@@ -42,6 +43,7 @@ export function xpNeed(lv: number) {
 export function addXp(s: GameState, n: number) {
   n = Math.round(n * (1 + bonus(s, 'xp')));
   if (n <= 0) return 0;
+  const lv0 = s.lv;
   s.xp += n;
   let ups = 0;
   while (s.xp >= xpNeed(s.lv)) {
@@ -62,6 +64,7 @@ export function addXp(s: GameState, n: number) {
   if (ups) {
     track(s, 'lvup', ups);
     s.missionLog.push(`LVUP:${s.lv}`);
+    emit('level:up', { from: lv0, to: s.lv, tierUp: tierIndex(s.lv) > tierIndex(lv0) });
   }
   return n;
 }

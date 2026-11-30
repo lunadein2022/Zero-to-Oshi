@@ -17,6 +17,7 @@ import {
 import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, upgradeGear } from './progress';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
+import { goPhase } from './fsm';
 
 export interface AutoOpts {
   fav?: Skill; // 방송 주제 (기본: 세이브의 주력 분야)
@@ -74,7 +75,7 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     doDayAction(s, acts.includes(a) ? a : acts[0]);
   }
   if (s.phase === 'studio') {
-    if (s.milestones.includes('finale_ready') && !s.finaleDone) { completeFinale(s); s.phase = 'studio'; opts.onFinale?.(s); }
+    if (s.milestones.includes('finale_ready') && !s.finaleDone) { completeFinale(s); goPhase(s, 'studio'); opts.onFinale?.(s); }
     if (opts.stop?.(s)) return 'stopped';
     if ((s.stamina < 25 && !careless) || crisisBlocks(s, 'stream')) skipStream(s);
     else if (s.finaleDone && s.day % 2 === 0) {
@@ -95,7 +96,7 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
       }
       finishLive(s);
       checkCrisisNow(s);
-      s.phase = 'evening';
+      goPhase(s, 'evening');
     }
   }
   if (s.phase === 'evening') {

@@ -1,6 +1,7 @@
 // 위기 · 회복: 게이지가 바닥나면 엔딩 대신 위기 상태가 된다 (수치는 src/data/rules.ts)
 import { CRISIS, CRISIS_RULES, type CrisisBlock } from '../data/rules';
 import type { BadEndId, GameState } from './types';
+import { emit } from '../core/bus';
 
 const HOUR = 3600 * 1000;
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -35,6 +36,7 @@ export function enterCrisis(s: GameState, id: BadEndId, now = Date.now()) {
     until: d.waitHours ? now + d.waitHours * HOUR * mul : undefined,
     actionsLeft: d.lifeActions ? Math.ceil(d.lifeActions * mul) : undefined,
   };
+  emit('crisis:enter', { id });
   s.noticeQueue.push({ id: 'crisis_' + id, title: `${d.icon} 위기 · ${d.name}`, body: `${d.start}\n\n(${d.cause})`, art: 'end_bad' });
 }
 
@@ -59,6 +61,7 @@ function recover(s: GameState) {
   }
   if (c.id === 'broke') { s.unpaidWeeks = 0; s.money = Math.max(0, s.money); }
   s.crisis = null;
+  emit('crisis:resolve', { id: c.id });
   s.noticeQueue.push({ id: 'recover_' + c.id, title: `회복 · ${d.name} 끝`, body: `${d.recover}\n\n💡 ${d.tip}` });
 }
 

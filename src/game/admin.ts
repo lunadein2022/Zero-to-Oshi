@@ -6,6 +6,7 @@ import { advanceLive, finishLive, newGame } from './engine';
 import { finishCollab, recordRound } from './collab';
 import { addXp, xpNeed } from './progress';
 import type { BadEndId, GameState } from './types';
+import { forcePhase } from './fsm';
 
 const K_ADMIN = 'zto.admin';
 const K_SLOTS = 'zto.admin.slots';
@@ -27,7 +28,7 @@ function settle(s: GameState) {
     for (let i = 0; i < 1000 && s.live && !s.live.finished; i++) { advanceLive(s, 1); if (s.live.pendingCard) s.live.pendingCard = null; }
     finishLive(s);
   }
-  if (s.phase === 'recap' || s.phase === 'live') s.phase = 'evening';
+  if (s.phase === 'recap' || s.phase === 'live') forcePhase(s, 'evening', '관리자: 방송 정리');
   if (s.phase === 'collab' && s.collab) { while (s.collab.me.length < 3) recordRound(s, 60); finishCollab(s); }
 }
 

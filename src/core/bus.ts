@@ -1,0 +1,38 @@
+// 이벤트 버스: 게임 로직은 "무슨 일이 일어났다"만 알리고(emit), 사운드 · 화면 같은 매니저가 구독(on)해서 반응한다.
+// 기능을 더할 때 로직 코드를 고치지 않고 구독자만 더하면 된다.
+// 게임 로직(src/game)은 이 파일만 알고, 사운드 · UI 는 모른다.
+import type { CrisisId } from '../data/rules';
+import type { Phase, Topic } from '../game/types';
+
+export interface GameEvents {
+  'phase:change': { from: Phase; to: Phase; day: number; forced?: string };
+  'phase:invalid': { from: Phase; to: Phase };
+  'live:start': { topic: Topic; day: number };
+  'live:finish': { topic: Topic; grade: 'S' | 'A' | 'B' | 'C'; score: number };
+  'level:up': { from: number; to: number; tierUp: boolean };
+  'crisis:enter': { id: CrisisId };
+  'crisis:resolve': { id: CrisisId };
+  'collab:start': { rival: string };
+  'collab:finish': { rival: string; win: boolean };
+  // 화면 쪽에서 알리는 장면 (매니저가 배경음악 등을 고른다)
+  'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase };
+}
+export type GameEvent = keyof GameEvents;
+type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void;
+
+const handlers: { [K in GameEvent]?: Handler<K>[] } = {};
+
+/** 구독. 돌려준 함수를 부르면 구독을 끊는다 */
+export function on<K extends GameEvent>(type: K, fn: Handler<K>): () => void {
+  const list = (handlers[type] ??= []) as Handler<K>[];
+  list.push(fn);
+  return () => { const i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); };
+}
+/** 발행. 구독자 하나가 실패해도 게임 로직과 다른 구독자는 계속 간다 */
+export function emit<K extends GameEvent>(type: K, payload: GameEvents[K]) {
+  for (const fn of [...((handlers[type] ?? []) as Handler<K>[])]) {
+    try { fn(payload); } catch (e) { console.error(`[bus] ${type} 구독자 오류`, e); }
+  }
+}
+/** 테스트용: 모든 구독 해제 */
+export function clearBus() { for (const k of Object.keys(handlers)) delete handlers[k as GameEvent]; }

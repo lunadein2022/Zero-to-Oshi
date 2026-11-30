@@ -21,6 +21,8 @@ import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useTo
 import { CrisisCard, Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
+import { goPhase } from '../game/fsm';
+import { emit } from '../core/bus';
 import { CafePage, DrawerPage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
@@ -29,7 +31,7 @@ import {
 } from './screens';
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
-import { playBgm, say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './sound';
+import { say, setSoundEnabled, setVoiceEnabled, sfx, unlockAudio } from './sound';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
@@ -122,8 +124,9 @@ export default function App() {
   useEffect(() => { setVoiceEnabled(meta.settings.voice !== false); }, [meta.settings.voice]);
   useEffect(() => { document.documentElement.style.setProperty('--av-filter', g ? avatarStyle(g) : 'none'); }, [g?.equip]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => say(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bgm = !g || view !== 'game' ? 'room' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? '' : g.phase === 'live' ? 'live' : 'room';
-  useEffect(() => { playBgm(bgm as 'room'); }, [bgm]);
+  // 배경음악은 사운드 매니저가 고른다: 여기서는 지금 장면만 알린다
+  const scene = !g || view !== 'game' ? 'title' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? 'silent' : 'game';
+  useEffect(() => { emit('ui:scene', { scene, phase: gRef.current?.phase }); }, [scene]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 접속 출석 (게임 화면 진입 시)
   useEffect(() => {
@@ -336,7 +339,7 @@ export default function App() {
           if (t === 'gear') tutNext(4);
           if (t === 'home') tutNext(6);
         }} />
-        {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => { x.phase = 'evening'; })} />}
+        {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => goPhase(x, 'evening'))} />}
       </div>
 
       {collabPick && <CollabPick g={s} act={act} onClose={() => setCollabPick(false)} />}
