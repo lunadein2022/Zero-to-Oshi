@@ -1,0 +1,178 @@
+﻿경로,형태,출처
+assets/backgrounds/concert.webp,.webp,신규 제작
+assets/backgrounds/day.webp,.webp,기존 게임 재사용
+assets/backgrounds/night.webp,.webp,기존 게임 재사용
+assets/backgrounds/room.webp,.webp,기존 게임 재사용
+assets/backgrounds/stage.webp,.webp,신규 제작
+assets/backgrounds/title.webp,.webp,기존 게임 재사용
+assets/characters/avatar_butler_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_butler_neutral.webp,.webp,기존 게임 재사용
+assets/characters/avatar_duke_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_duke_neutral.webp,.webp,기존 게임 재사용
+assets/characters/avatar_luna_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_luna_neutral.webp,.webp,기존 게임 재사용
+assets/characters/avatar_mint_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_mint_neutral.webp,.webp,기존 게임 재사용
+assets/characters/avatar_momo_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_momo_neutral.webp,.webp,기존 게임 재사용
+assets/characters/avatar_undine_happy.webp,.webp,기존 게임 재사용
+assets/characters/avatar_undine_neutral.webp,.webp,기존 게임 재사용
+assets/characters/luna-idol.png,.png,신규 제작
+assets/fx/glow.svg,.svg,신규 제작
+assets/fx/spark.svg,.svg,신규 제작
+assets/icons/auto.svg,.svg,기존 게임 재사용
+assets/icons/bell.svg,.svg,기존 게임 재사용
+assets/icons/bolt.svg,.svg,기존 게임 재사용
+assets/icons/cap.svg,.svg,기존 게임 재사용
+assets/icons/chart.svg,.svg,기존 게임 재사용
+assets/icons/chat.svg,.svg,기존 게임 재사용
+assets/icons/coin.svg,.svg,기존 게임 재사용
+assets/icons/diamond.svg,.svg,기존 게임 재사용
+assets/icons/download.svg,.svg,기존 게임 재사용
+assets/icons/fans.svg,.svg,기존 게임 재사용
+assets/icons/ff.svg,.svg,기존 게임 재사용
+assets/icons/fire.svg,.svg,기존 게임 재사용
+assets/icons/gear.svg,.svg,기존 게임 재사용
+assets/icons/gift.svg,.svg,기존 게임 재사용
+assets/icons/hand.svg,.svg,기존 게임 재사용
+assets/icons/headphones.svg,.svg,기존 게임 재사용
+assets/icons/heart.svg,.svg,기존 게임 재사용
+assets/icons/home.svg,.svg,기존 게임 재사용
+assets/icons/house.svg,.svg,기존 게임 재사용
+assets/icons/laugh.svg,.svg,기존 게임 재사용
+assets/icons/mail.svg,.svg,기존 게임 재사용
+assets/icons/menu.svg,.svg,기존 게임 재사용
+assets/icons/mic.svg,.svg,기존 게임 재사용
+assets/icons/mind.svg,.svg,기존 게임 재사용
+assets/icons/moon.svg,.svg,기존 게임 재사용
+assets/icons/note.svg,.svg,기존 게임 재사용
+assets/icons/notice.svg,.svg,기존 게임 재사용
+assets/icons/onair.svg,.svg,기존 게임 재사용
+assets/icons/pad.svg,.svg,기존 게임 재사용
+assets/icons/person.svg,.svg,기존 게임 재사용
+assets/icons/play.svg,.svg,기존 게임 재사용
+assets/icons/plus.svg,.svg,기존 게임 재사용
+assets/icons/scroll.svg,.svg,기존 게임 재사용
+assets/icons/shield.svg,.svg,기존 게임 재사용
+assets/icons/sprout.svg,.svg,기존 게임 재사용
+assets/icons/star.svg,.svg,기존 게임 재사용
+assets/icons/trophy.svg,.svg,기존 게임 재사용
+assets/icons/wow.svg,.svg,기존 게임 재사용
+assets/icons/x.svg,.svg,기존 게임 재사용
+assets/items/comp_designer.webp,.webp,기존 게임 재사용
+assets/items/comp_editor.webp,.webp,기존 게임 재사용
+assets/items/comp_manager.webp,.webp,기존 게임 재사용
+assets/items/comp_mod.webp,.webp,기존 게임 재사용
+assets/items/eq_alarm.webp,.webp,기존 게임 재사용
+assets/items/eq_audio.webp,.webp,기존 게임 재사용
+assets/items/eq_bed.webp,.webp,기존 게임 재사용
+assets/items/eq_cam.webp,.webp,기존 게임 재사용
+assets/items/eq_chair.webp,.webp,기존 게임 재사용
+assets/items/eq_kitchen.webp,.webp,기존 게임 재사용
+assets/items/eq_light.webp,.webp,기존 게임 재사용
+assets/items/eq_mic.webp,.webp,기존 게임 재사용
+assets/items/eq_pad.webp,.webp,기존 게임 재사용
+assets/items/eq_pc.webp,.webp,기존 게임 재사용
+assets/items/eq_planner.webp,.webp,기존 게임 재사용
+assets/items/eq_shoes.webp,.webp,기존 게임 재사용
+assets/items/fan_clipper.webp,.webp,기존 게임 재사용
+assets/items/fan_corner.webp,.webp,기존 게임 재사용
+assets/items/fan_dawn.webp,.webp,기존 게임 재사용
+assets/items/fan_gyul.webp,.webp,기존 게임 재사용
+assets/items/fan_lastbus.webp,.webp,기존 게임 재사용
+assets/items/fan_lowdo.webp,.webp,기존 게임 재사용
+assets/items/fan_night.webp,.webp,기존 게임 재사용
+assets/items/fan_piano.webp,.webp,기존 게임 재사용
+assets/items/fan_raid1.webp,.webp,기존 게임 재사용
+assets/items/fan_raid2.webp,.webp,기존 게임 재사용
+assets/items/fan_raid3.webp,.webp,기존 게임 재사용
+assets/items/fan_savecat.webp,.webp,기존 게임 재사용
+assets/items/ic_calendar.webp,.webp,기존 게임 재사용
+assets/items/ic_chest.webp,.webp,기존 게임 재사용
+assets/items/ic_dice.webp,.webp,기존 게임 재사용
+assets/items/ic_heart.webp,.webp,기존 게임 재사용
+assets/items/ic_mission.webp,.webp,기존 게임 재사용
+assets/items/ic_star.webp,.webp,기존 게임 재사용
+assets/items/ic_ticket.webp,.webp,기존 게임 재사용
+assets/items/prop_desk.webp,.webp,기존 게임 재사용
+assets/items/prop_gacha.webp,.webp,기존 게임 재사용
+assets/items/prop_gift.webp,.webp,기존 게임 재사용
+assets/items/prop_letter.webp,.webp,기존 게임 재사용
+assets/ui/brooch.svg,.svg,신규 제작
+assets/ui/btn_danger.svg,.svg,신규 제작
+assets/ui/btn_finale.svg,.svg,신규 제작
+assets/ui/btn_live.svg,.svg,신규 제작
+assets/ui/btn_primary.svg,.svg,신규 제작
+assets/ui/btn_secondary.svg,.svg,신규 제작
+assets/ui/keychain.svg,.svg,신규 제작
+assets/ui/logo_symbol.svg,.svg,신규 제작
+assets/ui/logo_title_compact.svg,.svg,신규 제작
+assets/ui/logo_title_full.svg,.svg,신규 제작
+assets/ui/word_finale.svg,.svg,신규 제작
+assets/ui/word_levelup.svg,.svg,신규 제작
+assets/ui/word_live.svg,.svg,신규 제작
+assets/ui/word_perfect.svg,.svg,신규 제작
+assets/ui/word_raid.svg,.svg,신규 제작
+png/backgrounds/concert.png,.png,동일 자산 PNG 내보내기
+png/backgrounds/day.png,.png,동일 자산 PNG 내보내기
+png/backgrounds/night.png,.png,동일 자산 PNG 내보내기
+png/backgrounds/room.png,.png,동일 자산 PNG 내보내기
+png/backgrounds/stage.png,.png,동일 자산 PNG 내보내기
+png/backgrounds/title.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_butler_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_butler_neutral.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_duke_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_duke_neutral.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_luna_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_luna_neutral.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_mint_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_mint_neutral.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_momo_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_momo_neutral.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_undine_happy.png,.png,동일 자산 PNG 내보내기
+png/characters/avatar_undine_neutral.png,.png,동일 자산 PNG 내보내기
+png/items/comp_designer.png,.png,동일 자산 PNG 내보내기
+png/items/comp_editor.png,.png,동일 자산 PNG 내보내기
+png/items/comp_manager.png,.png,동일 자산 PNG 내보내기
+png/items/comp_mod.png,.png,동일 자산 PNG 내보내기
+png/items/eq_alarm.png,.png,동일 자산 PNG 내보내기
+png/items/eq_audio.png,.png,동일 자산 PNG 내보내기
+png/items/eq_bed.png,.png,동일 자산 PNG 내보내기
+png/items/eq_cam.png,.png,동일 자산 PNG 내보내기
+png/items/eq_chair.png,.png,동일 자산 PNG 내보내기
+png/items/eq_kitchen.png,.png,동일 자산 PNG 내보내기
+png/items/eq_light.png,.png,동일 자산 PNG 내보내기
+png/items/eq_mic.png,.png,동일 자산 PNG 내보내기
+png/items/eq_pad.png,.png,동일 자산 PNG 내보내기
+png/items/eq_pc.png,.png,동일 자산 PNG 내보내기
+png/items/eq_planner.png,.png,동일 자산 PNG 내보내기
+png/items/eq_shoes.png,.png,동일 자산 PNG 내보내기
+png/items/fan_clipper.png,.png,동일 자산 PNG 내보내기
+png/items/fan_corner.png,.png,동일 자산 PNG 내보내기
+png/items/fan_dawn.png,.png,동일 자산 PNG 내보내기
+png/items/fan_gyul.png,.png,동일 자산 PNG 내보내기
+png/items/fan_lastbus.png,.png,동일 자산 PNG 내보내기
+png/items/fan_lowdo.png,.png,동일 자산 PNG 내보내기
+png/items/fan_night.png,.png,동일 자산 PNG 내보내기
+png/items/fan_piano.png,.png,동일 자산 PNG 내보내기
+png/items/fan_raid1.png,.png,동일 자산 PNG 내보내기
+png/items/fan_raid2.png,.png,동일 자산 PNG 내보내기
+png/items/fan_raid3.png,.png,동일 자산 PNG 내보내기
+png/items/fan_savecat.png,.png,동일 자산 PNG 내보내기
+png/items/ic_calendar.png,.png,동일 자산 PNG 내보내기
+png/items/ic_chest.png,.png,동일 자산 PNG 내보내기
+png/items/ic_dice.png,.png,동일 자산 PNG 내보내기
+png/items/ic_heart.png,.png,동일 자산 PNG 내보내기
+png/items/ic_mission.png,.png,동일 자산 PNG 내보내기
+png/items/ic_star.png,.png,동일 자산 PNG 내보내기
+png/items/ic_ticket.png,.png,동일 자산 PNG 내보내기
+png/items/prop_desk.png,.png,동일 자산 PNG 내보내기
+png/items/prop_gacha.png,.png,동일 자산 PNG 내보내기
+png/items/prop_gift.png,.png,동일 자산 PNG 내보내기
+png/items/prop_letter.png,.png,동일 자산 PNG 내보내기
+assets/buttons/react-laugh.svg,.svg,방송 반응 버튼 완성형
+assets/buttons/react-thank.svg,.svg,방송 반응 버튼 완성형
+assets/buttons/react-wow.svg,.svg,방송 반응 버튼 완성형
+assets/buttons/react-answer.svg,.svg,방송 반응 버튼 완성형
+assets/buttons/react-block.svg,.svg,방송 반응 버튼 완성형
+assets/buttons/react-special.svg,.svg,방송 반응 버튼 완성형
