@@ -1,7 +1,7 @@
 // 미니게임 규칙: 리듬 채보 · 판정 · 점수, 글자 퍼즐
 import { describe, expect, it } from 'vitest';
 import { SONGS } from '../data/songs';
-import { CHART_NAMES, RHYTHM, hand, judgeOffset, makeChart, randomChart, rhythmScore, trackChart } from './rhythm';
+import { CHART_NAMES, FLICK_GAP, RHYTHM, hand, judgeOffset, makeChart, randomChart, rhythmScore, trackChart } from './rhythm';
 import { TRACKS } from '../data/userSongs';
 import { PHRASES, PUZZLE, letters, makePuzzle, puzzleScore } from './puzzle';
 import { MATCH, comboMul, findMove, findRuns, matchScore, newBoard, nextCombo, play } from './match3';
@@ -50,6 +50,15 @@ describe('리듬 채보', () => {
       const h = last[hand(n.lane)];
       expect(n.at - h.at, `${n.at}s 레인${n.lane} (롱노트를 누르는 동안 그 엄지는 못 친다)`).toBeGreaterThanOrEqual((h.lane === n.lane ? RHYTHM.handGap : RHYTHM.handSwitchGap) - 1e-9);
       last[hand(n.lane)] = { at: n.at + (n.hold ?? 0), lane: n.lane };
+    }
+  });
+  it.each(tracks.map((c) => [`${c.song.title} ${c.name}`, c] as const))('%s: 플릭은 탭 노트에만, 긋고 나서 같은 엄지 다음 노트까지 여유', (_, c) => {
+    const flicks = c.notes.filter((n) => n.flick);
+    expect(flicks.length, '플릭이 몇 개는 있다').toBeGreaterThan(2);
+    for (const n of flicks) {
+      expect(n.hold ?? 0).toBe(0);
+      const next = c.notes.find((x) => x.at > n.at && hand(x.lane) === hand(n.lane));
+      if (next) expect(next.at - n.at).toBeGreaterThanOrEqual(FLICK_GAP - 1e-9);
     }
   });
   it('판정 창과 점수', () => {

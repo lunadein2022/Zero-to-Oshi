@@ -385,6 +385,8 @@ export interface Settings {
   sfxVol?: number;
   /** 리듬 게임 소리 지연 보정(ms). + 면 소리가 늦게 들리는 기기(블루투스 이어폰 등) */
   rhythmSync?: number;
+  /** 리듬 게임 타격음: 반짝(기본, 높고 짧은 '칭') · 드럼(킥 · 스네어 · 하이햇) */
+  rhythmSound?: 'spark' | 'drum';
 }
 
 // 등급 · 보너스 종류 (팬카드·코스튬 공용)

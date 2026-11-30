@@ -331,6 +331,51 @@ export function synthDrum(c: BaseAudioContext, out: AudioNode, kind: number, whe
   }
 }
 
+// ===== 리듬 게임 '반짝' 타격음 (기본) =====
+// 사용자가 보낸 리듬 게임 녹화(2분)에서 타격 순간 167곳의 소리를 겹쳐 재 보니, 타격 직후 45ms 동안 8~16kHz 가 3~4dB 솟고
+// 7.4k · 10.3k · 12.4kHz 근처에 금속성 봉우리가 있었다. 저음 · 중음은 거의 늘지 않았다 → 드럼의 '쿵 탁'이 아니라 짧고 높은 '칭/찰칵'.
+// 그 특징에 맞춰 새로 합성한다: 아주 높은 잡음 '찰' + 짧은 금속 배음 '칭' + 아주 작은 저음 '톡'.
+export type HitSe = 'tap' | 'flick' | 'tail' | 'empty' | 'star';
+/** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6), songAt: 곡 안의 박자 시각(초) */
+export function hitSe(type: HitSe, vel = 1, songAt?: number) {
+  if (!enabled) return;
+  const c = ac();
+  if (!c || !master) return;
+  const now = c.currentTime;
+  let when = now;
+  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < 0.25) when = t; }
+  const bus = drums ?? master;
+  const out = c.createGain();
+  out.gain.value = type === 'empty' ? 0.3 : Math.max(0.35, Math.min(1, vel));
+  out.connect(bus);
+  synthHit(c, out, type, vel, when);
+  window.setTimeout(() => out.disconnect(), (when - now + 1.4) * 1000);
+}
+export function synthHit(c: BaseAudioContext, out: AudioNode, type: HitSe, vel: number, when: number) {
+  const perfect = vel >= 1, good = vel < 0.7;
+  const ring = (dur: number, vol: number, parts = [7450, 10300, 12400]) => { for (const f of parts) toneAt(c, out, when, 'sine', f, f, dur, vol, 0.0004); };
+  if (type === 'empty') { noiseAt(c, out, when, 0.025, 0.5, 'highpass', 9000, 0.7, 0.0003); return; }
+  // 공통 '찰': 아주 높은 잡음이 0.3ms 안에 솟고 짧게
+  noiseAt(c, out, when, good ? 0.05 : 0.085, 0.55, 'highpass', good ? 6000 : 8500, 0.7, 0.0003);
+  noiseAt(c, out, when, 0.045, 0.32, 'bandpass', 11000, 1.4, 0.0003);
+  toneAt(c, out, when, 'sine', 150, 60, 0.05, 0.32, 0.0005); // 손끝에 닿는 '톡'
+  if (!good) ring(perfect ? 0.12 : 0.07, perfect ? 0.1 : 0.06, perfect ? [7450, 10300, 12400] : [7450, 10300]);
+  if (type === 'flick') { // '휙': 잡음이 낮은 데서 높은 데로 쓸려 올라간다
+    const n = Math.floor(c.sampleRate * 0.16), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.Q.value = 2.2;
+    f.frequency.setValueAtTime(1800, when); f.frequency.exponentialRampToValueAtTime(11000, when + 0.14);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(0.5, when + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.16);
+    src.connect(f).connect(g).connect(out); src.start(when); src.stop(when + 0.18);
+  } else if (type === 'tail') { // 롱노트 끝: '치잉' 길게 울리는 배음
+    ring(0.32, 0.09, [5590, 7450, 9940, 12400]);
+  } else if (type === 'star') { // 10콤보마다: 반짝이는 '샤라랑' (높은 배음이 차례로)
+    [6640, 7450, 8860, 9940, 11170].forEach((f, i) => toneAt(c, out, when + i * 0.035, 'sine', f, f, 0.28, 0.07, 0.0004));
+    noiseAt(c, out, when, 0.45, 0.22, 'highpass', 9000, 0.7, 0.001);
+  }
+}
+
 /**
  * 싱크 맞추기용 메트로놈: interval 초 간격으로 n번 '틱'. onReady 로 i번째 틱이 '들리는' 시각(performance ms, 게임이 계산한 값)을 준다.
  * 플레이어가 소리에 맞춰 친 시각과 이 값의 차이 = 이 기기에서 게임 시계가 소리와 어긋난 만큼 (설정의 리듬 싱크로 보정)

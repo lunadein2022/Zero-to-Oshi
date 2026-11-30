@@ -133,13 +133,36 @@ def main():
         melody = add_holds(melody)
         beat = [n + [0] for n in beat]
         mix = add_holds([n[:3] for n in mix], cap=0.2)
+
+        # 플릭(옆으로 긋는 노트): 탭 노트 중 소리가 가장 센 강세. 긋는 동안 그 엄지는 바쁘므로 같은 엄지 노트와 앞 0.25초 · 뒤 0.35초 비어 있어야 한다.
+        # 노트 다섯째 값 = 긋는 방향(-1 왼쪽 · 1 오른쪽 · 0 일반). 방향은 엄지마다 번갈아
+        def add_flicks(notes, share):
+            hand = lambda l: 0 if l < 2 else 1
+            cands = []
+            for i, n in enumerate(notes):
+                if n[3]: continue
+                if any(abs(m[0] - n[0]) < 0.001 and m is not n for m in notes): continue  # 동시 노트는 빼고
+                prev = [m for m in notes[:i] if hand(m[1]) == hand(n[1])]
+                nxt = [m for m in notes[i + 1:] if hand(m[1]) == hand(n[1])]
+                if prev and n[0] - (prev[-1][0] + prev[-1][3]) < 0.25: continue
+                if nxt and nxt[0][0] - n[0] < 0.35: continue
+                cands.append((strength_at(e_full, n[0] - PERCEPT), n))
+            cands.sort(key=lambda x: -x[0])
+            chosen = {id(n) for _, n in cands[:int(len(notes) * share)]}
+            side = [-1, 1]
+            for n in notes:
+                d = 0
+                if id(n) in chosen: h = hand(n[1]); d = side[h]; side[h] = -side[h]
+                n.append(d)
+            return notes
+        melody = add_flicks(melody, 0.08); beat = add_flicks(beat, 0.06); mix = add_flicks(mix, 0.08)
         tempo = float(np.atleast_1d(librosa.beat.beat_track(y=y, sr=SR)[0])[0])
         song['bpm'] = round(tempo)
         song.pop('grid', None)
         song['charts'] = {'melody': melody, 'beat': beat, 'mix': mix}
-        print(f"{song['id']:9s} 노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
+        print(f"{song['id']:9s} 노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  플릭 m{sum(1 for n in melody if n[4])} b{sum(1 for n in beat if n[4])} x{sum(1 for n in mix if n[4])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
     data['_안내'] = ('사용자 곡(Suno) 1절쯤을 자른 파일과 채보. 채보는 scripts/songs/build_charts.py 가 재생 파일 그대로를 분석해 만든다: '
-                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇), 롱노트 누르는 시간(초, 0 이면 탭)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
+                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇), 롱노트 누르는 시간(초, 0 이면 탭), 플릭 방향(-1 왼쪽 · 1 오른쪽 · 0 없음)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
     json.dump(data, open(JSON, 'w', encoding='utf-8'), ensure_ascii=False)
 
 

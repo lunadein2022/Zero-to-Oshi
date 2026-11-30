@@ -291,3 +291,72 @@
 .mg-sidecombo small { display: block; font: 12px 'Bagel Fat One', var(--font, sans-serif); letter-spacing: 3px; text-shadow: 0 0 8px #ff6fb8; }
 .mg-sidecombo b { display: block; font: 54px/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; color: #fff; text-shadow: 0 0 4px #ff7fd0, 0 0 14px #ff5fb0, 0 0 28px #ff3fa0; animation: mg-combo-bump .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .mg-beam, .mg-ring, .mg-spark, .mg-holdfx::before, .mg-holdfx i, .mg-ribbon.on { animation-duration: .01s; } }
+
+/* =====================================================================
+   리듬 스테이지 v3: 플릭 노트 · 랭크/점수 HUD · 곡 제목 카드 · 클리어 연출
+   ===================================================================== */
+/* 플릭: 분홍 · 보라 노트 위에 긋는 방향 화살표 */
+.mg-song .mg-note-flick { background: linear-gradient(#fff0fa, #ff9fd8 60%, #e06fd0); box-shadow: 0 0 0 2px #ffe3f4, 0 0 14px rgba(255, 110, 200, .95), 0 0 28px rgba(190, 120, 255, .65); }
+.mg-arrow { position: absolute; left: 50%; bottom: 100%; width: 70%; height: 220%; transform: translateX(-50%); pointer-events: none; }
+.mg-arrow::before, .mg-arrow::after { content: ''; position: absolute; top: 15%; width: 34%; height: 70%; background: #ffe36e; filter: drop-shadow(0 0 4px #ffb02e);
+  clip-path: polygon(0 50%, 60% 0, 100% 0, 40% 50%, 100% 100%, 60% 100%); animation: mg-arrow-run .5s linear infinite; }
+.mg-arrow::before { left: 18%; } .mg-arrow::after { left: 48%; animation-delay: .12s; }
+.mg-arrow.r { transform: translateX(-50%) scaleX(-1); }
+@keyframes mg-arrow-run { 0% { opacity: .35; } 50% { opacity: 1; } 100% { opacity: .35; } }
+/* 플릭 타격: 그은 쪽으로 빛줄기가 쭉 */
+.mg-streak { position: absolute; left: 0; top: 0; width: calc(var(--lw) * 2.4); height: 10px; transform-origin: 0 50%; transform: translate(0, -50%) scaleX(calc(var(--dir) * .1)); border-radius: 6px;
+  background: linear-gradient(90deg, #fff, rgba(255, 160, 225, .8) 40%, rgba(190, 140, 255, 0)); box-shadow: 0 0 14px #ff8fd0; mix-blend-mode: screen; animation: mg-streak .36s cubic-bezier(.2, .9, .3, 1) forwards; }
+@keyframes mg-streak { 40% { transform: translate(0, -50%) scaleX(var(--dir)); opacity: 1; } 100% { transform: translate(0, -50%) scaleX(calc(var(--dir) * 1.15)); opacity: 0; } }
+.mg-hit-flick .mg-beam { background: linear-gradient(to top, rgba(255, 170, 225, .95), rgba(190, 150, 255, .5) 35%, transparent); }
+.mg-hit-flick .mg-ring { border-color: #ffc0ea; box-shadow: 0 0 14px #ff8fd0, inset 0 0 10px #ff8fd0; }
+
+/* 랭크 · 라이브 점수: 트랙 왼쪽 위 (위 막대의 SCORE 대신) */
+.mg-song .mg-scorebox { display: none; }
+.mg-rank { position: absolute; left: 8px; top: 28px; z-index: 5; display: flex; align-items: stretch; gap: 6px; pointer-events: none; }
+.mg-rank-badge { width: 40px; border-radius: 8px; background: linear-gradient(#2b2260, #171238); border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 10px rgba(169, 139, 255, .6); text-align: center; color: #fff; padding-top: 2px; }
+.mg-rank-badge small { display: block; font: 8px var(--body, sans-serif); letter-spacing: 1px; opacity: .8; }
+.mg-rank-badge b { display: block; font: 24px/1.05 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; animation: mg-rank-up .45s cubic-bezier(.2, 1.6, .4, 1); }
+.mg-rank-c b { color: #9fe0ff; text-shadow: 0 0 8px #5fbfff; } .mg-rank-b b { color: #a6ffcf; text-shadow: 0 0 8px #3fdf8f; }
+.mg-rank-a b { color: #ffb0dc; text-shadow: 0 0 8px #ff5fb0; } .mg-rank-s b, .mg-rank-ss b { color: #ffe68a; text-shadow: 0 0 8px #ffb02e, 0 0 16px #ff8a00; }
+.mg-rank-ss b { font-size: 19px; line-height: 1.3; }
+@keyframes mg-rank-up { 0% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.mg-rank-main { display: flex; flex-direction: column; justify-content: center; width: 128px; }
+.mg-rank-bar { position: relative; height: 6px; margin: 12px 0 4px; border-radius: 3px; background: rgba(20, 14, 50, .75); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.mg-rank-bar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #7fd8ff, #b9a3ff 50%, #ff7fd0); box-shadow: 0 0 8px #b9a3ff; transition: width .2s; }
+.mg-rank-bar i { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: rgba(255, 255, 255, .5); }
+.mg-rank-bar i em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 10px/1.2 'Bagel Fat One', var(--font, sans-serif); font-style: normal; color: #fff; text-shadow: 0 0 3px #2b2260, 0 0 3px #2b2260, 0 1px 0 #2b2260; }
+.mg-rank-bar i.on { background: #fff; } .mg-rank-bar i.on em { color: #ffe68a; text-shadow: 0 0 4px #ffb02e; }
+.mg-rank-main strong { font: 18px/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 6px #a98bff, 0 1px 0 #3a2d7a; font-variant-numeric: tabular-nums; }
+.mg-rank-main > small { font: 8px var(--body, sans-serif); letter-spacing: 1.5px; color: #e6dcff; }
+
+/* 곡이 끝나면: LIVE CLEAR / FULL COMBO / ALL PERFECT */
+.mg-clear { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.mg-clear i { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 110%, rgba(190, 140, 255, .0) 0deg 5deg, rgba(190, 140, 255, .35) 5deg 6deg); animation: mg-clear-rays 1.7s ease-out both; }
+.mg-clear b { position: relative; font: clamp(34px, 7vw, 58px)/1 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; letter-spacing: 2px; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #c9e8ff, #fff 50%, #d9c9ff); -webkit-text-stroke: 1.5px rgba(255, 255, 255, .95); filter: drop-shadow(0 0 10px #a98bff) drop-shadow(0 0 24px #7f6fff); animation: mg-clear-in .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.mg-clear-fc b { background-image: linear-gradient(90deg, #ffd0ec, #fff59a 50%, #ffb0e0); filter: drop-shadow(0 0 10px #ff7fd0) drop-shadow(0 0 24px #ff4fa0); }
+.mg-clear-ap b { background-image: linear-gradient(90deg, #8ff7c8, #fff59a 30%, #ffb0e0 65%, #b8a6ff); filter: drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 26px #ffb02e); }
+.mg-clear small { position: relative; margin-top: 8px; font: 16px 'Bagel Fat One', var(--font, sans-serif); letter-spacing: 3px; color: #fff; text-shadow: 0 0 8px #a98bff; animation: mg-clear-in .6s .25s both; }
+@keyframes mg-clear-in { 0% { transform: scale(1.8); opacity: 0; letter-spacing: 18px; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes mg-clear-rays { 0% { opacity: 0; transform: scaleY(.2); } 30% { opacity: 1; } 100% { opacity: .6; transform: scaleY(1); } }
+
+/* 곡 시작 제목 카드: 어두운 무대 + 레이저 빛줄기 + 가운데 보라 띠 */
+.mg-songcard { background: radial-gradient(ellipse at 50% 115%, rgba(120, 70, 220, .55), rgba(16, 10, 40, .9) 60%); color: #fff; padding: 10px 0 14px; justify-content: center; }
+.mg-lasers { position: absolute; inset: 0; pointer-events: none; }
+.mg-lasers i { position: absolute; left: 50%; bottom: -10%; width: 4px; height: 140%; transform-origin: 50% 100%; border-radius: 2px;
+  background: linear-gradient(to top, rgba(255, 140, 230, .95), rgba(170, 130, 255, .5) 50%, transparent); box-shadow: 0 0 12px #c58bff;
+  transform: rotate(calc((var(--i) - 4.5) * 11deg)) scaleY(0); animation: mg-laser 1.2s calc(var(--i) * 40ms) cubic-bezier(.2, .9, .3, 1) forwards, mg-laser-sway 2.4s 1.2s ease-in-out infinite alternate; }
+@keyframes mg-laser { to { transform: rotate(calc((var(--i) - 4.5) * 11deg)) scaleY(1); } }
+@keyframes mg-laser-sway { from { transform: rotate(calc((var(--i) - 4.5) * 11deg)) scaleY(1); } to { transform: rotate(calc((var(--i) - 4.5) * 9deg)) scaleY(1); } }
+.mg-songcard-band { position: relative; width: 100%; padding: 12px 20px 10px; background: linear-gradient(90deg, rgba(120, 80, 220, 0), rgba(120, 80, 220, .88) 18%, rgba(150, 90, 230, .92) 50%, rgba(120, 80, 220, .88) 82%, rgba(120, 80, 220, 0));
+  box-shadow: 0 0 30px rgba(170, 120, 255, .6); animation: mg-band-in .6s .15s cubic-bezier(.2, .9, .3, 1) both; }
+.mg-songcard-band::before, .mg-songcard-band::after { content: ''; position: absolute; left: 10%; right: 10%; height: 2px; background: linear-gradient(90deg, transparent, #fff, transparent); }
+.mg-songcard-band::before { top: 0; } .mg-songcard-band::after { bottom: 0; }
+.mg-songcard-band small { display: block; font: 11px var(--body, sans-serif); letter-spacing: 3px; color: #ffe3f4; }
+.mg-songcard-band h2 { margin: 4px 0 2px; font: clamp(24px, 5vw, 36px)/1.15 'Bagel Fat One', var(--font, sans-serif); font-weight: 400; color: #fff; text-shadow: 0 0 10px #ff7fd0, 0 0 22px #a98bff; word-break: keep-all; }
+.mg-songcard-band p { margin: 0; font: 12px var(--body, sans-serif); color: #e6dcff; }
+@keyframes mg-band-in { 0% { transform: scaleX(0); opacity: 0; } 100% { transform: scaleX(1); opacity: 1; } }
+.mg-songcard-how { position: relative; margin: 10px 0 0; font: 13px var(--body, sans-serif); color: #fff; text-shadow: 0 0 6px #a98bff; }
+.mg-songcard .mg-count { position: relative; font-size: 56px; margin-top: 4px; text-shadow: 0 0 8px #ff7fd0, 0 0 22px #a98bff; }
+.mg-songcard .mg-sync-hint { position: relative; }
+@media (prefers-reduced-motion: reduce) { .mg-lasers i, .mg-songcard-band, .mg-clear b, .mg-clear i, .mg-arrow::before, .mg-arrow::after, .mg-streak { animation-duration: .01s; animation-iteration-count: 1; } }

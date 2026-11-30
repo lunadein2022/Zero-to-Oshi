@@ -172,6 +172,14 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
         <small>소리에 맞춰 쳤는데 EARLY가 자주 뜨면 − 쪽, LATE가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
         <button type="button" className="btn small" disabled={!s.sound} onClick={(e) => { e.preventDefault(); setCalib(true); }}>🎯 자동으로 맞추기</button>
       </label>
+      <div className="toggle seg-pick">
+        <span>🥁 리듬 타격음</span>
+        <div className="seg">
+          {([['spark', '✨ 반짝'], ['drum', '🥁 드럼']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={(s.rhythmSound ?? 'spark') === k ? 'on' : ''} onClick={() => set({ rhythmSound: k })}>{l}</button>
+          ))}
+        </div>
+      </div>
       {calib && <SyncCalibrate onDone={(ms) => { setCalib(false); if (ms !== null) set({ rhythmSync: ms }); }} />}
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
