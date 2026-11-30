@@ -210,3 +210,13 @@
 
 /* 미니게임 중: 방송 배경 · 캐릭터만 남기고 창과 버튼은 숨긴다 (게임은 그 배경 위에서) */
 .ls.mini-on :is(.ls-gamefeed, .ls-avatar.mini, .ls-top, .ls-prog, .ls-score, .ls-log, .ls-pop-area, .ls-react, .ls-tray, .ls-foot, .nico, .heart-fountain) { visibility: hidden; }
+
+/* 두 엄지 조작 (가로): 반응 버튼을 양쪽 엄지로 나눈다 — 왼쪽 ㅋㅋ · 고마워 · 헐! / 오른쪽 대답 · 차단 · 필살기.
+   자주 안 누르는 송출 전환 · 일시정지는 위로, 채팅은 그 아래부터 */
+@media (min-aspect-ratio: 5/4) {
+  .ls-react { left: var(--sl); right: var(--sr); width: auto; max-width: none; grid-template-columns: repeat(3, minmax(0, 96px)) 1fr repeat(3, minmax(0, 96px)); }
+  .ls-react > :nth-child(4) { grid-column: 5; } .ls-react > :nth-child(5) { grid-column: 6; } .ls-react > :nth-child(6) { grid-column: 7; }
+  .ls-foot { top: var(--st); bottom: auto; }
+  .ls-log { top: calc(var(--st) + 52px); height: calc(100% - var(--st) - 52px - max(8px, var(--sb)) - 62px); }
+  .ls-b .ls-log { height: 40%; }
+}

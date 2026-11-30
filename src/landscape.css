@@ -151,3 +151,44 @@
   .sheet { width: min(86%, 780px); height: auto; max-height: calc(100dvh - var(--sai-t) - var(--sai-b) - 24px); margin: 0; border-radius: 16px; padding: 46px 16px 14px; } /* 위 리본이 탭을 가리지 않게 */
   .sheet > *:not(.sheet-ribbon):not(.sheet-art) { zoom: .9; }
 }
+
+/* =====================================================================
+   두 엄지 조작 (가로로 쥐면 엄지가 닿는 곳 = 화면 아래 양쪽 구석)
+   - 왼쪽 엄지: 이동(탭) · 출석/미션 같은 바로가기  → 왼쪽 아래에 모은다
+   - 오른쪽 엄지: 지금 할 일(낮 활동 · ON AIR · 강화 · 뽑기)  → 오른쪽 창을 화면 아래까지 내려 아래쪽에 둔다
+   - 읽기만 하는 정보(재화 · 게이지 · 퀘스트)는 위
+   - 꾸밈용 큰 그림 띠(페이지 제목 그림 · 뽑기 배너)는 얇게, 메뉴 칸은 작게
+   ===================================================================== */
+@media (min-aspect-ratio: 5/4) {
+  /* 아래 메뉴: 화면 가로 전체 띠 대신 왼쪽 열 아래의 작은 줄 (아이콘 위 · 글자 아래) */
+  .hub > .tabbar { right: auto; width: calc(var(--left-w) + 8px); left: calc(var(--safe-l) + 4px); bottom: var(--safe-b); height: var(--tab-h); padding: 0 4px;
+    border-radius: 14px 14px 0 0; justify-content: space-between; gap: 0; }
+  .tabbar .tab, .tabbar .tab.home { width: auto; flex: 1 1 0; min-width: 44px; flex-direction: column; gap: 0; }
+  .tabbar .tab .ico, .tabbar .tab.home .ico { width: 24px; height: 24px; }
+  .tabbar .tab small { font-size: 10px; -webkit-text-stroke-width: 2px; }
+  .tabbar .tab.on::before { width: 100%; height: 100%; top: 0; border-radius: 10px; }
+  .tabbar .tab .dot-badge, .tabbar .tab.home .dot-badge { top: 1px; right: 6px; }
+  .app { --tab-total: calc(var(--tab-h) + var(--safe-b)); }
+
+  /* 바로가기(출석 · 미션 · 주사위 · 우편 · 선물): 메뉴 바로 위 한 줄 */
+  .hub > .side-icons { left: calc(var(--safe-l) + 6px); bottom: calc(var(--tab-total) + 4px); flex-wrap: nowrap; gap: 4px; max-width: none; }
+  .side-icons .side { width: 46px; height: 46px; border-radius: 12px; }
+  .side-icons .side .ico { width: 24px; height: 24px; }
+  /* 애교 게이지: 굵은 막대 대신 왼쪽 가장자리의 얇은 줄 */
+  .hub .aegyo { left: calc(var(--safe-l) + 2px); width: 12px; top: 18%; bottom: calc(var(--tab-total) + 58px); border-width: 2px; }
+  .hub .aegyo span, .hub .aegyo small { display: none; }
+
+  /* 오른쪽 창: 화면 아래(홈 인디케이터 위)까지 내려 할 일 버튼이 오른쪽 엄지에 닿게 */
+  .hub > .phase-dock, .hub > .page { bottom: calc(var(--safe-b) + 6px); }
+  .hub > .phase-dock { margin: auto 0 0; } /* 내용 높이만큼, 아래에 붙인다 */
+  .hub > .tap-host, .hub > .ls-side-avatar { bottom: 0; }
+
+  /* 꾸밈 띠는 얇게 */
+  .page .page-head { min-height: 0; padding: 4px 10px; border-radius: 10px; border-width: 2px; }
+  .page .page-head b { font-size: 17px; }
+  .page .banner { height: 108px; border-radius: 12px; }
+  .page .banner-machine { width: 70px; }
+  .mtile { padding: 6px 4px; border-radius: 12px; }
+  .mtile img { width: 34px; height: 34px; }
+  .mtile b { font-size: 13px; }
+}
