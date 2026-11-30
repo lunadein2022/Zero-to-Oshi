@@ -3,6 +3,7 @@ import { degreeSemis, isFillBar, stepSec, type Song } from '../data/songs';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null; // 효과음 (설정의 효과음 크기)
 let music: GainNode | null = null; // 리듬 곡 (설정의 배경음악 크기)
+let drums: GainNode | null = null; // 리듬 게임 드럼 (설정의 효과음 크기, 압축기 없이)
 let bgmVol = 0.8, sfxVol = 1; // 0~1, 설정에서 바꾼다
 let enabled = true;
 let bgmEl: HTMLAudioElement | null = null;
@@ -26,6 +27,13 @@ function ac() {
     music = ctx.createGain();
     music.gain.value = bgmVol;
     music.connect(comp);
+    // 드럼 타격음은 압축기를 거치지 않는다 (치는 순간의 날카로운 앞부분이 눌려 둔탁해지지 않게). 넘칠 때만 잡는 리미터 하나
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.0005; lim.release.value = 0.05;
+    lim.connect(ctx.destination);
+    drums = ctx.createGain();
+    drums.gain.value = 0.9 * sfxVol;
+    drums.connect(lim);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
@@ -40,6 +48,7 @@ export function setVolumes(bgm: number, fx: number) {
   bgmVol = Math.max(0, Math.min(1, bgm));
   sfxVol = Math.max(0, Math.min(1, fx));
   if (master) master.gain.value = 0.95 * sfxVol;
+  if (drums) drums.gain.value = 0.9 * sfxVol;
   if (music) music.gain.value = bgmVol;
   if (bgmEl && !fading) bgmEl.volume = bgmTarget * bgmVol;
 }
@@ -263,18 +272,18 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
 // 박자 맞추기: 노트보다 조금 일찍 쳤으면 그 노트의 정확한 박자에, 곡과 같은 오디오 시계로 울린다(곡 시작 시각 + 노트 시각).
 // 늦게 쳤으면 바로 울린다. 그래서 타격음이 곡 리듬에 붙어서 들린다.
 let songT0: number | null = null; // 지금 연주 중인 곡이 시작된 오디오 시각
-function noiseAt(c: AudioContext, dest: AudioNode, when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 0.7) {
+function noiseAt(c: BaseAudioContext, dest: AudioNode, when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 0.7, atk = 0.0005) {
   const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q;
-  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + atk); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   src.connect(f).connect(g).connect(dest); src.start(when); src.stop(when + dur + 0.02);
 }
-function toneAt(c: AudioContext, dest: AudioNode, when: number, type: OscillatorType, f0: number, f1: number, dur: number, vol: number) {
+function toneAt(c: BaseAudioContext, dest: AudioNode, when: number, type: OscillatorType, f0: number, f1: number, dur: number, vol: number, atk = 0.001) {
   const o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), when + dur * 0.6);
-  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + atk); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g).connect(dest); o.start(when); o.stop(when + dur + 0.02);
 }
 /** 드럼 한 번. kind 0 킥 · 1 스네어 · 2 하이햇 · 3 크래시, vel 0~1, songAt: 곡 안의 박자 시각(초) */
@@ -288,27 +297,38 @@ export function drum(kind: number, vel = 1, songAt?: number) {
   drumAt(c, kind, vel, when);
 }
 function drumAt(c: AudioContext, kind: number, vel: number, when: number) {
-  if (!master) return;
+  const bus = drums ?? master;
+  if (!bus) return;
   const now = c.currentTime;
   const out = c.createGain();
-  out.gain.value = 0.85 * Math.max(0.2, Math.min(1, vel));
-  out.connect(master);
-  if (kind === 0) { // 킥: 낮게 떨어지는 사인 + 짧은 클릭
-    toneAt(c, out, when, 'sine', 160, 48, 0.32, 1);
-    noiseAt(c, out, when, 0.012, 0.35, 'highpass', 2500);
-  } else if (kind === 1) { // 스네어: 몸통 톤 + 밝은 잡음
-    toneAt(c, out, when, 'triangle', 210, 160, 0.12, 0.45);
-    noiseAt(c, out, when, 0.17, 0.6, 'bandpass', 2200, 0.6);
-    noiseAt(c, out, when, 0.09, 0.25, 'highpass', 6000);
-  } else if (kind === 2) { // 하이햇: 아주 짧고 높은 잡음
-    noiseAt(c, out, when, 0.05, 0.42, 'highpass', 7500);
-    noiseAt(c, out, when, 0.03, 0.2, 'bandpass', 11000, 1.2);
-  } else { // 크래시: 길게 퍼지는 금속성 잡음 + 킥
-    noiseAt(c, out, when, 1.1, 0.4, 'highpass', 5000);
-    noiseAt(c, out, when, 0.6, 0.18, 'bandpass', 8500, 0.5);
-    toneAt(c, out, when, 'sine', 150, 48, 0.3, 0.8);
+  out.gain.value = Math.max(0.2, Math.min(1, vel));
+  out.connect(bus);
+  synthDrum(c, out, kind, when);
+  window.setTimeout(() => out.disconnect(), (when - now + 1.2) * 1000);
+}
+/**
+ * 드럼 소리 합성. '착! 탁!' 하고 또렷하게: 0.5ms 안에 솟는 어택 + 짧고 밝은 꼬리, 모든 드럼에 아주 짧은 '딸깍'(클릭)을 겹친다.
+ * 0 킥 · 1 스네어 · 2 하이햇 · 3 크래시
+ */
+export function synthDrum(c: BaseAudioContext, out: AudioNode, kind: number, when: number) {
+  if (kind === 0) { // 킥: 짧게 '퉁' + 비터 '딱'
+    toneAt(c, out, when, 'sine', 190, 52, 0.17, 1, 0.0008);
+    toneAt(c, out, when, 'triangle', 1300, 420, 0.014, 0.28, 0.0003);
+    noiseAt(c, out, when, 0.008, 0.6, 'highpass', 3500);
+  } else if (kind === 1) { // 스네어: '착!' 밝은 잡음이 확 터지고 빨리 사라진다
+    noiseAt(c, out, when, 0.11, 0.6, 'highpass', 2800);
+    noiseAt(c, out, when, 0.05, 0.32, 'bandpass', 6000, 1);
+    toneAt(c, out, when, 'triangle', 270, 205, 0.06, 0.3, 0.0005);
+    noiseAt(c, out, when, 0.004, 0.4, 'highpass', 8000, 0.7, 0.0002);
+  } else if (kind === 2) { // 하이햇: '칙' 아주 짧고 높게
+    noiseAt(c, out, when, 0.03, 0.6, 'highpass', 9000, 0.7, 0.0003);
+    noiseAt(c, out, when, 0.018, 0.3, 'bandpass', 12000, 2, 0.0003);
+  } else { // 크래시: '촤앙' 밝게 퍼지고 + 킥
+    noiseAt(c, out, when, 0.8, 0.5, 'highpass', 6000, 0.7, 0.0008);
+    noiseAt(c, out, when, 0.35, 0.25, 'bandpass', 9500, 0.8);
+    noiseAt(c, out, when, 0.006, 0.5, 'highpass', 4000);
+    toneAt(c, out, when, 'sine', 180, 52, 0.17, 0.9, 0.0008);
   }
-  window.setTimeout(() => out.disconnect(), (when - now + 1.4) * 1000);
 }
 
 /**
