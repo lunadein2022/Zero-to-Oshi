@@ -5,6 +5,14 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.21', date: '2026-11-30',
+    notes: [
+      '새 로고와 이름: Zero to Oshi 제로 투 오시',
+      '아이폰 카메라 · 홈 인디케이터 자리를 피해서 버튼 · 글자를 배치했어요',
+      '효과음 · 음성 관리 구조를 정리했어요 (소리는 그대로)',
+    ],
+  },
+  {
     version: '3.20', date: '2026-11-30',
     notes: [
       '업데이트하면 홈에서 바뀐 내용을 알려 주는 팝업이 떠요',
