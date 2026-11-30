@@ -5,6 +5,14 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.31', date: '2026-12-01',
+    notes: [
+      '리듬 싱크 자동 맞추기: 설정 → 🎧 리듬 싱크 → 자동으로 맞추기 (소리 듣고 14번 톡톡)',
+      '기기마다 다른 소리 지연을 맞춰서 노트 · 판정 · 드럼이 들리는 박자에 딱 붙어요',
+      '드럼 소리를 착! 탁! 또렷하고 짧게 바꿨어요',
+    ],
+  },
+  {
     version: '3.30', date: '2026-11-30',
     notes: [
       '리듬 게임 타격음이 드럼(킥 · 스네어 · 하이햇)으로 바뀌었어요. 노래에 나오는 드럼을 따라가요',
