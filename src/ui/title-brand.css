@@ -1,4 +1,4 @@
-.bang-title {
+.brand-title {
   position: relative;
   z-index: 5;
   width: min(78vw, 300px, 68vh);
@@ -6,7 +6,7 @@
   pointer-events: none;
 }
 
-.bang-title img {
+.brand-title img {
   display: block;
   width: 100%;
   height: auto;

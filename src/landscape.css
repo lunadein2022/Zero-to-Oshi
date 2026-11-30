@@ -74,6 +74,8 @@
   /* ----- 타이틀: 로고 · 메뉴는 왼쪽, 캐릭터는 오른쪽 크게 ----- */
   .title-screen { align-items: flex-start; }
   .title-screen .title-logo { margin: 18px 0 0 calc(var(--safe-l) + 6%); text-align: left; }
+  /* 로고 이미지(Zero to Oshi): 왼쪽 메뉴 열 위, 메뉴와 같은 너비 */
+  .title-screen .brand-title { width: min(44%, 420px, 46vh * 3); margin: max(12px, calc(var(--sai-t) + 8px)) 0 0 calc(var(--safe-l) + 5%); }
   .title-screen .title-char { left: auto; right: calc(var(--safe-r) + 4%); width: 48%; top: 6px; bottom: var(--safe-b); }
   .title-screen .title-menu { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); bottom: calc(var(--safe-b) + 30px); }
   .title-screen .title-dots { left: calc(var(--safe-l) + 5%); right: auto; width: min(44%, 420px); }

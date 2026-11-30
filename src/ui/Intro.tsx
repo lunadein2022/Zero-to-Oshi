@@ -42,14 +42,14 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
         <Avatar outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
         <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>
       </div>
-      <h1 className="bang-title">
+      <h1 className="brand-title">
         <img
           src={`${import.meta.env.BASE_URL}brand/title-compact.png`}
           srcSet={`${import.meta.env.BASE_URL}brand/title-compact.png 768w, ${import.meta.env.BASE_URL}brand/title.png 2098w`}
           sizes="(max-width: 380px) 78vw, 300px"
           width={2098}
           height={749}
-          alt="Bang ON! 뱅온!"
+          alt="Zero to Oshi 제로 투 오시"
         />
       </h1>
       <nav className="title-menu">
