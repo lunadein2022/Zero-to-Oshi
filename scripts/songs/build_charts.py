@@ -75,6 +75,12 @@ def main():
         low = Sx[freqs < 150].sum(0); high = Sx[freqs > 2500].sum(0)
         fr = lambda t: min(chroma.shape[1] - 1, librosa.time_to_frames(t + 0.03, sr=SR, hop_length=256))
         at = lambda i: round(float(times[i] + PERCEPT), 3)
+        # 드럼 종류: 그 순간 타악 성분에서 어느 대역이 가장 도드라지나 (곡 평균 대비). 0 킥 · 1 스네어 · 2 하이햇
+        mid = Sx[(freqs >= 150) & (freqs < 5000)].sum(0); hat = Sx[freqs >= 5000].sum(0)
+        bands = [low / (low.mean() + 1e-9), mid / (mid.mean() + 1e-9), hat / (hat.mean() + 1e-9)]
+        def drum(i):
+            a0 = librosa.time_to_frames(times[i], sr=SR, hop_length=256); a1 = a0 + 4  # 어택부터 약 45ms
+            return int(np.argmax([b[a0:a1].max() for b in bands]))
 
         def melody_lanes(sel):
             res, lane, prev = [], 1, None
@@ -84,7 +90,7 @@ def main():
                     d = (pc - prev) % 12
                     lane += 1 if 0 < d <= 6 else (-1 if d > 6 else 0)
                 lane %= 4; prev = pc
-                res.append([at(i), lane])
+                res.append([at(i), lane, drum(i)])
             return res
 
         def beat_lanes(sel):
@@ -94,21 +100,21 @@ def main():
                 kick = low[f] / (low.mean() + 1e-9) > high[f] / (high.mean() + 1e-9)
                 if kick: lane = 0 if side == 0 else 3; side ^= 1
                 else: lane = 1 if len(res) % 2 else 2
-                res.append([at(i), lane])
+                res.append([at(i), lane, drum(i)])
             return res
 
         # 멜로디: 화성 성분이 함께 솟는 어택 · 비트: 타악 성분이 센 어택 (둘 다 전체 소리 세기를 조금 더한다)
         melody = melody_lanes(pick(times, harm_n / harm_n.max() + 0.4 * full_n / full_n.max(), NPS['melody'], t0, t1))
         beat = beat_lanes(pick(times, perc_n / perc_n.max() + 0.4 * full_n / full_n.max(), NPS['beat'], t0, t1))
         strong = beat_lanes(pick(times, perc_n, 1.1, t0, t1, gap=0.3))
-        mix = sorted(melody + [[t, (l + 2) % 4] for t, l in strong], key=lambda x: (x[0], x[1]))
+        mix = sorted(melody + [[t, (l + 2) % 4, d] for t, l, d in strong], key=lambda x: (x[0], x[1]))
         tempo = float(np.atleast_1d(librosa.beat.beat_track(y=y, sr=SR)[0])[0])
         song['bpm'] = round(tempo)
         song.pop('grid', None)
         song['charts'] = {'melody': melody, 'beat': beat, 'mix': mix}
-        print(f"{song['id']:9s} 어택 후보 {len(times):4d}개  노트 m{len(melody)} b{len(beat)} x{len(mix)}")
+        print(f"{song['id']:9s} 어택 후보 {len(times):4d}개  노트 m{len(melody)} b{len(beat)} x{len(mix)}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
     data['_안내'] = ('사용자 곡(Suno) 1절쯤을 자른 파일과 채보. 채보는 scripts/songs/build_charts.py 가 재생 파일 그대로를 분석해 만든다: '
-                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
+                    '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
     json.dump(data, open(JSON, 'w', encoding='utf-8'), ensure_ascii=False)
 
 

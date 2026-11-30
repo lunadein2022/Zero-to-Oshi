@@ -31,7 +31,7 @@ function seeded(seed: number) {
 }
 /** 판에서 생긴 일: 옆 시청자 반응 · 가운데 큰 글씨 · 최대 콤보 기록에 쓴다 */
 /** combo: 지금 콤보(끊기면 0) · text: 콤보 배지에 잠깐 띄우는 말 · quiet: 시청자 반응 없이 콤보만 알림 */
-export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string; quiet?: boolean };
+export type MiniEvent = { kind: 'nice' | 'good' | 'miss' | 'combo' | 'big' | 'clear'; combo?: number; text?: string; quiet?: boolean; silent?: boolean }; // silent: 배지 말만, 폭발 효과음 없이
 type StageProps = {
   /** 문제를 만드는 난수 (합방이면 상대와 같은 순서) */
   rand: () => number;
@@ -134,7 +134,7 @@ function MiniSession(props: MiniProps): JSX.Element {
       setWord({ id, text: e.text });
       window.clearTimeout(wordTimer.current);
       wordTimer.current = window.setTimeout(() => setWord(w => (w?.id === id ? null : w)), 1100);
-      cue('burst', e.combo ?? 2);
+      if (!e.silent) cue('burst', e.combo ?? 2);
     }
     const now = performance.now();
     const loud = e.kind === 'big' || e.kind === 'combo' || e.kind === 'clear';
@@ -259,11 +259,14 @@ function CrowdSide({ list, side }: { list: Crowd[]; side: 0 | 1 }): JSX.Element 
 }
 
 // ===================== 리듬: 곡 3개 × 채보 3개 중 무작위 =====================
-type Note = { id: number; lane: number; at: number; state: 'pending' | 'perfect' | 'great' | 'good' | 'miss' };
+type Note = { id: number; lane: number; at: number; drum: number; state: 'pending' | 'perfect' | 'great' | 'good' | 'miss' };
+/** 레인마다 기본 드럼 (채보에 드럼 종류가 없을 때 · 빈 곳을 쳤을 때): 바깥은 킥, 안쪽은 스네어 */
+const LANE_DRUM = [0, 1, 1, 0];
+const DRUM_VEL = { perfect: 1, great: 0.8, good: 0.6 } as const;
 type Judgement = { id: number; lane: number; text: 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS'; at: number; side?: 'EARLY' | 'LATE' };
 function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
   const SONG_END = chart.song.duration;
-  const notes = useMemo<Note[]>(() => chart.notes.map((n, id) => ({ id, lane: n.lane, at: n.at, state: 'pending' })), [chart]);
+  const notes = useMemo<Note[]>(() => chart.notes.map((n, id) => ({ id, lane: n.lane, at: n.at, drum: n.drum ?? LANE_DRUM[n.lane], state: 'pending' })), [chart]);
   const stats = useRef({ perfect: 0, great: 0, good: 0, miss: 0, combo: 0, best: 0 });
   const [judgements, setJudgements] = useState<Judgement[]>([]);
   const [flash, setFlash] = useState<number[]>([-9, -9, -9, -9]);
@@ -301,9 +304,10 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     if (kind === 'miss') { onEvent({ kind: 'miss', combo: 0, quiet: s.combo < 10 }); s.combo = 0; cue('rMiss'); }
     else {
       s.combo++; s.best = Math.max(s.best, s.combo);
-      cue(kind === 'perfect' ? 'rPerfect' : kind === 'great' ? 'rGreat' : 'rGood', s.combo);
-      // 10콤보마다 가운데 큰 글씨, 그 사이엔 옆 시청자 반응만
-      if (s.combo % 10 === 0) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!' });
+      // 타격음 = 드럼. 그 노트의 박자에 곡과 같은 오디오 시계로 울린다 (곡 리듬에 붙어서 들리게). 10콤보마다는 크래시
+      const milestone = s.combo % 10 === 0;
+      cue('drum', `${milestone ? 3 : note.drum}:${DRUM_VEL[kind]}:${note.at}`);
+      if (milestone) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!', silent: true });
       else onEvent({ kind: kind === 'perfect' ? 'nice' : 'good', combo: s.combo });
     }
     setJudgements(old => [...old.filter(j => now - j.at < 0.6), { id: ++serial.current, lane: note.lane, text: kind.toUpperCase() as Judgement['text'], at: now, side: kind === 'great' || kind === 'good' ? (dt > 0 ? 'EARLY' as const : 'LATE' as const) : undefined }].slice(-6));
@@ -319,6 +323,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     const closest = notes.filter(n => n.lane === lane && n.state === 'pending' && Math.abs(n.at - now) <= RHYTHM.good)
       .sort((a, b) => Math.abs(a.at - now) - Math.abs(b.at - now))[0];
     if (closest) judge(closest, judgeOffset(closest.at - now) ?? 'good', now, closest.at - now);
+    else cue('drum', `${LANE_DRUM[lane]}:0.35`); // 빈 곳을 쳐도 작게 드럼 소리 (리듬 게임처럼)
   }, [judge, notes]);
   useEffect(() => {
     if (!active) return;

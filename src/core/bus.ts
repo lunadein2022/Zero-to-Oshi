@@ -30,7 +30,9 @@ export type SoundCue =
   | 'tap' | 'chat' | 'hit' | 'miss' | 'block' | 'follow' | 'tip' | 'combo' | 'perfect' | 'good' | 'card' | 'raid'
   | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr'
   // 미니게임: 리듬(r) · 굿즈 맞추기(m) · 글자 퍼즐(t) 각각 다른 소리, 콤보 폭발(burst)
-  | 'rPerfect' | 'rGreat' | 'rGood' | 'rMiss' | 'mPop' | 'mBlast' | 'mFail' | 'tRight' | 'tWrong' | 'tClear' | 'burst';
+  | 'rPerfect' | 'rGreat' | 'rGood' | 'rMiss' | 'mPop' | 'mBlast' | 'mFail' | 'tRight' | 'tWrong' | 'tClear' | 'burst'
+  // 리듬 게임 드럼 타격음: arg = '종류:세기:곡 안 박자 시각' (src/managers/audio.ts drum)
+  | 'drum';
 export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
 type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void;
 

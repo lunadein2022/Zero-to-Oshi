@@ -11,7 +11,9 @@ export const RHYTHM = BALANCE.rhythm;
 /** 레인을 맡는 엄지: 0 왼쪽(레인 0·1), 1 오른쪽(레인 2·3) */
 export const hand = (lane: number) => (lane < 2 ? 0 : 1);
 export const CHART_NAMES = ['멜로디', '비트', '믹스'] as const;
-export interface ChartNote { at: number; lane: number }
+/** drum: 노트를 칠 때 나는 드럼 소리 (0 킥 · 1 스네어 · 2 하이햇). 곡의 그 순간 실제 타악기에 맞춘 값 */
+export type Drum = 0 | 1 | 2;
+export interface ChartNote { at: number; lane: number; drum?: Drum }
 /** 곡 정보: 파일 곡이면 file, 합성 곡이면 synth */
 export interface ChartSong { id: string; title: string; bpm: number; duration: number; file?: string; synth?: Song }
 export interface Chart { song: ChartSong; variant: number; name: string; notes: ChartNote[] }
@@ -46,7 +48,8 @@ export function makeChart(songIndex: number, variant: number): Chart {
   let lane = 1, prevMel = 0, kickSide = 0;
   for (const e of events(song)) {
     if (e.at < RHYTHM.firstNote || e.at > RHYTHM.lastNote) continue;
-    const add = (l: number) => raw.push({ at: e.at, lane: ((l % 4) + 4) % 4 });
+    const drum: Drum = e.kick ? 0 : e.snare ? 1 : 2; // 합성 곡은 그 칸에서 실제로 울리는 드럼
+    const add = (l: number) => raw.push({ at: e.at, lane: ((l % 4) + 4) % 4, drum });
     if (v === 0) { // 멜로디: 음이 오르면 오른쪽, 내리면 왼쪽으로. 마디 첫 박은 화음
       if (e.mel === null) continue;
       lane = e.mel > prevMel ? lane + 1 : e.mel < prevMel ? lane - 1 : lane + (rand() < 0.5 ? 2 : 0);
@@ -93,7 +96,7 @@ const VARIANT_KEY = ['melody', 'beat', 'mix'] as const;
 export function trackChart(trackIndex: number, variant: number): Chart {
   const tr = TRACKS[trackIndex % TRACKS.length];
   const v = variant % CHART_NAMES.length;
-  const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane]) => ({ at, lane })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
+  const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane, drum]) => ({ at, lane, drum: (drum ?? (lane === 0 || lane === 3 ? 0 : 1)) as Drum })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
   // 0.03초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다. 채보가 실제 소리 시작점에 찍혀 있으니 크게 옮기지 않는다
   for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.03 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
   return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };

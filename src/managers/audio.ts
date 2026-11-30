@@ -113,7 +113,7 @@ export const sfx = {
   /** GOOD: 톡 한 음 */
   rGood: () => { tone(NOTE(72), 0.1, { type: 'square', vol: 0.12 }); kick(0.18, 0, 120); },
   /** MISS: 둔탁한 퉁 */
-  rMiss: () => { tone(130, 0.22, { type: 'sawtooth', vol: 0.14, slide: 0.5 }); noise(0.1, 0.12, 0, 400); },
+  rMiss: () => { tone(130, 0.16, { type: 'sine', vol: 0.12, slide: 0.6 }); noise(0.06, 0.05, 0, 400); }, // 곡을 깨지 않게 작고 둔하게
   // ===== 굿즈 맞추기: 뽀글뽀글 터지는 소리, 연쇄일수록 높아진다 =====
   /** 터짐(chain: 연쇄 단계, combo: 콤보) */
   mPop: (chain = 1, combo = 0) => {
@@ -258,6 +258,54 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
   } catch { /* 무시 */ }
 }
 
+// ===== 리듬 게임 드럼 타격음 =====
+// 노트를 치면 효과음 대신 드럼(킥 · 스네어 · 하이햇 · 크래시)이 울린다. 노트마다 곡의 그 순간 실제 타악기에 맞춘 종류를 쓴다.
+// 박자 맞추기: 노트보다 조금 일찍 쳤으면 그 노트의 정확한 박자에, 곡과 같은 오디오 시계로 울린다(곡 시작 시각 + 노트 시각).
+// 늦게 쳤으면 바로 울린다. 그래서 타격음이 곡 리듬에 붙어서 들린다.
+let songT0: number | null = null; // 지금 연주 중인 곡이 시작된 오디오 시각
+function noiseAt(c: AudioContext, dest: AudioNode, when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 0.7) {
+  const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(f).connect(g).connect(dest); src.start(when); src.stop(when + dur + 0.02);
+}
+function toneAt(c: AudioContext, dest: AudioNode, when: number, type: OscillatorType, f0: number, f1: number, dur: number, vol: number) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), when + dur * 0.6);
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(dest); o.start(when); o.stop(when + dur + 0.02);
+}
+/** 드럼 한 번. kind 0 킥 · 1 스네어 · 2 하이햇 · 3 크래시, vel 0~1, songAt: 곡 안의 박자 시각(초) */
+export function drum(kind: number, vel = 1, songAt?: number) {
+  if (!enabled) return;
+  const c = ac();
+  if (!c || !master) return;
+  const now = c.currentTime;
+  let when = now;
+  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < 0.25) when = t; }
+  const out = c.createGain();
+  out.gain.value = 0.85 * Math.max(0.2, Math.min(1, vel));
+  out.connect(master);
+  if (kind === 0) { // 킥: 낮게 떨어지는 사인 + 짧은 클릭
+    toneAt(c, out, when, 'sine', 160, 48, 0.32, 1);
+    noiseAt(c, out, when, 0.012, 0.35, 'highpass', 2500);
+  } else if (kind === 1) { // 스네어: 몸통 톤 + 밝은 잡음
+    toneAt(c, out, when, 'triangle', 210, 160, 0.12, 0.45);
+    noiseAt(c, out, when, 0.17, 0.6, 'bandpass', 2200, 0.6);
+    noiseAt(c, out, when, 0.09, 0.25, 'highpass', 6000);
+  } else if (kind === 2) { // 하이햇: 아주 짧고 높은 잡음
+    noiseAt(c, out, when, 0.05, 0.42, 'highpass', 7500);
+    noiseAt(c, out, when, 0.03, 0.2, 'bandpass', 11000, 1.2);
+  } else { // 크래시: 길게 퍼지는 금속성 잡음 + 킥
+    noiseAt(c, out, when, 1.1, 0.4, 'highpass', 5000);
+    noiseAt(c, out, when, 0.6, 0.18, 'bandpass', 8500, 0.5);
+    toneAt(c, out, when, 'sine', 150, 48, 0.3, 0.8);
+  }
+  window.setTimeout(() => out.disconnect(), (when - now + 1.4) * 1000);
+}
+
 // ===== 리듬 곡 시계 =====
 /**
  * 오디오 시계로 t0(초)에 시작한 소리가 스피커에서 실제로 들리는 시각(performance.now 기준 ms).
@@ -286,6 +334,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   out.gain.value = 0.9;
   out.connect(music ?? master);
   const t0 = c.currentTime + 0.05;
+  songT0 = t0;
   // 첫 박이 스피커에서 실제로 들리는 시각 (출력 지연 포함, 부를 때마다 오디오 시계로 다시 잰다)
   onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   const sec = stepSec(song);
@@ -328,6 +377,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   let stopped = false;
   return () => {
     if (stopped) return; stopped = true;
+    songT0 = null;
     const now = c.currentTime;
     out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25);
     window.setTimeout(() => out.disconnect(), 400);
@@ -369,10 +419,12 @@ export function playTrack(file: string, onStart?: (startPerf: number, heard?: ()
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
     const t0 = c.currentTime + 0.08;
     src.start(t0);
+    songT0 = t0;
     onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   });
   return () => {
     if (stopped) return; stopped = true;
+    songT0 = null;
     if (out && src) { const now = c.currentTime; out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25); const s = src; window.setTimeout(() => { try { s.stop(); } catch { /* 이미 멈춤 */ } }, 300); }
     restore();
   };
