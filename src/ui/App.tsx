@@ -17,10 +17,10 @@ import { checkTitles, collectionClaimable, storyUnread } from '../game/collectio
 import { CARD_IDS } from '../data/fans';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
-import { GEAR } from '../data/gear';
 import { RULES } from '../data/rules';
 import { CHAPTERS } from '../game/data';
-import { canDice, canPull, canUpgrade, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
+import { canDice, canPull, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
+import { canBreak, canGearPull } from '../game/gear';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward } from '../game/types';
 import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
@@ -57,8 +57,8 @@ const TUT: { target: string; text: string }[] = [
   { target: 'side-mail', text: '데뷔 축하 선물이 우편함에 도착했어요! 열어 볼까요?' },
   { target: 'tab-cards', text: '받은 🎫뽑기권으로 팬카드를 뽑아요. 시청자들이 응원단이 돼 줘요!' },
   { target: 'pull1', text: '1회 뽑기를 눌러요! (10회 뽑기는 SR 이상 확정)' },
-  { target: 'tab-gear', text: '이제 장비를 강화해 볼까요? 하트와 🎟️포인트를 써요.' },
-  { target: 'gear-up', text: '마이크를 강화하면 방송 품질이 올라요. 강화!' },
+  { target: 'tab-gear', text: '이제 방송 장비를 모아 볼까요? 장비는 방송이 끝나면 떨어지고, 🎟️포인트로 뽑을 수도 있어요.' },
+  { target: 'gear-up', text: '첫 장비 뽑기는 무료! 같은 장비가 겹치면 레벨이 오르고, 별 5개를 모으면 한계돌파로 다음 등급이 돼요.' },
   { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
   { target: 'char', text: '매일 아침엔 주사위가 저절로 떠요. 톡 눌러 굴리면 보너스! 6이 나오면 EXP 2배!' },
   { target: 'phase', text: '낮에는 현생을 챙겨요. 하나를 고르면 방송 시간이 돼요.' },
@@ -339,7 +339,7 @@ export default function App() {
     && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
     && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'studio');
   const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
-  const badges = { gear: GEAR.some((x) => canUpgrade(s, x.id)), cards: canPull(s, 1) };
+  const badges = { gear: canGearPull(s, 1) || Object.keys(s.gearInv ?? {}).some((slot) => canBreak(s, slot, 'money') || canBreak(s, slot, 'tickets')), cards: canPull(s, 1) };
 
   return (
     <div className="app">

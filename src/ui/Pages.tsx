@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
-import { GEAR, GEAR_RULES } from '../data/gear';
-import { STAGE_UNLOCK } from '../data/stage';
+import { GEAR, GEAR_BY_ID } from '../data/gear';
+import { GEAR_GACHA, GEAR_ITEM, GRADES, LIMITED, LIMITED_RULES, seasonLimited, seasonName, type LimitedGear } from '../data/gearItems';
+import { LTD_BY_ID, breakGear, buyLtd, canBreak, canGearPull, equipGear, equipped, gearName, gearPull, gearPullCost, gradeOf, ltdPower, ltdUpCost, slotPower, upLtd, type GearGain } from '../game/gear';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
-  bonus, canCrewUp, canPull, canUpgrade,
-  cardNextNeed, clv, fanLv, gearMax, memberBonus, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
+  bonus, canCrewUp, canPull,
+  cardNextNeed, clv, fanLv, memberBonus, crewCost, crewUp, gearEffectText, pull, type PullResult,
 } from '../game/progress';
 import type { BonusKind, GameState } from '../game/types';
 import { Ico, Sheet, asset, short } from './common';
@@ -26,46 +27,60 @@ function Cost({ p, h, g }: { p: number; h: number; g: GameState }) {
 // 강화 (방송 장비 · 현생 장비 · 신의상)
 // ===================================================================
 export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
+  const [tab, setTab] = useState<'mine' | 'pull' | 'ltd'>(() => (Object.keys(g.gearInv ?? {}).length ? 'mine' : 'pull'));
+  return (
+    <div className="page gear-page">
+      <div className="page-head" style={{ backgroundImage: `url(${asset('bg_studio')})` }}>
+        <b>장비</b>
+        <div className="seg">
+          <button className={tab === 'mine' ? 'on' : ''} data-skin="tab_chip" onClick={() => setTab('mine')}>🎒 내 장비</button>
+          <button className={tab === 'pull' ? 'on' : ''} data-skin="tab_chip" onClick={() => setTab('pull')}>🎰 장비 뽑기</button>
+          <button className={tab === 'ltd' ? 'on' : ''} data-skin="tab_chip" onClick={() => setTab('ltd')}>💎 시즌 한정</button>
+        </div>
+      </div>
+      {tab === 'mine' && <MyGear g={g} act={act} toast={toast} />}
+      {tab === 'pull' && <GearPullTab g={g} act={act} toast={toast} />}
+      {tab === 'ltd' && <LimitedTab g={g} act={act} toast={toast} />}
+    </div>
+  );
+}
+const Stars = ({ n }: { n: number }) => <span className="g-stars">{Array.from({ length: GEAR_ITEM.maxStars }, (_, i) => <i key={i} className={i < n ? 'on' : ''}>★</i>)}</span>;
+function MyGear({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
   const [kind, setKind] = useState<'live' | 'life'>('live');
   const [sel, setSel] = useState<string>('mic');
-  const [pop, setPop] = useState<string | null>(null);
   const list = GEAR.filter((x) => x.kind === kind);
   const d = GEAR.find((x) => x.id === sel && x.kind === kind) ?? list[0];
-  const lv = glv(g, d.id);
-  const c = gearCost(g, d.id);
+  const it = g.gearInv?.[d.id];
+  const eq = equipped(g, d.id);
+  const ltdOwned = LIMITED.filter((x) => x.slot === d.id && g.gearLtd?.[x.id]);
   const locked = d.ch > g.chapter;
-  const cap = gearMax(g);
-  const max = lv >= cap;
-  const lb = lv >= GEAR_RULES.max; // 한계돌파 단계
-  const ok = canUpgrade(g, d.id);
-  const up = () => {
-    let r = false;
-    act((s) => { r = upgradeGear(s, d.id); });
-    if (r) { cue('levelup'); setPop(d.id + lv); }
-    else { cue('miss'); toast(g.p < c.p ? '🎟️ 포인트가 부족해요' : g.hearts < c.hearts ? '💖 하트가 부족해요 · 캐릭터를 톡톡!' : g.money < c.money ? '💰 용돈이 부족해요' : '💠 한계돌파석이 부족해요 · 콘서트 · 굿즈 · 랭킹 보상'); }
+  const G = it ? gradeOf(it.grade) : null;
+  const power = slotPower(g, d.id);
+  const brk = (pay: 'money' | 'tickets') => {
+    let r = false; act((s) => { r = breakGear(s, d.id, pay); });
+    if (r) { cue('levelup'); toast(`💥 한계돌파! ${gearName(d.id, it!.grade + 1)}`); } else { cue('miss'); toast(pay === 'money' ? '💰 용돈이 부족해요' : '🎫 뽑기권이 부족해요'); }
   };
   const modelOk = g.chapter >= 4;
   const modelOwned = g.items.includes('model2');
   return (
-    <div className="page gear-page">
-      <div className="page-head" style={{ backgroundImage: `url(${asset(kind === 'live' ? 'bg_studio' : 'life_day')})` }}>
-        <b>장비 강화</b>
-        <div className="seg">
-          <button className={kind === 'live' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('live'); setSel('mic'); }}>🎙️ 방송</button>
-          <button className={kind === 'life' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('life'); setSel('bed'); }}>🏠 현생</button>
-        </div>
+    <>
+      <div className="seg gear-kind">
+        <button className={kind === 'live' ? 'on' : ''} onClick={() => { setKind('live'); setSel('mic'); }}>🎙️ 방송</button>
+        <button className={kind === 'life' ? 'on' : ''} onClick={() => { setKind('life'); setSel('bed'); }}>🏠 현생</button>
       </div>
       <div className="gear-grid">
         {list.map((x) => {
-          const l = glv(g, x.id);
+          const t = g.gearInv?.[x.id];
           const lock = x.ch > g.chapter;
+          const e = equipped(g, x.id);
+          const col = e !== 'main' ? '#ff6fd8' : t ? gradeOf(t.grade).color : '#ddd';
           return (
-            <button key={x.id} className={'gtile' + (x.id === d.id ? ' on' : '') + (lock ? ' locked' : '') + (canUpgrade(g, x.id) ? ' can' : '')} data-skin="tile"
-              onClick={() => { setSel(x.id); }} data-tut={x.id === 'mic' ? 'gear-mic' : undefined}>
-              <img src={asset(x.icon)} alt="" className={pop === x.id + (l - 1) ? 'bump' : ''} />
+            <button key={x.id} className={'gtile' + (x.id === d.id ? ' on' : '') + (lock ? ' locked' : '') + (e !== 'main' ? ' ltd' : '')} style={{ ['--gc' as string]: col }} data-skin="tile" onClick={() => setSel(x.id)}>
+              <img src={asset(x.icon)} alt="" />
               <b>{x.name}</b>
-              <span className={'glv' + (l > GEAR_RULES.max ? ' lb' : '')}>{lock ? `🔒 ${x.ch}장` : l >= gearMax(g) ? 'MAX' : l >= GEAR_RULES.max ? `💠Lv.${l}` : `Lv.${l}`}</span>
-              {canUpgrade(g, x.id) && <em className="up-arrow">▲</em>}
+              <span className="glv">{lock ? `🔒 ${x.ch}장` : e !== 'main' ? `💎 Lv.${g.gearLtd![e].lv}` : t ? `${gradeOf(t.grade).name} Lv.${t.lv}` : '없음'}</span>
+              {t && e === 'main' && t.stars > 0 && <Stars n={t.stars} />}
+              {t && e === 'main' && canBreak(g, x.id, 'money') && <em className="up-arrow">▲</em>}
             </button>
           );
         })}
@@ -85,16 +100,86 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
       <div className="gear-detail" data-skin="panel">
         <img src={asset(d.icon)} alt="" />
         <div className="gd-mid">
-          <b>{d.name} <small>Lv.{lv}/{cap}{lb && !max ? ' · 💠 한계돌파' : ''}{lv >= GEAR_RULES.max && cap === GEAR_RULES.max ? ` · 방송인 Lv.${STAGE_UNLOCK.limit}에 한계돌파` : ''}</small></b>
-          <span>{d.eff}</span>
-          <span className="gd-eff">{lv ? gearEffectText(d.id, lv) : '미보유'}{!max && <> → <em>{gearEffectText(d.id, lv + 1)}</em></>}</span>
+          {locked ? <b>{d.name} <small>🔒 {d.ch}장에서 열려요</small></b> : !it ? <b>{d.name} <small>아직 없음 · 방송이 끝나면 드랍되거나 장비 뽑기로</small></b> : <>
+            <b style={{ color: eq === 'main' ? G!.color : '#ff4fc0' }}>{eq === 'main' ? gearName(d.id, it.grade) : LTD_BY_ID[eq].name} <small>{eq === 'main' ? `${G!.name} · Lv.${it.lv}/${GEAR_ITEM.maxLv}` : '💎 시즌 한정'}</small></b>
+            <span className="gd-eff">{d.eff} · {gearEffectText(d.id, power)}</span>
+            {eq === 'main' && <span className="gd-prog"><Stars n={it.stars} /> {it.lv < GEAR_ITEM.maxLv ? `같은 장비가 또 나오면 Lv.${it.lv + 1}` : it.stars < GEAR_ITEM.maxStars ? `별 조각 ${it.frags}/${G!.frags}` : it.grade < GRADES.length - 1 ? '별 5개! 한계돌파 가능' : '최고 등급 · 최고 별'}</span>}
+          </>}
+          {ltdOwned.length > 0 && <div className="gd-equip">
+            <button className={eq === 'main' ? 'on' : ''} onClick={() => act((s) => equipGear(s, d.id, 'main'))}>본 장비</button>
+            {ltdOwned.map((x) => <button key={x.id} className={eq === x.id ? 'on' : ''} onClick={() => act((s) => equipGear(s, d.id, x.id))}>{x.icon} {x.name}</button>)}
+          </div>}
         </div>
-        {locked ? <button className="btn" disabled>🔒 {d.ch}장</button> : max ? <button className="btn" disabled>MAX</button> : (
-          <button className={'btn primary up-btn' + (ok ? ' pulse' : '')} data-skin="btn_primary" onClick={up} data-tut="gear-up">
-            {lb ? '한계돌파' : '강화'} <Cost p={c.p} h={c.hearts} g={g} />{lb && <small className="lb-cost">💰{short(c.money)} · 💠{c.shards}<i>/{g.shards ?? 0}</i></small>}
-          </button>
+        {it && eq === 'main' && it.grade < GRADES.length - 1 && (
+          <div className="gd-break">
+            <button className={'btn primary' + (canBreak(g, d.id, 'money') ? ' pulse' : '')} disabled={it.stars < GEAR_ITEM.maxStars} onClick={() => brk('money')}>한계돌파 💰{short(G!.breakMoney)}</button>
+            <button className="btn" disabled={it.stars < GEAR_ITEM.maxStars} onClick={() => brk('tickets')}>🎫 {G!.breakTickets}장으로</button>
+            <small>→ {gradeOf(it.grade + 1).name} {gearName(d.id, it.grade + 1)}</small>
+          </div>
         )}
       </div>
+    </>
+  );
+}
+const GAIN_TEXT: Record<GearGain['kind'], string> = { new: 'NEW!', gradeUp: '등급 UP!', lvUp: '레벨 +1', frag: '별 조각 +1', star: '★ 별 완성!', hearts: '💖 하트로' };
+export function GearGains({ list }: { list: GearGain[] }) {
+  return <div className="gear-gains">{list.map((x, i) => { const G = gradeOf(x.grade); return (
+    <span key={i} className={'gg gg-' + x.kind} style={{ ['--gc' as string]: G.color }}>
+      <img src={asset(GEAR_BY_ID[x.slot].icon)} alt="" />
+      <em>{G.id}</em>
+      <small>{gearName(x.slot, x.grade)}</small>
+      <b>{GAIN_TEXT[x.kind]}{x.kind === 'lvUp' ? ` (Lv.${x.lv})` : ''}</b>
+    </span>); })}</div>;
+}
+function GearPullTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
+  const [res, setRes] = useState<GearGain[] | null>(null);
+  const go = (n: 1 | 10) => {
+    if (!canGearPull(g, n)) { cue('miss'); toast(`🎟️ P ${gearPullCost(n, g)} 필요`); return; }
+    let r: GearGain[] | null = null; act((s) => { r = gearPull(s, n); });
+    if (r) { cue('gachaSpin', 1); setRes(r); }
+  };
+  return (
+    <div className="gear-pull" data-skin="panel">
+      <p>🎟️ P로 장비를 뽑아요. 같은 장비가 겹치면 레벨이 오르고, 레벨이 다 차면 별 조각이 돼요. <b>보유 🎟️ {g.p.toLocaleString()}</b></p>
+      <p className="muted">확률 {GRADES.map((G, i) => `${G.name} ${Math.round(GEAR_GACHA.rates[i] * 1000) / 10}%`).join(' · ')} · 10연은 희귀 이상 1개 확정 · 방송이 끝나면 일반~희귀 장비가 드랍돼요</p>
+      <div className="pull-row">
+        <button className="btn gacha" data-tut="gear-up" onClick={() => go(1)}><b>1회</b><small>{gearPullCost(1, g) ? `🎟️${gearPullCost(1, g)}` : '첫 뽑기 무료!'}</small></button>
+        <button className="btn gacha ten" onClick={() => go(10)}><b>10회</b><small>🎟️{gearPullCost(10)}</small></button>
+      </div>
+      {res && <GearGains list={res} />}
+    </div>
+  );
+}
+function LimitedTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
+  const now = new Date();
+  const shop = seasonLimited(now);
+  const owned = LIMITED.filter((x) => g.gearLtd?.[x.id] && !shop.includes(x));
+  const card = (d: LimitedGear, inShop: boolean) => {
+    const o = g.gearLtd?.[d.id];
+    const c = o ? ltdUpCost(o.lv) : null;
+    return <div key={d.id} className="ltd-card">
+      <div className="ltd-art"><img src={asset(GEAR_BY_ID[d.slot].icon)} alt="" /><span>{d.icon}</span></div>
+      <b>{d.name}</b>
+      <small>{GEAR_BY_ID[d.slot].name} · 장비 Lv.{ltdPower(o?.lv ?? 1)} · {BONUS_LABEL[d.bonus.kind]} +{d.bonus.val}%</small>
+      <p>{d.desc}</p>
+      {!o ? <button className="btn primary" disabled={!inShop} onClick={() => {
+        let r = false; act((s) => { r = buyLtd(s, d.id); });
+        if (r) { cue('ssr'); toast(`💎 ${d.name} 획득! 바로 장착했어요`); } else { cue('miss'); toast(`💎 스타 ${d.price.toLocaleString()} 필요`); }
+      }}>💎 {d.price.toLocaleString()}</button> : <>
+        <small>강화 Lv.{o.lv}/{LIMITED_RULES.maxLv}{equipped(g, d.slot) === d.id ? ' · 장착 중' : ''}</small>
+        {o.lv < LIMITED_RULES.maxLv && <button className="btn small" onClick={() => {
+          let r = false; act((s) => { r = upLtd(s, d.id); });
+          if (r) cue('levelup'); else { cue('miss'); toast('💠 한계돌파석 · 💰 용돈이 부족해요'); }
+        }}>강화 💠{c!.shards} · 💰{short(c!.money)}</button>}
+        {equipped(g, d.slot) !== d.id && <button className="btn small" onClick={() => act((s) => equipGear(s, d.slot, d.id))}>장착</button>}
+      </>}
+    </div>;
+  };
+  return (
+    <div className="ltd-tab">
+      <p><b>✨ {seasonName(now)}</b> 운영진이 이번 달에만 내놓는 한정 장비예요. 다음 달이 되면 다른 장비로 바뀌어요. <span className="muted">보유 💎 {g.stars.toLocaleString()} · 💠 {g.shards ?? 0}</span></p>
+      <div className="ltd-grid">{shop.map((d) => card(d, true))}</div>
+      {owned.length > 0 && <><p className="muted">지난 시즌에 모은 한정 장비</p><div className="ltd-grid">{owned.map((d) => card(d, false))}</div></>}
     </div>
   );
 }

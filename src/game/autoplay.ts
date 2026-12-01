@@ -6,7 +6,6 @@ import { PLATFORM_IDS } from '../data/career';
 import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
 import { CARD_DEF } from '../data/fans';
-import { GEAR } from '../data/gear';
 import { cosPull } from './closet';
 import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { crisisBlocks, resolveCrisisIfDue } from './crisis';
@@ -14,7 +13,9 @@ import {
   advanceLive, availableDayActions, buyModel, checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, eveningAllowed, finishLive,
   regulars, resolveCard, resolveNoticeChoice, skipStream, startLive, weeklyCost,
 } from './engine';
-import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, memberBonus, pull, rollDice, tapChar, upgradeGear } from './progress';
+import { canCrewUp, claimAll, claimMail, claimQuest, crewUp, memberBonus, pull, rollDice, tapChar } from './progress';
+import { LTD_BY_ID, breakGear, buyLtd, canBreak, canBuyLtd, canUpLtd, equipGear, gearPull, gearPullCost, gradeOf, itemPower, ltdPower, ltdUpCost, upLtd } from './gear';
+import { seasonLimited } from '../data/gearItems';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
 import { canLesson, lessonCost } from './lesson';
@@ -55,13 +56,20 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     const owned = Object.keys(s.cards).sort((a, b) => (RANK[CARD_DEF[b].r] - RANK[CARD_DEF[a].r]) || s.cards[b].lv - s.cards[a].lv);
     s.squad = [owned[0] ?? null, owned[1] ?? null, owned[2] ?? null];
     buyModel(s);
+    // 장비: P 로 뽑기 (동료 강화 몫은 남기고), 별이 다 차면 용돈(생활비 몇 주치는 남기고) · 뽑기권으로 한계돌파, 시즌 한정은 스타로
     for (let k = 0; k < 20; k++) {
-      const buffer = weeklyCost(s) * 4; // 한계돌파 용돈은 생활비 몇 주치를 남기고
-      const cand = GEAR.filter((g) => canUpgrade(s, g.id) && s.money - gearCost(s, g.id).money > buffer).sort((a, b) => gearCost(s, a.id).p - gearCost(s, b.id).p)[0];
       const cr = CREW.find((c) => canCrewUp(s, c.id));
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
-      if (cand) upgradeGear(s, cand.id); else if (cr) crewUp(s, cr.id); else break;
+      if (cr) crewUp(s, cr.id); else break;
     }
+    if (!(s.chapter >= 4 && !s.items.includes('model2'))) while (s.p >= gearPullCost(10) + 300 && gearPull(s, 10));
+    for (const slot of Object.keys(s.gearInv ?? {})) {
+      if (canBreak(s, slot, 'money') && s.money - gradeOf(s.gearInv![slot].grade).breakMoney > weeklyCost(s) * 4) breakGear(s, slot, 'money');
+      else if (canBreak(s, slot, 'tickets') && s.tickets >= 20) breakGear(s, slot, 'tickets');
+    }
+    for (const d of seasonLimited(new Date(2026, (s.day / 30) | 0, 1))) if (canBuyLtd(s, d, new Date(2026, (s.day / 30) | 0, 1)) && s.stars - d.price > 3000) buyLtd(s, d.id, new Date(2026, (s.day / 30) | 0, 1));
+    for (const id of Object.keys(s.gearLtd ?? {})) { if (canUpLtd(s, id) && s.money - ltdUpCost(s.gearLtd![id].lv).money > weeklyCost(s) * 4) upLtd(s, id); }
+    for (const id of Object.keys(s.gearLtd ?? {})) { const slot = LTD_BY_ID[id].slot; equipGear(s, slot, ltdPower(s.gearLtd![id].lv) >= itemPower(s.gearInv?.[slot]) ? id : 'main'); }
     // 무대: 팬미팅 · 굿즈 · 콘서트 (생활비 몇 주치는 남긴다)
     if (!careless) {
       const buffer = weeklyCost(s) * 4;

@@ -1,6 +1,8 @@
 // 방종 결산 (전면): 방송 성적 · 후원 랭킹 · 팬 성장
 // 이 화면은 넘겨받은 방송 기록(LogEntry) 하나만 읽는다. 정산은 engine.finishLive 에서 한 번만 일어난다.
 // 이 기능 이전 기록에는 없는 값은 '—', 실제 0 은 0 으로 보여 준다.
+import { GearGains } from './Pages';
+import type { GearGain } from '../game/gear';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHAR_BY_ID } from '../data/characters';
@@ -81,6 +83,7 @@ function Results({ log, grade }: { log: LogEntry; grade: string }) {
         {log.won > 0 && <span>수익　₩{log.won.toLocaleString()}</span>}
         {log.streak ? <span>방송 출석 연속 {log.streak}일</span> : null}
       </p>
+      {log.drops && log.drops.length > 0 && <div className="lr-drops"><small>🎁 장비 드랍</small><GearGains list={log.drops as GearGain[]} /></div>}
       {log.self ? <Grow kind="stream" name="내 방송" x={log.self} /> : <Grow kind="stream" name="내 방송" gainOnly={log.xp} />}
       <p className="tail">“{log.scene}”</p>
     </>

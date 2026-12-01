@@ -1,11 +1,11 @@
 // v3 · 성장 루프: 레벨 · 재화 · 장비 · 팬카드 가챠 · 동료 · 미션 · 출석 · 주사위 · 탭
 import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
 import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
-import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_RULES } from '../data/gear';
+import { GEAR, GEAR_FX } from '../data/gear';
 import { RULES } from '../data/rules';
 import { lessonQuality } from './lesson';
-import { clubBonus, levelGifts, stageOpen } from './stage';
-import { LIMIT } from '../data/stage';
+import { clubBonus, levelGifts } from './stage';
+import { ltdBonus, migrateGear } from './gear';
 import { BALANCE } from '../data/balance';
 import { persona } from './persona';
 import { rand } from './store';
@@ -106,47 +106,14 @@ export function rewardText(r: Reward) {
 // 장비 (방송 · 현생)
 // =====================================================================
 export const glv = (s: GameState, id: string) => s.gear?.[id] ?? 0;
-/** 장비 최대 레벨: 기본 GEAR_RULES.max, 방송인 Lv.45 부터 한계돌파로 LIMIT.max */
-export const gearMax = (s: GameState) => (stageOpen(s, 'limit') ? LIMIT.max : GEAR_RULES.max);
-/** 한계돌파 단계인가 (기본 최대 레벨을 넘는 강화) */
-export const isLimitBreak = (s: GameState, id: string) => glv(s, id) >= GEAR_RULES.max;
-export function gearCost(s: GameState, id: string) {
-  const d = GEAR_BY_ID[id];
-  const lv = glv(s, id);
-  const p = Math.ceil(d.base * Math.pow(GEAR_COST.pGrowth, lv) * persona(s).shopMul);
-  const hearts = Math.round(GEAR_COST.heartBase * Math.pow(lv + 1, GEAR_COST.heartExp));
-  if (lv < GEAR_RULES.max) return { p, hearts, money: 0, shards: 0 };
-  // 한계돌파: P · 하트에 용돈과 💠 한계돌파석이 더 든다
-  const k = lv - GEAR_RULES.max;
-  return { p: p * LIMIT.pMul, hearts, money: Math.round((LIMIT.moneyBase * Math.pow(LIMIT.moneyGrowth, k)) / 1000) * 1000, shards: LIMIT.shardsBase + k * LIMIT.shardsPerLv };
-}
-export function canUpgrade(s: GameState, id: string) {
-  const d = GEAR_BY_ID[id];
-  if (!d || d.ch > s.chapter || glv(s, id) >= gearMax(s)) return false;
-  const c = gearCost(s, id);
-  return s.p >= c.p && s.hearts >= c.hearts && s.money >= c.money && (s.shards ?? 0) >= c.shards;
-}
-export function upgradeGear(s: GameState, id: string) {
-  if (!canUpgrade(s, id)) return false;
-  const c = gearCost(s, id);
-  s.p -= c.p;
-  s.hearts -= c.hearts;
-  s.money -= c.money;
-  s.shards = (s.shards ?? 0) - c.shards;
-  s.gear[id] = glv(s, id) + 1;
-  const it = GEAR_BY_ID[id].item;
-  if (it && !s.items.includes(it)) s.items.push(it);
-  track(s, 'upgrade', 1);
-  addXp(s, 5 + s.gear[id] * 3);
-  return true;
-}
+// 장비 강화는 장비 아이템(드랍 · 뽑기 · 한계돌파 · 시즌 한정)으로 바뀌었다: src/game/gear.ts
 export function gearEffectText(id: string, lv: number) {
   const F = GEAR_FX;
   const pct = (k: number) => (lv * k * 100).toFixed(1).replace(/\.0$/, '');
   const v: Record<string, string> = {
     mic: `품질 +${pct(F.micQuality)}%`, cam: `품질 +${pct(F.camQuality)}%`, light: `노래 +${pct(F.lightSong)}%`, chair: `체력 소모 −${pct(F.chairStamina)}%`,
     pc: `품질 +${pct(F.pcQuality)}% · 유입 +${pct(F.pcFollow)}%`, pad: `게임 +${pct(F.padGame)}%`, audio: `노래 +${pct(F.audioSong)}%`,
-    bed: `수면 ⚡+${lv * F.bedSleep}`, kitchen: `매일 💜+${(lv * F.kitchenMental).toFixed(1)}`, shoes: `현생 감소 −${pct(F.shoesDecay)}%`, alarm: `매일 🏠+${(lv * F.alarmLife).toFixed(1)}`, planner: `생활비 −${pct(F.plannerCost)}%`,
+    bed: `수면 ⚡+${Math.round(lv * F.bedSleep)}`, kitchen: `매일 💜+${(lv * F.kitchenMental).toFixed(1)}`, shoes: `현생 감소 −${pct(F.shoesDecay)}%`, alarm: `매일 🏠+${(lv * F.alarmLife).toFixed(1)}`, planner: `생활비 −${pct(F.plannerCost)}%`,
   };
   return v[id] ?? '';
 }
@@ -173,6 +140,7 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('cos', L, cosBonus(s, k) * m);
     add('set', L, setBonus(s, k) * m);
     add('club', L, clubBonus(s, k) * m);
+    add('gear', L, ltdBonus(s, k) * m); // 시즌 한정 장비 보너스
   }
   add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
   add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
@@ -213,7 +181,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + ltdBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -603,6 +571,7 @@ export function initV3(s: GameState) {
   s.tickets ??= 0;
   s.gear ??= {};
   for (const g of GEAR) if (g.item && s.items.includes(g.item) && !s.gear[g.id]) s.gear[g.id] = 1;
+  migrateGear(s); // 예전 장비 레벨 → 장비 아이템
   s.cards ??= {};
   s.squad ??= [null, null, null];
   s.setsClaimed ??= [];

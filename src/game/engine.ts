@@ -21,6 +21,7 @@ import { fanGrowth, tipRanking } from './recap';
 import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
 import { levelSnap } from './level';
 import { fanLetter, stageDaily } from './stage';
+import { streamDrops } from './gear';
 import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonQuality, takeLesson } from './lesson';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
@@ -729,6 +730,7 @@ export function finishLive(s: GameState): LogEntry | null {
     tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
     score: L.score ?? 0, avgHype, finalQuality: qFinal, self, tipRank: tipRanking(L), club: fg.club, fanGrowth: fg.fans, fanGrowthMore: fg.more,
     boosts: boostsOf(s, L.topic),
+    drops: streamDrops(s, grade === 'S' || grade === 'A'), // 방송이 끝나면 일반 ~ 희귀 장비가 떨어진다
   };
   const GR = ['C', 'B', 'A', 'S'];
   if (!s.bestGrade || GR.indexOf(grade) > GR.indexOf(s.bestGrade)) s.bestGrade = grade;

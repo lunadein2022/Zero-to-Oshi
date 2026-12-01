@@ -152,6 +152,7 @@ export interface LiveState {
 export interface LogEntry {
   /** 결산의 '내가 키운 힘' (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
   boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson' | 'club'; label: string; pct: number }[];
+  drops?: { slot: string; grade: number; kind: string; lv?: number; stars?: number }[]; // 방송 뒤 드랍된 장비
   day: number;
   chapter: number;
   topic: Topic | null; // null = 휴방
@@ -332,9 +333,16 @@ export interface GameState {
   questCh: number;
   tut: number; // 튜토리얼 단계 (99 = 끝)
   pulls: number; // 누적 뽑기
-  shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 장비 한계돌파)
+  shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 한정 장비 강화)
+  gearInv?: Record<string, GearItem>; // 칸마다 본 장비 (src/game/gear.ts)
+  gearLtd?: Record<string, { lv: number }>; // 가진 시즌 한정 장비
+  gearEquip?: Record<string, string>; // 칸마다 장착: 'main' 또는 한정 장비 id
+  gearSeen?: string[]; // 장비 도감: '칸:등급' · 'ltd:id'
+  gearPulls?: number;
   stage?: StageState;
 }
+/** 장비 아이템: grade 0 일반 ~ 4 전설, lv 1~10, frags 별 조각, stars 0~5 */
+export interface GearItem { grade: number; lv: number; frags: number; stars: number }
 /** 무대 콘텐츠 기록 (src/game/stage.ts) */
 export interface StageState {
   concertDay?: number; // 마지막 콘서트 일차

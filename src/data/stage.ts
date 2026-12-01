@@ -1,9 +1,9 @@
-// 무대 콘텐츠: 스트리머 랭킹 · 콘서트 공연장 · 팬미팅 · 굿즈 제작 · 장비 한계돌파 · 우편 보상.
+// 무대 콘텐츠: 스트리머 랭킹 · 콘서트 공연장 · 팬미팅 · 굿즈 제작 · 우편 보상. (장비는 src/data/gearItems.ts)
 // 공연장 · 굿즈 이름은 게임 안의 가상 이름이다. 수치는 밸런스 전 초안이다 (규칙: src/game/stage.ts)
 import type { BonusKind, Rarity, Reward } from '../game/types';
 
 // ===== 새 콘텐츠가 열리는 방송인 레벨 =====
-export const STAGE_UNLOCK = { fanmeet: 30, goods: 35, concert: 40, limit: 45 } as const;
+export const STAGE_UNLOCK = { fanmeet: 30, goods: 35, concert: 40 } as const;
 
 // ===== 스트리머 랭킹 =====
 // 나를 뺀 NPC 99명. 팔로워는 이름마다 고정된 기준값(400 ~ 160만, 로그 간격)에 날짜만큼 천천히 늘어난다.
@@ -76,9 +76,6 @@ export const GOODS: GoodsDef[] = [
   { id: 'seasonbox', name: '시즌 굿즈 박스', icon: '🎁', lv: 60, money: 20_000_000, p: 1200, days: 7, mult: 1.45, extra: { shards: 8, tickets: 3 } },
 ];
 export const GOODS_RULES = { lines: 2, fanPerWon: 1000, fanMin: 0.6, fanMax: 1.15, clubPerLv: 0.005, clubCap: 0.3 };
-
-// ===== 장비 한계돌파 (Lv.11 ~ 20) =====
-export const LIMIT = { max: 20, pMul: 3, moneyBase: 1_000_000, moneyGrowth: 1.35, shardsBase: 2, shardsPerLv: 2 };
 
 // ===== 우편 보상 =====
 /** 방송인 레벨 every 레벨마다 선물 */

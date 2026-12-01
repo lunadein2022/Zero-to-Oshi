@@ -4,10 +4,8 @@ import { endDay, newGame } from './engine';
 import {
   canConcert, clubBonus, concertPlan, condMet, doFanMeet, finishConcert, makeGoods, myRank, npcBoard, rankBoard, startConcert, venueConds, venueOpen,
 } from './stage';
-import { canUpgrade, gearCost, gearMax, upgradeGear } from './progress';
-import { CONCERT, GOODS, LIMIT, STAGE_UNLOCK, VENUES } from '../data/stage';
+import { CONCERT, GOODS, STAGE_UNLOCK, VENUES } from '../data/stage';
 import { CARD_DEF, CARD_IDS } from '../data/fans';
-import { GEAR_RULES } from '../data/gear';
 import { myLevel } from './level';
 import { addXp } from './progress';
 import type { GameState } from './types';
@@ -95,23 +93,6 @@ describe('팬미팅 · 팬클럽 · 굿즈', () => {
     expect(mail).toBeTruthy();
     expect(mail!.reward.money!).toBeGreaterThan(g.money);
     expect(s.stage?.goods ?? []).toHaveLength(0);
-  });
-});
-
-describe('장비 한계돌파', () => {
-  it('Lv.45 전엔 Lv.10이 끝, 그 뒤엔 💠 한계돌파석과 용돈으로 Lv.20까지', () => {
-    const s = at(STAGE_UNLOCK.limit - 5); s.chapter = 5; s.gear.mic = GEAR_RULES.max;
-    expect(gearMax(s)).toBe(GEAR_RULES.max);
-    expect(canUpgrade(s, 'mic')).toBe(false);
-    const t = at(STAGE_UNLOCK.limit); t.chapter = 5; t.gear.mic = GEAR_RULES.max; t.shards = 0;
-    expect(gearMax(t)).toBe(LIMIT.max);
-    const c = gearCost(t, 'mic');
-    expect(c.shards).toBe(LIMIT.shardsBase); expect(c.money).toBeGreaterThan(0);
-    expect(canUpgrade(t, 'mic')).toBe(false); // 돌 없음
-    t.shards = 100;
-    expect(upgradeGear(t, 'mic')).toBe(true);
-    expect(t.gear.mic).toBe(GEAR_RULES.max + 1);
-    expect(t.shards).toBe(100 - c.shards);
   });
 });
 
