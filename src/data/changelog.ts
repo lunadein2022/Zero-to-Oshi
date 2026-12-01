@@ -4,6 +4,7 @@
 export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '3.44', date: '2026-12-01', notes: ['플레이어블 8명의 기본 전신 일러스트를 교체했어요. 꾸미기 뽑기에서 전용 신의상을 획득하면 두 가지 표정이 함께 열려요.'] },
   {
     version: '3.43', date: '2026-12-01',
     notes: [

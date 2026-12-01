@@ -12,7 +12,7 @@ import { BALANCE } from '../data/balance';
 import type { BonusKind, ChatLine, Expr, GameState, Meta, Mood, Pose, Topic } from '../game/types';
 import { BONUS_LABEL } from '../data/fans';
 import { bonusMul, squadBonus } from '../game/progress';
-import { cosBonus, hasWornArt } from '../game/closet';
+import { cosBonus } from '../game/closet';
 import { Avatar, Chips, Confetti, CountUp, Sparkles, asset, num, short } from './common';
 import { Guide, type Act } from './Sheets';
 import { MiniGame, type MiniResult } from './Mini';
@@ -282,7 +282,6 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   // 시작 2.4초: 응원단 · 착용 꾸미기 보너스를 따로 보여 준다 (서로 합치지 않음)
   const [buffs, setBuffs] = useState(() => liveBuffs(g));
   useEffect(() => { if (intro) return; const id = window.setTimeout(() => setBuffs([]), 2400); return () => clearTimeout(id); }, [intro]);
-  const idol = ch.id === 'luna' && L.topic === 'song' && !hasWornArt(g, 'luna'); // 루나 대표 공연 착장 (한 포즈 원화)
   const firstStream = g.logs.every((l) => l.topic === null); // 첫 방송은 작은 방
   const bgArt = eqBg ? asset(eqBg) : mode === 'b' ? asset('life_day') : firstStream ? asset('bg_room0') : land('stage.webp');
   const tier = cutin?.tier ?? 0;
@@ -292,9 +291,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => { const d = L.score - lastScore.current; lastScore.current = L.score; if (d > 0) setGain(d); }, [L.score]);
   const badge = (c: ChatLine) => chatBadge(g, c);
   const lines = L.chats.slice(0, L.shownChats);
-  const avatar = (cls: string) => idol
-    ? <div className={cls + ' ls-idol'}><div className={'avatar-motion ' + (reduce ? '' : rxOn ? rx.motion : '')}><img className="on" src={land('luna-idol.webp')} alt={`방송 중인 ${ch.name}`} /></div></div>
-    : <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
+  const avatar = (cls: string) => <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
 
   // 세로 앱 틀(.app) 밖, 화면 전체에 그린다
   return createPortal(
@@ -445,7 +442,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
           </div>
         </div>
       )}
-      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('life_day')} toBg={bgArt} idol={idol && mode === 'a'} reduce={reduce} model2={g.flags.includes('model2')} onDone={() => setIntro(false)} />}
+      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('life_day')} toBg={bgArt} idol={false} reduce={reduce} model2={g.flags.includes('model2')} onDone={() => setIntro(false)} />}
       {tut && !intro && !card && !L.finished && <Guide target="react" text="채팅 옆 아이콘과 같은 리액션 버튼을 빨리 눌러요! 맞히면 콤보, 하트 채팅엔 애교가 나와요 💕" onSkip={onTut} />}
     </div>,
     document.body,

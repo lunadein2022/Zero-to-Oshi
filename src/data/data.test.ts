@@ -39,7 +39,11 @@ describe('서로 가리키는 id', () => {
     const ids = new Set(CHARACTERS.map((c) => c.id as string));
     for (const c of COS.filter((x) => x.slot === 'look')) {
       expect(ids.has(c.char!), c.id).toBe(true);
-      expect(assets.has(`avatar_${c.char}_${c.look}_neutral.webp`), c.id).toBe(true);
+      if (c.look === 'reaction') {
+        const portraits = files(import.meta.glob('/public/assets/portraits/*.png'));
+        expect(portraits.has(`${c.char}-base.png`), c.id).toBe(true);
+        expect(portraits.has(`${c.char}.png`), c.id).toBe(true);
+      } else expect(assets.has(`avatar_${c.char}_${c.look}_neutral.webp`), c.id).toBe(true);
     }
   });
   it('캐릭터별로 다섯 가지 의상·헤어·장신구와 기본 조합 파츠가 있다', () => {

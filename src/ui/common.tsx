@@ -1,3 +1,4 @@
+import './portraits.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SKILL_LABEL } from '../game/data';
 import type { Expr, Outfit, Pose, Reward, StatDelta } from '../game/types';
@@ -136,61 +137,45 @@ export function WearFigure({ outfit, body, hair, pin, thumbnail }: {
     {pin && <image href={asset(pin)} width="480" height="600" />}
   </svg>;
 }
-export function Avatar({ outfit, expr, pose, talking, reduce, className, model2, motion, onTap, previewHanbok }: {
+export const portraitUrl = (char: string, paired = false) =>
+  `${import.meta.env.BASE_URL}assets/portraits/${char}${paired ? '' : '-base'}.png`;
+
+// The two reactions share one sheet. Its native half-width determines the viewport.
+export function ReactionPortrait({ char, alternate = false, thumb = false, locked = false }: {
+  char: string; alternate?: boolean; thumb?: boolean; locked?: boolean;
+}) {
+  const url = portraitUrl(char, true);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    let active = true;
+    const img = new Image();
+    setSize(null);
+    img.onload = () => { if (active) setSize([img.naturalWidth / 2, img.naturalHeight]); };
+    img.src = url;
+    return () => { active = false; img.onload = null; };
+  }, [url]);
+  return <svg className={thumb ? 'cthumb' : 'reaction-portrait'} aria-hidden="true"
+    style={{ filter: locked ? 'brightness(0)' : undefined }} viewBox={size ? `0 0 ${size[0]} ${size[1]}` : undefined}
+    preserveAspectRatio="xMidYMax meet">
+    {size && <svg width={size[0]} height={size[1]} overflow="hidden">
+      <image href={url} x={alternate ? -size[0] : 0} width={size[0] * 2} height={size[1]} />
+    </svg>}
+  </svg>;
+}
+
+export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, onTap, previewHanbok }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
   previewHanbok?: boolean;
   onTap?: (e: React.PointerEvent) => void;
 }) {
-  const [blink, setBlink] = useState(false);
-  const [mouth, setMouth] = useState(false);
-  useEffect(() => {
-    if (reduce) return;
-    let t: number;
-    const loop = () => {
-      t = window.setTimeout(() => {
-        setBlink(true);
-        window.setTimeout(() => setBlink(false), 130);
-        loop();
-      }, 2400 + Math.random() * 2600);
-    };
-    loop();
-    return () => clearTimeout(t);
-  }, [reduce]);
-  useEffect(() => {
-    if (!talking || reduce) { setMouth(false); return; }
-    const id = window.setInterval(() => setMouth((m) => !m), 170);
-    return () => clearInterval(id);
-  }, [talking, reduce]);
-  const base: Expr = expr === 'heart' ? 'happy' : expr;
-  let show: string = pose ?? base;
-  if (!pose && base === 'neutral' && talking) show = mouth ? 'talk' : 'neutral';
-  else if (!pose && base === 'neutral' && blink) show = 'blink';
-  // 한 번이라도 보인 표정만 그린다 (17장을 한꺼번에 풀면 아이폰 메모리가 모자라 그림이 비어 보일 수 있다)
-  const used = useRef(new Set<string>());
-  used.current.add(show);
-  if (!pose && base === 'neutral') used.current.add('blink');
-  // 새 표정이 아직 안 풀렸으면 그동안은 직전 표정을 그대로 보인다 (깜빡 비지 않게)
-  const loaded = useRef(new Set<string>());
-  const lastOn = useRef(show);
-  const [, bump] = useState(0);
-  const src = (e: string) => asset(avatarFile(outfit, e));
-  const markLoaded = (e: string) => { const k = src(e); if (!loaded.current.has(k)) { loaded.current.add(k); bump((x) => x + 1); } };
-  const isLoaded = (e: string) => loaded.current.has(src(e));
-  if (isLoaded(show)) lastOn.current = show;
-  const on = isLoaded(show) || !isLoaded(lastOn.current) ? show : lastOn.current;
-  const body = previewHanbok ? `wear/${outfit}_body_5` : LOOKS[`body_${outfit}`];
-  const hair = previewHanbok ? `wear/${outfit}_hair_5` : LOOKS[`hair_${outfit}`];
-  const pin = previewHanbok ? `wear/${outfit}_pin_5` : LOOKS[`pin_${outfit}`];
-  const layers = body || hair ? [body ?? `wear/${outfit}_body_0`, hair ?? `wear/${outfit}_hair_0`] : [];
-  const layer = (file: string) => <img key={file} src={asset(file)} alt="" draggable={false} className="on" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom', pointerEvents: 'none' }} />;
+  const show = pose ?? expr;
+  const reaction = !previewHanbok && LOOKS[outfit] === 'reaction';
   return (
-    <div className={'avatar ' + (layers.length || pin || outfit === 'sera' || outfit === 'ian' ? 'wear-safe ' : '') + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
+    <div className={'avatar full-portrait ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
-        {layers.length ? <WearFigure outfit={outfit} body={body} hair={hair} pin={pin} /> : AVATAR_FRAMES.filter((e) => used.current.has(e)).map((e) => (
-          <img key={e} src={src(e)} alt="" draggable={false} className={e === on ? 'on' : ''}
-            ref={(el) => { if (el?.complete && el.naturalWidth) markLoaded(e); }} onLoad={() => markLoaded(e)} />
-        ))}
-        {!layers.length && pin && layer(pin)}
+        {previewHanbok ? <WearFigure outfit={outfit} body={`wear/${outfit}_body_5`} hair={`wear/${outfit}_hair_5`} pin={`wear/${outfit}_pin_5`} /> :
+          reaction ? <ReactionPortrait char={outfit} alternate={['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} /> :
+          <img className="on" src={portraitUrl(outfit)} alt="" draggable={false} />}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
       {!reduce && (expr === 'happy' || expr === 'laugh') && !pose && <span className="emote e-spark">✨</span>}

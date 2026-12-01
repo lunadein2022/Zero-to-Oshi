@@ -12,7 +12,7 @@ import {
   cardNextNeed, clv, fanLv, memberBonus, crewCost, crewUp, gearEffectText, pull, type PullResult,
 } from '../game/progress';
 import type { BonusKind, GameState, GearPiece } from '../game/types';
-import { Confetti, Ico, Sheet, asset, short, won } from './common';
+import { portraitUrl, Confetti, Ico, Sheet, asset, short, won } from './common';
 import type { Act } from './Sheets';
 import { cue } from './cue';
 
@@ -69,7 +69,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               let r = false; act((s) => { r = buyModel(s); });
               if (r) { cue('perfect'); toast('👗 신의상 제작 완료! 곧 공개 방송이…'); } else toast(`🎟️ ${MODEL_COST} 필요`);
             }}>
-            <img src={asset(`avatar_${g.outfit}_cheer`)} alt="" />
+            <img src={portraitUrl(g.outfit)} alt="" />
             <b>신의상</b>
             <span className="glv">{modelOwned ? '보유' : modelOk ? `🎟️${MODEL_COST}` : '🔒 4장'}</span>
           </button>

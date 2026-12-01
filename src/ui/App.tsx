@@ -15,14 +15,13 @@ import { initV3 } from '../game/progress';
 import { fitSquad, showLevel } from '../game/level';
 import { checkTitles, collectionClaimable, storyUnread } from '../game/collection';
 import { CARD_IDS } from '../data/fans';
-import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { RULES } from '../data/rules';
 import { canDice, canPull, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { canTap, lineFull, pieceDone } from '../game/gear';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward } from '../game/types';
-import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
+import { Avatar, portraitUrl, setLooks, Modal, Sheet, asset, useToast } from './common';
 import { CrisisCard, Hud, PhasePanel, QuestBar, RecapOverlay, SideIcons, TabBar, TapCharacter, type SideKey, type TabKey } from './Hub';
 import { Debut, InstallGuide, Title } from './Intro';
 import { LiveScreen } from './Live';
@@ -49,7 +48,6 @@ import { CloudConflict, useServerBridge } from './Account';
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
 const PRELOAD = [
-  ...[...new Set(CHARACTERS.flatMap((c) => AVATAR_FRAMES.map((e) => avatarFile(c.id, e))))],
   'bg_title', 'bg_room0', 'bg_studio', 'life_day', 'life_night', 'prop_gacha', 'ic_heart', 'ic_star', 'ic_ticket', 'ic_chest', 'comp_manager',
 ];
 
@@ -215,13 +213,8 @@ export default function App() {
   // 그림 미리 받기: 지금 캐릭터 · 자주 쓰는 배경을 먼저, 나머지 캐릭터는 한가할 때 조금씩 (한꺼번에 100장 넘게 받으면 아이폰에서 화면 그림이 늦게 뜬다)
   useEffect(() => {
     const mine = g?.outfit;
-    const first = PRELOAD.filter((n) => !n.startsWith('avatar_') || (mine && n.startsWith(`avatar_${mine}_`)));
-    first.forEach((n) => { const i = new Image(); i.src = asset(n); });
-    const rest = PRELOAD.filter((n) => !first.includes(n));
-    let i = 0, t = 0;
-    const step = () => { for (let k = 0; k < 3 && i < rest.length; k++, i++) { const im = new Image(); im.src = asset(rest[i]); } if (i < rest.length) t = window.setTimeout(step, 700); };
-    t = window.setTimeout(step, 5000);
-    return () => clearTimeout(t);
+    if (mine) { const portrait = new Image(); portrait.src = portraitUrl(mine); }
+    PRELOAD.forEach((name) => { const image = new Image(); image.src = asset(name); });
   }, [g?.outfit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 

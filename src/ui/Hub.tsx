@@ -16,7 +16,7 @@ import {
 } from '../game/crisis';
 import { claimQuest, claimableCount, idleHearts, questList, questPos, tapChar, tierName } from '../game/progress';
 import type { Expr, GameState, Pose, Reward, Skill, Topic } from '../game/types';
-import { Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
+import { portraitUrl, Avatar, Chips, CountUp, Gauge, RewardRow, asset, short, useParticles, won } from './common';
 import type { Act, Got } from './Sheets';
 import { StreamRecap } from './Recap';
 import { cue, voice } from './cue';
@@ -33,7 +33,7 @@ export function Hud({ g, onProfile }: { g: GameState; onProfile: () => void }) {
     <header className="hud">
       <div className="hud-top">
         <button className="hud-prof" onClick={onProfile} data-skin="hud_profile_frame">
-          <span className="hp-face" style={{ backgroundImage: `url(${asset(`avatar_${g.outfit}_happy`)})` }} />
+          <span className="hp-face" style={{ backgroundImage: `url(${portraitUrl(g.outfit)})` }} />
           <em className="hp-lv" data-skin="hud_level_badge">{sl.lv}</em>
         </button>
         <div className="hud-name" data-skin="hud_nameplate">

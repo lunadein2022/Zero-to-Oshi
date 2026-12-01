@@ -22,16 +22,13 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
   const [tab, setTab] = useState(0);
   const ch = CHAR_BY_ID[log.outfit] ?? CHAR_BY_ID.luna;
   const room = log.topic === 'game'; // B: 방송실 기록 분위기 · A: 콘서트 포스터
-  const idol = log.outfit === 'luna' && log.topic === 'song';
   const grade = log.grade ?? DASH;
   const club = g.fandomName ? g.fandomName : `${ch.name} 응원단`;
   const tabs = ['방송 성적', '후원 랭킹', '성장'];
   return createPortal(
     <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url("${absUrl(land(room ? 'stage.webp' : 'concert.webp'))}")` }} role="dialog" aria-label="오늘의 방송 결산">
       {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
-      {idol
-        ? <div className="portrait"><img src={land('luna-idol.webp')} alt="" /></div>
-        : <Avatar outfit={log.outfit} expr={log.grade === 'C' ? 'sad' : 'happy'} pose={log.grade === 'S' ? 'cheer' : null} className="portrait" reduce={reduce} />}
+      {<Avatar outfit={log.outfit} expr={log.grade === 'C' ? 'sad' : 'happy'} pose={log.grade === 'S' ? 'cheer' : null} className="portrait" reduce={reduce} />}
       <article>
         <small className="kicker">{ch.name.toUpperCase()}　/　AFTER LIVE · D{log.day}</small>
         <h1>오늘의 방송 결산</h1>

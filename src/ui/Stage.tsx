@@ -13,7 +13,7 @@ import {
 } from '../game/stage';
 import type { GameState } from '../game/types';
 import { MiniGame } from './Mini';
-import { Modal, RewardRow, asset, short, won } from './common';
+import { portraitUrl, Modal, RewardRow, asset, short, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
@@ -55,7 +55,7 @@ function RankTab({ g }: { g: GameState }) {
         {rows.map((i, k) => (
           <li key={board[i].id} className={(board[i].me ? 'me' : '') + (board[i].rival ? ' rival' : '') + (k > 0 && rows[k - 1] !== i - 1 ? ' gap' : '')}>
             <em>{i + 1}</em>
-            {board[i].rival && <img src={asset(`avatar_${board[i].rival}_happy`)} alt="" />}
+            {board[i].rival && <img src={portraitUrl(board[i].rival)} alt="" />}
             <b>{board[i].me ? `⭐ ${board[i].name} (나)` : board[i].name}</b>
             <span>{short(board[i].followers)}</span>
           </li>

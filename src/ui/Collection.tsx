@@ -6,7 +6,7 @@ import { fanRarity } from '../game/realtime';
 import type { GameState, Topic } from '../game/types';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
-import { Modal, asset, short } from './common';
+import { portraitUrl, Modal, asset, short } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
@@ -30,7 +30,7 @@ export function CollectionScreen({ g, act }: { g: GameState; act: Act }) {
           {[...g.clips].reverse().slice(0, 30).map((c) => (
             <div key={c.id} className="clip">
               <div className="clip-thumb" style={{ backgroundImage: `url(${asset('bg_room' + Math.min(3, Math.max(0, g.chapter - 1)))})` }}>
-                <img src={asset(`avatar_${c.outfit}_${c.expr === 'heart' ? 'happy' : c.expr}`)} alt="" />
+                <img src={portraitUrl(c.outfit)} alt="" />
                 <span>▶ {short(c.views)}</span>
                 {c.grade && <em className={'g-' + c.grade}>{c.grade}</em>}
               </div>

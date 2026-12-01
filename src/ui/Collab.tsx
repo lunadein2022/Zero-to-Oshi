@@ -5,7 +5,7 @@ import { COLLAB, RIVAL_BY_ID } from '../data/rivals';
 import { TOPIC_LABEL } from '../game/data';
 import { beginRound, quitCollab, recordRound, rivalsFor, startCollab, type CollabResult } from '../game/collab';
 import type { GameState, Topic } from '../game/types';
-import { Avatar, Modal, RewardRow, Sheet, asset } from './common';
+import { portraitUrl, Avatar, Modal, RewardRow, Sheet, asset } from './common';
 import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 import { cue, voice } from './cue';
@@ -24,7 +24,7 @@ export function CollabPick({ g, act, onClose }: { g: GameState; act: Act; onClos
           const wins = g.rivalWins?.[r.id] ?? 0;
           return (
             <button key={r.id} className="rival" style={{ ['--rc' as string]: c.color }} data-sfx="live" onClick={() => { act((s) => { startCollab(s, r.id); }); onClose(); }}>
-              <span className="rv-face" style={{ backgroundImage: `url(${asset(`avatar_${r.char}_happy`)})` }} />
+              <span className="rv-face" style={{ backgroundImage: `url(${portraitUrl(r.char)})` }} />
               <div className="rv-info">
                 <b>{c.name} <small>{c.title}</small></b>
                 <span className="rv-stars">{stars(r.rating)}</span>
