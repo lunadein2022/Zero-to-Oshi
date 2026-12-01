@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.42', date: '2026-12-01',
+    notes: [
+      '👆 리듬 타격음이 다시 \'누른 순간\' 나는 소리로! 타격음 채널을 더 가볍게 해서 조금 더 빨리 나와요',
+      '🎵 설정 → 타격음 타이밍 \'박에 맞춰\'는 블루투스 이어폰처럼 소리가 많이 늦을 때 쓰는 옵션: 콤보 중에만 미리 걸고, 놓치면 바로 꺼요',
+    ],
+  },
+  {
     version: '3.41', date: '2026-12-01',
     notes: [
       '🎵 리듬 타격음이 노래 박에 딱 맞게 들려요: 치는 동안 다가오는 노트의 타격음을 노래와 같은 시계로 미리 걸어 둬서, 폰의 소리 지연만큼 늦게 들리던 문제를 없앴어요',
