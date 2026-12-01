@@ -3,7 +3,7 @@ import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
 import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
 import { GEAR, GEAR_FX } from '../data/gear';
 import { RULES } from '../data/rules';
-import { lessonQuality } from './lesson';
+import { lessonBonus, lessonQuality, migrateLessons } from './lesson';
 import { clubBonus, levelGifts } from './stage';
 import { ltdBonus, migrateGear } from './gear';
 import { BALANCE } from '../data/balance';
@@ -141,6 +141,7 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('set', L, setBonus(s, k) * m);
     add('club', L, clubBonus(s, k) * m);
     add('gear', L, ltdBonus(s, k) * m); // 시즌 한정 장비 보너스
+    add('lesson', L, lessonBonus(s, k) * m); // 기본기 레슨
   }
   add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
   add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
@@ -181,7 +182,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + ltdBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + ltdBonus(s, kind) + lessonBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -572,6 +573,8 @@ export function initV3(s: GameState) {
   s.gear ??= {};
   for (const g of GEAR) if (g.item && s.items.includes(g.item) && !s.gear[g.id]) s.gear[g.id] = 1;
   migrateGear(s); // 예전 장비 레벨 → 장비 아이템
+  s.research ??= { done: [], active: [] };
+  migrateLessons(s); // 예전 단계식 레슨 → 레슨 맵
   s.cards ??= {};
   s.squad ??= [null, null, null];
   s.setsClaimed ??= [];

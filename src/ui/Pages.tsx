@@ -307,9 +307,10 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 // ===================================================================
 // 메뉴
 // ===================================================================
-export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage';
+export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage' | 'lesson';
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
+    ['lesson', '레슨 맵', 'ic_mission', '진행 · 게임 · 보컬 · 기본기'],
     ['stage', '무대', 'bg_stage', '랭킹 · 콘서트 · 팬미팅 · 굿즈'],
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
     ['book', '추억 도감', 'prop_letter', '팬 사연 · 클립 · 일지'],

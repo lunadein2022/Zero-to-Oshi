@@ -38,7 +38,7 @@ import { TRACKS } from '../data/userSongs';
 import { EMOTES } from '../data/emotes';
 import { CHAT_PACKS } from '../data/chatLines';
 import { GOODS, STAGE_UNLOCK, VENUES } from '../data/stage';
-import { BALANCE } from '../data/balance';
+import { TIER } from '../data/research';
 
 export type ContentId = 'song' | 'emote' | 'chat';
 export interface ContentDef { id: ContentId; total: () => number; start: number; fullAt: number; name: (i: number) => string }
@@ -58,12 +58,12 @@ export const PERKS: { lv: number; kind: PerkKind; text: string }[] = [
   { lv: 15, kind: 'squad', text: '응원단 4번째 칸' },
   { lv: 25, kind: 'mini', text: '방송 한 번에 미니게임 3번' },
   { lv: 30, kind: 'squad', text: '응원단 5번째 칸' },
-  // 무대 콘텐츠 (src/data/stage.ts STAGE_UNLOCK · GOODS · VENUES) · 레슨 과정 (balance.json lesson.tiers)
+  // 무대 콘텐츠 (src/data/stage.ts STAGE_UNLOCK · GOODS · VENUES) · 레슨 맵 단계 (src/data/research.ts TIER)
   { lv: STAGE_UNLOCK.fanmeet, kind: 'stage', text: '🎪 팬미팅 (메뉴 → 무대)' },
   ...GOODS.map((g) => ({ lv: g.lv, kind: 'stage' as const, text: `${g.icon} 굿즈 제작: ${g.name}` })),
   { lv: STAGE_UNLOCK.concert, kind: 'stage', text: '🎤 콘서트 · 스트리머 랭킹' },
   ...VENUES.slice(1).map((v) => ({ lv: v.lv, kind: 'stage' as const, text: `${v.icon} 공연장 ${v.name} (랭킹 ${v.rank}위 안)` })),
-  ...BALANCE.lesson.tiers.slice(1).map((t) => ({ lv: t.lv, kind: 'stage' as const, text: `🎓 레슨 과정 '${t.name}' +${t.steps}단계` })),
+  ...TIER.lv.slice(1).map((lv, i) => ({ lv, kind: 'stage' as const, text: `🎓 레슨 맵 ${i + 2}단계 (진행 · 게임 · 보컬 · 기본기)` })),
 ];
 const perkCount = (s: GameState, k: PerkKind) => PERKS.filter((u) => u.kind === k && myLevel(s) >= u.lv).length;
 

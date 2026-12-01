@@ -35,6 +35,9 @@ import { CafePage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import { StageScreen } from './Stage';
+import { LessonMap } from './LessonMap';
+import { tickTime } from '../game/timeflow';
+import { now } from '../game/clock';
 import { canConcert, canFanMeet, venueOpen } from '../game/stage';
 import { VENUES } from '../data/stage';
 import {
@@ -109,7 +112,7 @@ export default function App() {
     if (!s) return;
     fn(s);
     // 위기: 풀릴 때가 됐으면 회복, 게이지가 바닥났으면 위기 진입 (라이브 중엔 방송이 끝난 뒤에)
-    if (s.phase !== 'live') { resolveCrisisIfDue(s); checkCrisisNow(s); fitSquad(s); checkTitles(s); }
+    if (s.phase !== 'live') { tickTime(s); resolveCrisisIfDue(s); checkCrisisNow(s); fitSquad(s); checkTitles(s); }
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
@@ -182,6 +185,12 @@ export default function App() {
     const id = crisisId ?? (debutDone ? 'true' : null);
     if (id && !meta.endingsSeen.includes(id)) setMeta({ ...meta, endingsSeen: [...meta.endingsSeen, id] });
   }, [crisisId, debutDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 실제 시간: 10초마다 시간이 다 된 일(레슨 등)을 처리한다 (방송 중엔 쉰다)
+  useEffect(() => {
+    if (view !== 'game') return;
+    const t = window.setInterval(() => { const st = gRef.current; if (st && st.phase !== 'live' && st.research?.active.some((a) => a.end <= now())) act(() => {}); }, 10000);
+    return () => clearInterval(t);
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // 위기 중에는 남은 시간을 갱신하고, 시간이 다 되면 회복시킨다
   useEffect(() => {
     if (!crisisId) return;
@@ -394,7 +403,7 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기', stage: '무대' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
           {menu === 'book' && <CollectionScreen g={s} act={act} />}
           {menu === 'endings' && <EndingList meta={meta} />}
@@ -402,6 +411,7 @@ export default function App() {
           {menu === 'cafe' && <CafePage g={s} />}
           {menu === 'closet' && <WardrobePage g={s} act={act} />}
           {menu === 'stage' && <StageScreen g={s} act={act} toast={toast.show} />}
+          {menu === 'lesson' && <LessonMap g={s} act={act} toast={toast.show} />}
           {menu === 'settings' && (
             <SettingsScreen meta={meta} setMeta={setMeta} inGame onTitle={() => { setMenu(null); setView('title'); }} onInstall={() => setInstall(true)}
               onWipe={() => { wipeAll(); gRef.current = null; setMenu(null); setView('title'); setVer((v) => v + 1); }} />

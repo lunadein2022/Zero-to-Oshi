@@ -1,6 +1,4 @@
 import type { GameState, Notice, StatDelta } from './types';
-import { BALANCE } from '../data/balance';
-import { anyLessonOpen } from './lesson';
 
 export interface Action {
   id: string;
@@ -65,12 +63,6 @@ export const EVENING_ACTIONS: Action[] = [
     id: 'practice', name: '분야 연습', icon: '🎙️', tag: '실력',
     desc: '진행·게임·보컬 중 하나의 경험 +1 (체력이 충분하면 +2).',
     effects: { stamina: -8, mental: -1 },
-  },
-  {
-    id: 'lesson', name: '전문 레슨', icon: '🎓', tag: '실력+',
-    desc: '기초(Lv.10)를 다 익힌 분야를 전문가에게 배운다. 용돈을 내고 그 분야 방송 품질 · 필살기가 한 단계 더 강해진다.',
-    effects: { stamina: -BALANCE.lesson.stamina, mental: BALANCE.lesson.mental },
-    available: (s) => anyLessonOpen(s),
   },
   {
     id: 'setup', name: '굿즈 부업', icon: '🎁', tag: 'P·하트',

@@ -1,51 +1,61 @@
-// 성장 연결: 레슨(용돈 → 메인캐 실력) · 애청자 레벨(출석 → 응원단 힘) · 방송 품질 상한
+// 레슨 맵: 앞 단계 · 방송인 레벨로 열림, 용돈 · 실제 시간, 💎 즉시 완료, 동시 레슨 수, 효과
 import { describe, expect, it } from 'vitest';
-import { baseQuality, doEvening, newGame, softQuality } from './engine';
-import { LESSON, canLesson, lessonCap, lessonCost, lessonLv, lessonMax, lessonQuality, skillPower, stepCost } from './lesson';
+import { baseQuality, newGame, softQuality } from './engine';
+import { LESSONS, canStart, lessonBonus, lessonQuality, lessonSlots, lessonState, migrateLessons, rushCost, rushLesson, skillPower, startLesson, tickLessons } from './lesson';
+import { LESSON_BY_ID, TIER } from '../data/research';
 import { fanMul, memberBonus, squadBonus } from './progress';
 import { BALANCE } from '../data/balance';
 import { CARD_DEF } from '../data/fans';
 
-const fresh = () => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.phase = 'evening'; return s; };
+const fresh = () => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.money = 1e10; s.stars = 1e6; return s; };
+const T0 = 1_700_000_000_000;
 
-describe('전문 레슨', () => {
-  it('방송 실력이 기초 상한에 닿기 전엔 닫혀 있다', () => {
-    const s = fresh(); s.money = 1e9;
-    expect(canLesson(s, 'talk')).toBe(false);
-    s.skills.talk = { lv: LESSON.unlockLv, exp: 99 };
-    expect(canLesson(s, 'talk')).toBe(true);
+describe('레슨 맵', () => {
+  it('1단계는 처음부터, 다음 단계는 앞 단계를 마치고 방송인 레벨이 되면', () => {
+    const s = fresh();
+    expect(lessonState(s, LESSON_BY_ID.talk1)).toBe('ready');
+    expect(lessonState(s, LESSON_BY_ID.talk2)).toBe('locked');
+    s.research!.done.push('talk1');
+    s.lv = 1; // 방송인 Lv.1 → 2단계(Lv.3) 아직
+    expect(lessonState(s, LESSON_BY_ID.talk2)).toBe('locked');
+    s.lv = 40;
+    expect(lessonState(s, LESSON_BY_ID.talk2)).toBe('ready');
   });
-  it('레슨비를 내고 한 단계 오르며, 단계마다 비싸진다', () => {
-    const s = fresh(); s.money = 1e9; s.skills.talk = { lv: 10, exp: 99 };
-    const c0 = lessonCost(s, 'talk')!;
-    const q0 = baseQuality(s, 'talk'), p0 = skillPower(s, 'talk'), st = s.stamina, me = s.mental;
-    doEvening(s, 'lesson', { skill: 'talk' });
-    expect(s.stamina).toBe(st - LESSON.stamina);
-    s.stamina = st; s.mental = me; // 체력 · 멘탈 소모를 빼고 레슨 효과만 비교
-    expect(lessonLv(s, 'talk')).toBe(1);
-    expect(s.money).toBe(1e9 - c0);
-    expect(lessonCost(s, 'talk')!).toBeGreaterThan(c0);
-    expect(lessonQuality(s, 'talk')).toBeCloseTo(LESSON.quality);
-    expect(skillPower(s, 'talk')).toBe(p0 + LESSON.power);
+  it('용돈을 내고 시작 → 실제 시간이 지나야 끝, 끝나면 효과', () => {
+    const s = fresh();
+    const q0 = baseQuality(s, 'talk'), p0 = skillPower(s, 'talk');
+    expect(startLesson(s, 'talk1', T0)).toBe(true);
+    expect(s.money).toBe(1e10 - TIER.money[0]);
+    expect(canStart(s, LESSON_BY_ID.game1)).toBe(false); // 레슨실 하나
+    expect(tickLessons(s, T0 + TIER.mins[0] * 60_000 - 1000)).toHaveLength(0);
+    expect(tickLessons(s, T0 + TIER.mins[0] * 60_000)).toHaveLength(1);
+    expect(lessonState(s, LESSON_BY_ID.talk1)).toBe('done');
+    expect(lessonQuality(s, 'talk')).toBeCloseTo(0.04);
+    expect(skillPower(s, 'talk')).toBe(p0 + 1);
     expect(baseQuality(s, 'talk')).toBeGreaterThan(q0);
   });
-  it('돈이 모자라면 못 하고, 최대 단계 뒤엔 끝', () => {
-    const s = fresh(); s.skills.song = { lv: 10, exp: 99 }; s.money = 1000;
-    expect(canLesson(s, 'song')).toBe(false);
-    s.lessons = { song: lessonMax(s) }; s.money = 1e12;
-    expect(lessonCost(s, 'song')).toBeNull();
-    expect(canLesson(s, 'song')).toBe(false);
+  it('💎 즉시 완료 (남은 시간만큼)', () => {
+    const s = fresh(); s.lv = 3000;
+    for (let t = 1; t <= 9; t++) s.research!.done.push(`song${t}`);
+    startLesson(s, 'song10', T0);
+    const c = rushCost(s, 'song10', T0);
+    expect(c).toBeGreaterThan(100);
+    expect(rushCost(s, 'song10', T0 + 86_400_000)).toBeLessThan(c);
+    expect(rushLesson(s, 'song10', T0)).toBe(true);
+    expect(s.research!.done).toContain('song10');
   });
-  it('방송인 레벨이 오르면 다음 과정이 열려 레슨이 이어진다', () => {
+  it('기본기: 보너스 · 레슨실 2개', () => {
     const s = fresh();
-    const first = lessonMax(s);
-    expect(first).toBe(LESSON.tiers[0].steps);
-    s.lv = 6000; // 방송인 Lv.100 근처
-    expect(lessonMax(s)).toBeGreaterThan(first);
-    expect(lessonCap()).toBe(LESSON.tiers.reduce((a, t) => a + t.steps, 0));
-    // 과정이 바뀌면 레슨비 증가율도 그 과정 것
-    const a = stepCost(first), b = stepCost(first + 1);
-    expect(b / a).toBeCloseTo(LESSON.tiers[1].growth, 2);
+    s.research!.done.push(...LESSONS.filter((n) => n.track === 'base').map((n) => n.id));
+    expect(lessonBonus(s, 'follow')).toBeCloseTo(0.08);
+    expect(lessonSlots(s)).toBe(2);
+  });
+  it('예전 단계식 레슨은 맵의 앞 단계로 옮긴다', () => {
+    const s = fresh(); s.lessons = { talk: 7, song: 20 };
+    migrateLessons(s);
+    expect(s.research!.done.filter((x) => x.startsWith('talk'))).toHaveLength(4);
+    expect(s.research!.done.filter((x) => x.startsWith('song'))).toHaveLength(10);
+    expect(s.lessons).toBeUndefined();
   });
 });
 

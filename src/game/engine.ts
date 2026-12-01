@@ -22,7 +22,7 @@ import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
 import { levelSnap } from './level';
 import { fanLetter, stageDaily } from './stage';
 import { streamDrops } from './gear';
-import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonQuality, takeLesson } from './lesson';
+import { lessonQuality } from './lesson';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
 import type {
@@ -142,11 +142,6 @@ export function addExp(s: GameState, k: Skill, n: number) {
   const before = s.skills[k].lv;
   s.skills[k].exp += n;
   s.skills[k].lv = skillLevel(s.skills[k].exp);
-  // 기초 상한에 처음 닿으면 레슨이 열렸다고 알린다
-  if (before < LESSON.unlockLv && s.skills[k].lv >= LESSON.unlockLv) {
-    s.noticeQueue.push({ id: 'lesson_' + k, title: `${LESSON_ICON[k]} ${LESSON_NAME[k]}이 열렸어요`, art: LESSON_ICON[k], speaker: '매니저',
-      body: `${TOPIC_LABEL[k]} 기초는 이제 혼자서 다 익혔어요. 여기서 더 크려면 전문가한테 배워야 해요.\n\n저녁 한 시간 → 🎓 전문 레슨. 방송으로 번 용돈을 써서 ${TOPIC_LABEL[k]} 방송 품질과 필살기가 한 단계씩 더 강해져요. (방송인 레벨이 오르면 심화 · 마스터 과정이 계속 열려요)` });
-  }
   return s.skills[k].lv > before;
 }
 
@@ -771,7 +766,6 @@ export interface EveningArg { skill?: Skill; item?: string; clipTitle?: string; 
 // 위기 중 막힌 저녁 활동 (번아웃: 휴식만, 자숙: SNS 홍보 금지)
 export function eveningAllowed(s: GameState, id: string) {
   if (crisisBlocks(s, 'evening') && id !== 'rest') return false;
-  if (id === 'lesson' && !(['talk', 'game', 'song'] as Skill[]).some((k) => canLesson(s, k))) return false;
   if (crisisBlocks(s, 'sns') && id === 'sns') return false;
   return true;
 }
@@ -815,11 +809,6 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
     const d = UPLOADS[r.platform];
     msg = `${d.icon} ${d.content} 업로드! 조회수 ${r.views.toLocaleString()} · 구독자 +${r.subs.toLocaleString()} · ₩${r.won.toLocaleString()}`;
     if (r.milestone) msg += ` · ${r.milestone}`;
-  }
-  if (id === 'lesson') {
-    const k = (arg.skill ?? s.favorite) as Skill;
-    const lv = takeLesson(s, k);
-    msg = lv === null ? '레슨비가 모자라 오늘은 혼자 연습했다.' : `${LESSON_ICON[k]} ${LESSON_NAME[k]} ${lv}단계 수료! ${TOPIC_LABEL[k]} 방송 품질 +${Math.round(LESSON.quality * 100)}% · 필살기 +${LESSON.power}`;
   }
   if (id === 'rest') { s.breather = 1; msg = '따뜻한 차 한 잔. 다음 방송에서 숨 고르기 1회.'; }
   if (id === 'sns') { s.pendingSnsBoost = 2 + s.followers * 0.012; msg = '예고 영상을 올렸다. 다음 방송에 새 얼굴이 올지도.'; }

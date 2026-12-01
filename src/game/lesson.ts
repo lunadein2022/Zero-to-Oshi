@@ -1,62 +1,95 @@
-// 전문 레슨: 방송 실력(진행 · 게임 · 보컬)이 기초 상한(Lv.10)에 닿은 뒤, 용돈을 써서 더 키운다.
-// 저녁 한 시간 활동 하나로 1단계씩. 레슨 단계는 그 분야 방송 품질과 필살기(텐션 · 점수)에 더해진다.
-// 수치: public/data/balance.json 의 lesson
-import { BALANCE } from '../data/balance';
-import type { GameState, Skill, Topic } from './types';
+// 레슨 맵 (기술 연구처럼): 앞 단계를 마치고 방송인 레벨이 되면 다음 레슨이 열린다.
+// 용돈을 내고 시작하면 실제 시간이 흐른 뒤 끝난다(5분 ~ 2일). 💎로 즉시 끝낼 수 있다. 동시에 1개(기본기에서 2개로)
+// 데이터: src/data/research.ts
+import { LESSONS, LESSON_BY_ID, LESSON_RULES, TIER, TRACKS, type LessonFx, type LessonNode, type Track } from '../data/research';
+import { now } from './clock';
 import { myLevel } from './level';
+import type { BonusKind, GameState, Skill, Topic } from './types';
 
-export const LESSON = BALANCE.lesson;
-export const LESSON_NAME: Record<Skill, string> = { talk: '스피치 레슨', game: '프로게이머 코칭', song: '보컬 레슨' };
+export const LESSON_NAME: Record<Skill, string> = { talk: '진행 레슨', game: '게임 레슨', song: '보컬 레슨' };
 export const LESSON_ICON: Record<Skill, string> = { talk: '🎤', game: '🕹️', song: '🎼' };
-const TOPIC_SKILL: Record<Topic, Skill> = { talk: 'talk', game: 'game', song: 'song' };
+const rs = (s: GameState) => (s.research ??= { done: [], active: [] });
+export const isDone = (s: GameState, id: string) => !!s.research?.done.includes(id);
+const fxSum = (s: GameState, pick: (fx: LessonFx, n: LessonNode) => number) => (s.research?.done ?? []).reduce((a, id) => { const n = LESSON_BY_ID[id]; return n ? a + pick(n.fx, n) : a; }, 0);
 
-/** 그 분야 레슨 단계 (0 ~ max) */
-export const lessonLv = (s: GameState, k: Skill) => s.lessons?.[k] ?? 0;
-/** 레슨이 열렸나: 그 분야 방송 실력이 기초 상한에 닿았을 때 */
-export const lessonOpen = (s: GameState, k: Skill) => (s.skills[k]?.lv ?? 0) >= LESSON.unlockLv;
-// ===== 레슨 과정: 방송인 레벨이 오르면 새 과정이 열려 단계가 이어진다 (balance.json lesson.tiers) =====
-export type LessonTier = (typeof LESSON.tiers)[number];
-/** 전체 과정 중 n단계째(1부터)가 속한 과정 */
-export function tierOfStep(n: number): LessonTier | null {
-  let acc = 0;
-  for (const t of LESSON.tiers) { acc += t.steps; if (n <= acc) return t; }
-  return null;
+// ===== 효과 =====
+/** 그 분야 방송 품질에 더하는 값 */
+export const lessonQuality = (s: GameState, topic: Topic) => fxSum(s, (fx, n) => (n.track === topic ? fx.quality ?? 0 : 0));
+/** 필살기에 쓰는 실력 = 방송 실력 레벨 + 그 분야 레슨 */
+export const skillPower = (s: GameState, topic: Topic) => (s.skills[topic as Skill]?.lv ?? 0) + fxSum(s, (fx, n) => (n.track === topic ? fx.power ?? 0 : 0));
+/** 기본기 레슨의 보너스 (팔로워 · EXP · 후원 · 하트, 0.03 = +3%) */
+export const lessonBonus = (s: GameState, kind: BonusKind) => fxSum(s, (fx) => (fx.bonus?.kind === kind ? fx.bonus.val / 100 : 0));
+export const energyMaxBonus = (s: GameState) => fxSum(s, (fx) => fx.energyMax ?? 0);
+export const regenBonus = (s: GameState) => fxSum(s, (fx) => fx.regen ?? 0);
+const speedBonus = (s: GameState) => Math.min(0.5, fxSum(s, (fx) => fx.speed ?? 0));
+export const lessonSlots = (s: GameState) => LESSON_RULES.baseSlots + fxSum(s, (fx) => fx.slots ?? 0);
+/** 그 분야 레슨을 몇 단계까지 마쳤나 */
+export const lessonLv = (s: GameState, k: Track) => LESSONS.filter((n) => n.track === k && isDone(s, n.id)).length;
+
+// ===== 열림 · 시작 · 끝 =====
+export const lessonMins = (s: GameState, n: LessonNode) => Math.max(1, Math.round(TIER.mins[n.tier - 1] * (1 - speedBonus(s))));
+export const lessonMoney = (n: LessonNode) => TIER.money[n.tier - 1];
+export const lessonNeedLv = (n: LessonNode) => TIER.lv[n.tier - 1];
+const prevOf = (n: LessonNode) => LESSONS.find((x) => x.track === n.track && x.tier === n.tier - 1);
+export type LessonState = 'done' | 'active' | 'ready' | 'locked';
+export function lessonState(s: GameState, n: LessonNode): LessonState {
+  if (isDone(s, n.id)) return 'done';
+  if (rs(s).active.some((a) => a.id === n.id)) return 'active';
+  const prev = prevOf(n);
+  if ((prev && !isDone(s, prev.id)) || myLevel(s) < lessonNeedLv(n)) return 'locked';
+  return 'ready';
 }
-/** 지금 방송인 레벨로 배울 수 있는 최대 단계 */
-export const lessonMax = (s: GameState) => LESSON.tiers.filter((t) => myLevel(s) >= t.lv).reduce((a, t) => a + t.steps, 0);
-/** 모든 과정을 다 열면 최대 단계 */
-export const lessonCap = () => LESSON.tiers.reduce((a, t) => a + t.steps, 0);
-/** 다음에 열릴 과정 (없으면 null) */
-export const nextTier = (s: GameState) => LESSON.tiers.find((t) => myLevel(s) < t.lv) ?? null;
-/** lv단계 → lv+1단계 레슨비(원): 1단계 costBase 에서 단계마다 그 과정의 growth 배 */
-export function stepCost(lv: number) {
-  let c = LESSON.costBase;
-  for (let i = 1; i <= lv; i++) c *= tierOfStep(i)?.growth ?? 1;
-  return Math.round(c / 1000) * 1000;
+/** 왜 잠겼나 */
+export function lockReason(s: GameState, n: LessonNode) {
+  const prev = prevOf(n);
+  if (prev && !isDone(s, prev.id)) return `'${prev.name}' 먼저`;
+  if (myLevel(s) < lessonNeedLv(n)) return `방송인 Lv.${lessonNeedLv(n)}`;
+  return '';
 }
-/** 다음 단계 레슨비(원). 지금 열린 과정을 다 배웠으면 null */
-export function lessonCost(s: GameState, k: Skill): number | null {
-  const lv = lessonLv(s, k);
-  if (lv >= lessonMax(s)) return null;
-  return stepCost(lv);
+export const slotFree = (s: GameState) => rs(s).active.length < lessonSlots(s);
+export const canStart = (s: GameState, n: LessonNode) => lessonState(s, n) === 'ready' && slotFree(s) && s.money >= lessonMoney(n);
+export function startLesson(s: GameState, id: string, at = now()) {
+  const n = LESSON_BY_ID[id];
+  if (!n || !canStart(s, n)) return false;
+  s.money -= lessonMoney(n);
+  rs(s).active.push({ id, start: at, end: at + lessonMins(s, n) * 60_000 });
+  return true;
 }
-/** 다음 단계의 과정 이름 */
-export const lessonTierName = (s: GameState, k: Skill) => tierOfStep(lessonLv(s, k) + 1)?.name ?? tierOfStep(lessonLv(s, k))?.name ?? '';
-export function canLesson(s: GameState, k: Skill) {
-  const c = lessonCost(s, k);
-  return lessonOpen(s, k) && c !== null && s.money >= c;
+/** 💎 즉시 완료 값 (남은 분 / minPerStar) */
+export const rushCost = (s: GameState, id: string, at = now()) => {
+  const a = rs(s).active.find((x) => x.id === id);
+  return a ? Math.max(1, Math.ceil((a.end - at) / 60_000 / LESSON_RULES.minPerStar)) : 0;
+};
+export function rushLesson(s: GameState, id: string, at = now()) {
+  const c = rushCost(s, id, at);
+  if (!c || s.stars < c) return false;
+  s.stars -= c;
+  const a = rs(s).active.find((x) => x.id === id)!;
+  a.end = at;
+  tickLessons(s, at);
+  return true;
 }
-/** 레슨 한 번 (용돈 차감 · 단계 +1). 체력 · 멘탈은 저녁 활동 효과로 따로 */
-export function takeLesson(s: GameState, k: Skill): number | null {
-  if (!canLesson(s, k)) return null;
-  const c = lessonCost(s, k)!;
-  s.money -= c;
-  s.lessons = { ...(s.lessons ?? {}), [k]: lessonLv(s, k) + 1 };
-  return lessonLv(s, k);
+/** 시간이 다 된 레슨을 끝낸다 (끝난 레슨 목록) */
+export function tickLessons(s: GameState, at = now()): LessonNode[] {
+  const R = rs(s);
+  const done = R.active.filter((a) => a.end <= at);
+  if (!done.length) return [];
+  R.active = R.active.filter((a) => a.end > at);
+  const out = done.map((a) => LESSON_BY_ID[a.id]).filter(Boolean);
+  for (const n of out) {
+    if (!R.done.includes(n.id)) R.done.push(n.id);
+    s.missionLog.push(`🎓 레슨 완료: ${TRACKS.find((t) => t.id === n.track)?.name} · ${n.name}`);
+  }
+  return out;
 }
-/** 레슨이 더하는 방송 품질 */
-export const lessonQuality = (s: GameState, topic: Topic) => lessonLv(s, TOPIC_SKILL[topic]) * LESSON.quality;
-/** 필살기에 쓰는 실력 = 방송 실력 레벨 + 레슨 단계 × power */
-export const skillPower = (s: GameState, topic: Topic) => (s.skills[TOPIC_SKILL[topic]]?.lv ?? 0) + lessonLv(s, TOPIC_SKILL[topic]) * LESSON.power;
-/** 아직 레슨을 하나라도 열 수 있나 (저녁 활동 목록에 보일지) */
-export const anyLessonOpen = (s: GameState) => (['talk', 'game', 'song'] as Skill[]).some((k) => lessonOpen(s, k));
+/** 예전 세이브: 단계식 레슨(s.lessons) → 그 분야 맵의 앞 단계들을 마친 것으로 */
+export function migrateLessons(s: GameState) {
+  const R = rs(s);
+  if (!s.lessons) return;
+  for (const k of ['talk', 'game', 'song'] as Skill[]) {
+    const n = Math.min(10, Math.ceil((s.lessons[k] ?? 0) / 2));
+    for (let t = 1; t <= n; t++) if (!R.done.includes(`${k}${t}`)) R.done.push(`${k}${t}`);
+  }
+  delete s.lessons;
+}
+export { LESSONS, TRACKS };

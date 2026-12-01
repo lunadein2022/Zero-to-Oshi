@@ -18,7 +18,8 @@ import { LTD_BY_ID, breakGear, buyLtd, canBreak, canBuyLtd, canUpLtd, equipGear,
 import { seasonLimited } from '../data/gearItems';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
-import { canLesson, lessonCost } from './lesson';
+import { LESSONS, canStart, lessonMoney, slotFree, startLesson, tickLessons } from './lesson';
+import { advanceClock, now } from './clock';
 import { canConcert, canFanMeet, canMakeGoods, doFanMeet, fanMeetCost, finishConcert, makeGoods, startConcert, venueOpen } from './stage';
 import { GOODS, VENUES } from '../data/stage';
 import { goPhase } from './fsm';
@@ -70,6 +71,12 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     for (const d of seasonLimited(new Date(2026, (s.day / 30) | 0, 1))) if (canBuyLtd(s, d, new Date(2026, (s.day / 30) | 0, 1)) && s.stars - d.price > 3000) buyLtd(s, d.id, new Date(2026, (s.day / 30) | 0, 1));
     for (const id of Object.keys(s.gearLtd ?? {})) { if (canUpLtd(s, id) && s.money - ltdUpCost(s.gearLtd![id].lv).money > weeklyCost(s) * 4) upLtd(s, id); }
     for (const id of Object.keys(s.gearLtd ?? {})) { const slot = LTD_BY_ID[id].slot; equipGear(s, slot, ltdPower(s.gearLtd![id].lv) >= itemPower(s.gearInv?.[slot]) ? id : 'main'); }
+    // 레슨 맵: 빈 레슨실이 있으면 가장 싼 레슨부터 (생활비 몇 주치는 남긴다)
+    tickLessons(s, now());
+    while (slotFree(s)) {
+      const n = LESSONS.filter((x) => canStart(s, x) && s.money - lessonMoney(x) > weeklyCost(s) * 4).sort((a, b) => lessonMoney(a) - lessonMoney(b))[0];
+      if (!n || !startLesson(s, n.id, now())) break;
+    }
     // 무대: 팬미팅 · 굿즈 · 콘서트 (생활비 몇 주치는 남긴다)
     if (!careless) {
       const buffer = weeklyCost(s) * 4;
@@ -131,10 +138,7 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     }
   }
   if (s.phase === 'evening') {
-    // 레슨: 생활비 몇 주치를 남기고도 낼 수 있으면, 이틀에 한 번 (가장 싼 분야부터)
-    const lk = (['talk', 'game', 'song'] as Skill[]).filter((k) => canLesson(s, k) && s.money - (lessonCost(s, k) ?? 0) > weeklyCost(s) * 4).sort((a, b) => (lessonCost(s, a) ?? 0) - (lessonCost(s, b) ?? 0))[0];
     if ((s.stamina < 35 && !careless) || !eveningAllowed(s, 'clip')) doEvening(s, 'rest');
-    else if (lk && !careless && s.day % 2 === 0) doEvening(s, 'lesson', { skill: lk });
     else if (s.finaleDone) doEvening(s, 'upload', { platform: PLATFORM_IDS[s.day % 3] });
     else if (s.day % 4 === 0) doEvening(s, 'setup');
     else if (careless) doEvening(s, 'allnight');
@@ -144,5 +148,6 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
   claimAll(s);
   opts.beforeEndDay?.(s);
   endDay(s);
+  advanceClock(86_400_000); // 봇은 하루 = 실제 하루로 시계를 넘긴다 (레슨 시간)
   return 'ok';
 }

@@ -250,7 +250,8 @@ export interface GameState {
   p: number;
   followers: number;
   skills: Record<Skill, { lv: number; exp: number }>;
-  lessons?: Partial<Record<Skill, number>>; // 전문 레슨 단계 (방송 실력 Lv.10 이후 용돈으로)
+  lessons?: Partial<Record<Skill, number>>; // (예전) 단계식 레슨 → research 로 옮긴다
+  research?: { done: string[]; active: { id: string; start: number; end: number }[] }; // 레슨 맵 (src/game/lesson.ts)
   items: string[];
   controversy: number;
   monetized: boolean;
