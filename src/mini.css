@@ -378,3 +378,43 @@
 .mg-song .mg-note.mg-sub16 { width: 18%; }
 @media (prefers-reduced-motion: reduce) { .mg-beatpulse { display: none; } }
 .mg-songcard-how.small { margin-top: 2px; font-size: 11.5px; opacity: .9; }
+
+/* ===== 응원 커맨드 (src/ui/Cheer.tsx) ===== */
+.cheer { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; padding: 6px 8px 8px; border-radius: 18px; background: linear-gradient(180deg, rgba(43, 20, 102, .92), rgba(28, 12, 70, .95)); color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cheer.fever { background: linear-gradient(180deg, rgba(110, 30, 120, .95), rgba(40, 12, 80, .96)); box-shadow: inset 0 0 0 3px #ff5fa8, inset 0 0 40px rgba(255, 95, 168, .5); }
+.ch-title { font: 14px var(--font); text-align: center; opacity: .9; }
+.ch-title small { opacity: .7; margin-left: 6px; }
+.ch-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.ch-fever { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font: 16px "Bagel Fat One", var(--font); color: #ffd84d; text-shadow: 0 0 10px #ff5fa8; animation: chFever .6s ease-in-out infinite alternate; }
+@keyframes chFever { to { transform: translateX(-50%) scale(1.08); } }
+.ch-cmd { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: center; min-height: 54px; align-items: center; }
+.ch-cmd.shake { animation: chShake .25s; }
+@keyframes chShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ch-arrow { display: grid; place-items: center; width: clamp(36px, 6vw, 52px); height: clamp(36px, 6vw, 52px); border-radius: 12px; font: clamp(22px, 3.6vw, 32px)/1 var(--font); background: rgba(255, 255, 255, .12); color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25); transition: background .08s, transform .08s; }
+.ch-arrow.now { background: rgba(255, 255, 255, .26); box-shadow: inset 0 0 0 3px #fff, 0 0 14px rgba(255, 255, 255, .6); transform: translateY(-3px); }
+.ch-arrow.ok { background: linear-gradient(180deg, #ff7ab8, #c23fff); box-shadow: 0 0 12px rgba(255, 95, 168, .7); }
+.ch-wait { font: 18px var(--font); opacity: .7; }
+.ch-bar { position: relative; width: min(92%, 640px); height: 34px; border-radius: 17px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18); }
+.ch-bar.near { box-shadow: inset 0 0 0 2px #ffd84d, 0 0 16px rgba(255, 216, 77, .6); }
+.ch-tick { position: absolute; top: 7px; bottom: 7px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: rgba(255, 255, 255, .35); }
+.ch-tick.on { background: #fff; box-shadow: 0 0 8px #fff; }
+.ch-cursor { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: #ffd84d; box-shadow: 0 0 10px #ffd84d; }
+.ch-heart { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); font: 30px/1 var(--font); font-style: normal; color: rgba(255, 255, 255, .45); }
+.ch-heart.ready { color: #ff5fa8; text-shadow: 0 0 12px #ff5fa8; animation: chBeat .4s ease-in-out infinite alternate; }
+@keyframes chBeat { to { transform: translateY(-50%) scale(1.18); } }
+.ch-judge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -110%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: chPop .7s ease-out forwards; }
+.ch-judge b { font: clamp(28px, 5vw, 44px) "Bagel Fat One", var(--font); letter-spacing: .02em; }
+.ch-judge small { font-size: 12px; opacity: .85; }
+.ch-perfect b { color: #ffd84d; text-shadow: 0 0 14px #ff9a3c; } .ch-great b { color: #8fe0ff; } .ch-good b { color: #b6f5b0; } .ch-miss b { color: #ff8aa0; }
+@keyframes chPop { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -110%) scale(1.08); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -130%) scale(1); } }
+.ch-combo { position: absolute; right: 10px; top: 4px; display: flex; flex-direction: column; align-items: center; }
+.ch-combo small { font-size: 10px; opacity: .8; } .ch-combo b { font: 34px "Bagel Fat One", var(--font); color: #ffb3d9; }
+.ch-pad { display: flex; gap: 8px; align-items: stretch; }
+.ch-dirs { flex: 1 1 62%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ch-key { position: relative; overflow: hidden; min-height: 58px; border: 0; border-radius: 16px; font: 28px/1 var(--font); color: #2b1466; background: linear-gradient(180deg, #ffffff, #e6dcff); box-shadow: 0 4px 0 #9a86d6; touch-action: none; }
+.ch-key:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a86d6; }
+.ch-fin { flex: 0 0 34%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: linear-gradient(180deg, #ff7ab8, #e0307e); box-shadow: 0 4px 0 #a01e5a; font-size: 30px; }
+.ch-fin small { font: 11px var(--body, sans-serif); opacity: .9; }
+.ch-ripple { position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 255, 255, .55); animation: chRipple .25s ease-out forwards; pointer-events: none; }
+@keyframes chRipple { to { opacity: 0; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .ch-fever, .ch-heart.ready, .ch-cmd.shake { animation: none; } }

@@ -2,6 +2,7 @@ import '../mini.css';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
+import { CheerStage } from './Cheer';
 import { emit } from '../core/bus';
 import { loadMeta } from '../game/store';
 import { RHYTHM, judgeOffset, pickNote, randomChart, rhythmScore, subdivision, type Chart } from '../game/rhythm';
@@ -84,6 +85,7 @@ const SONG_SLACK = 3;
 function MiniSession(props: MiniProps): JSX.Element {
   const rand = useMemo(() => (props.seed !== undefined ? seeded(props.seed) : Math.random), []); // eslint-disable-line react-hooks/exhaustive-deps
   const chart = useMemo(() => (props.topic === 'song' ? randomChart(rand(), props.songs) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const cheerMode = useMemo(() => (loadMeta().settings.rhythmMode ?? 'cheer') === 'cheer', []); // 노래 미니게임: 응원 커맨드(기본) · 노트 리듬
   const plain = props.topic === 'game' ? MATCH.duration : DURATION; // 굿즈 맞추기는 조금 더 길게
   const total = chart ? chart.song.duration + SONG_SLACK : plain; // 세션 타이머 상한
   const shownTotal = chart ? Math.ceil(chart.song.duration) : plain; // 화면에 보이는 길이
@@ -228,7 +230,9 @@ function MiniSession(props: MiniProps): JSX.Element {
       <div className="mg-stage-row">
         <CrowdSide list={crowd} side={0} />
         <div className="mg-stage-main">
-          {props.topic === 'song' && chart && <SongStage active={active} onProgress={report} onEvent={onEvent} chart={chart} onFinish={finish} />}
+          {props.topic === 'song' && chart && (cheerMode
+            ? <CheerStage active={active} rand={rand} onProgress={report} onEvent={onEvent} chart={chart} onFinish={finish} />
+            : <SongStage active={active} onProgress={report} onEvent={onEvent} chart={chart} onFinish={finish} />)}
           {props.topic === 'game' && <MatchStage {...stageProps} />}
           {props.topic === 'talk' && <TalkStage {...stageProps} />}
         </div>
@@ -238,12 +242,17 @@ function MiniSession(props: MiniProps): JSX.Element {
         {/* 곡 시작 제목 카드: 레이저 빛줄기가 쏟아지고 가운데 띠에 곡 제목 */}
         <div className="mg-lasers" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ ['--i' as string]: i } as CSSProperties} />)}</div>
         <div className="mg-songcard-band">
-          <small>♫ RHYTHM LIVE · {chart.name} 채보</small>
+          <small>♫ {cheerMode ? 'CHEER COMMAND · 응원 커맨드' : `RHYTHM LIVE · ${chart.name} 채보`}</small>
           <h2>{chart.song.title}</h2>
-          <p>{chart.song.bpm} BPM · {chart.notes.length}노트 · {shownTotal}초{chart.notes.some((n) => n.flick) ? ' · ◀▶ 플릭' : ''}{chart.notes.some((n) => n.hold) ? ' · 롱노트' : ''}</p>
+          <p>{chart.song.bpm} BPM · {shownTotal}초{cheerMode ? '' : ` · ${chart.notes.length}노트${chart.notes.some((n) => n.flick) ? ' · ◀▶ 플릭' : ''}${chart.notes.some((n) => n.hold) ? ' · 롱노트' : ''}`}</p>
         </div>
-        <p className="mg-songcard-how">판정선에 닿을 때 톡! · 길쭉한 노트는 꾹 · 화살표 노트는 누르고 옆으로 쓱</p>
-        <p className="mg-songcard-how small">흐르는 가로선 = 한 박 · 굵은 선 = 마디 · 가운데 흰 줄 노트 = 정박 (판정선이 박마다 두근)</p>
+        {cheerMode ? <>
+          <p className="mg-songcard-how">뜬 화살표를 순서대로 톡톡 (시간 안에만 치면 돼요) → 마디 끝 박에 ♥ 마무리!</p>
+          <p className="mg-songcard-how small">틀려도 처음부터 다시 안 해요 · 콤보 {5}부터 피버 · 커서가 ♥ 에 닿을 때가 마디 끝 박</p>
+        </> : <>
+          <p className="mg-songcard-how">판정선에 닿을 때 톡! · 길쭉한 노트는 꾹 · 화살표 노트는 누르고 옆으로 쓱</p>
+          <p className="mg-songcard-how small">흐르는 가로선 = 한 박 · 굵은 선 = 마디 · 가운데 흰 줄 노트 = 정박 (판정선이 박마다 두근)</p>
+        </>}
         {loadMeta().settings.rhythmSync === undefined && <small className="mg-sync-hint">소리와 노트가 어긋나 들리면 설정 → 🎧 리듬 싱크 → 자동으로 맞추기</small>}
         <strong className="mg-count" key={countdown}>{countdown}</strong>
       </div>}
