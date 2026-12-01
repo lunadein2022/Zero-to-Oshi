@@ -40,7 +40,6 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
       {!reduce && <Sparkles n={24} />}
       <div className="title-char" key={c.id}>
         <Avatar frame="bust" outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
-        <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>
       </div>
       <h1 className="brand-title">
         <img

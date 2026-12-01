@@ -168,7 +168,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
   const m2 = g.flags.includes('model2');
   return (
     <div className="tap-host" ref={host} data-tut="char">
-      <Avatar outfit={g.outfit} expr={face?.expr ?? idleExpr ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className="hub-avatar" model2={m2}
+      <Avatar frame="bust" outfit={g.outfit} expr={face?.expr ?? idleExpr ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className="hub-avatar" model2={m2}
         motion={face?.motion ?? ''} onTap={tap} />
       {say && <div className="bubble tap-say" key={say}>{say}</div>}
       {pt.node}

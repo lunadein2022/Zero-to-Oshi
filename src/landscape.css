@@ -28,7 +28,7 @@
   @media (max-width: 960px) { .hud .hud-gauges .gauge-bar { display: none; } .hud .hud-gauges .gauge { flex: 0 0 auto; } }
   .hub > .questbar { position: absolute; z-index: 6; left: calc(var(--safe-l) + 8px); width: var(--left-w); max-width: 460px; top: calc(var(--hud-h) + 4px); margin: 0; }
   .hub > .tap-host { position: absolute; z-index: 2; left: var(--safe-l); width: var(--left-w); top: calc(var(--hud-h) + 40px); bottom: var(--tab-total); min-height: 0; }
-  .hub .hub-avatar { height: 112%; margin-bottom: -8%; }
+  .hub .hub-avatar { height: 100%; margin-bottom: 0; }
   .hub > .side-icons { top: auto !important; right: auto; left: calc(var(--safe-l) + 46px); /* 애교 게이지(왼쪽 세로 막대) 옆 */ bottom: calc(var(--tab-total) + 6px); flex-direction: row; gap: 5px; }
   .hub > .side-icons { gap: 9px; max-height: none; max-width: calc(var(--left-w) - 40px); flex-wrap: wrap-reverse; } /* 왼쪽 열 안에서 두 줄로 */
   @media (max-width: 960px) { .questbar .qb-nodes { display: none; } } /* 좁으면 퀘스트 진행 점은 숨기고 글자를 보인다 */
@@ -78,7 +78,6 @@
   .title-screen .title-logo { margin: 0; text-align: left; }
   .title-screen .brand-title { width: min(var(--title-col), calc((100dvh - 300px) * 3)); margin: 0; }
   .title-screen .title-char { left: auto; right: calc(var(--safe-r) + 3%); width: 48%; top: 5%; bottom: 0; }
-  .title-screen .title-nameplate { bottom: calc(var(--safe-b) + 12px); } /* 이름표는 홈 인디케이터 위 */
   .title-screen .title-menu { position: relative; left: auto; right: auto; bottom: auto; width: var(--title-col); }
   .title-screen .title-dots { position: relative; left: auto; right: auto; bottom: auto; width: var(--title-col); }
 
@@ -147,9 +146,9 @@
   .hub > .phase-dock { max-height: none; height: fit-content; margin: auto 0; justify-content: flex-start; }
   .hub > .phase-dock > *, .hub > .page > * { zoom: .86; }
 
-  /* 캐릭터: 왼쪽 열을 크게, 머리는 상태줄 바로 아래 */
-  .hub > .tap-host { top: calc(var(--hud-h) + 8px); }
-  .hub .hub-avatar { height: 126%; margin-bottom: -22%; }
+  /* 캐릭터: 허리까지 상반신을 커리어 줄 아래부터 아래 탭 위까지 꽉 (위아래가 가리지 않게) */
+  .hub > .tap-host { top: calc(var(--hud-h) + 38px); }
+  .hub .hub-avatar { height: 100%; margin-bottom: 0; }
   .ls-side-avatar .avatar { height: 126%; margin-bottom: -22%; }
   .side-icons .side { width: 50px; height: 50px; } .side-icons .side small { font-size: 10px; }
 
@@ -188,7 +187,8 @@
   /* 오른쪽 창: 화면 아래(홈 인디케이터 위)까지 내려 할 일 버튼이 오른쪽 엄지에 닿게 */
   .hub > .phase-dock, .hub > .page { bottom: calc(var(--safe-b) + 6px); }
   .hub > .phase-dock { margin: auto 0 0; } /* 내용 높이만큼, 아래에 붙인다 */
-  .hub > .tap-host, .hub > .ls-side-avatar { bottom: 0; }
+  .hub > .ls-side-avatar { bottom: 0; }
+  .hub > .tap-host { bottom: var(--tab-total); } /* 캐릭터는 아래 탭 위에서 끝나게 (탭에 가리지 않게) */
 
   /* 꾸밈 띠는 얇게 */
   .page .page-head { min-height: 0; padding: 4px 10px; border-radius: 10px; border-width: 2px; }
