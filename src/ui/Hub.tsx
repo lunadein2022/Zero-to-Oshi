@@ -4,7 +4,7 @@ import { titleName } from '../game/collection';
 import { SKILL_LABEL } from '../game/data';
 import { availableDayActions, baseQuality, chapterGoal, eveningAllowed, weeklyCost, dayOfWeek, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
 import { EVENING_ACTIONS } from '../game/life';
-import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonCost, lessonLv, lessonOpen } from '../game/lesson';
+import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonCost, lessonLv, lessonOpen, lessonTierName, nextTier } from '../game/lesson';
 import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab } from '../game/collab';
 import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
@@ -296,10 +296,10 @@ function EveningPanel({ g, onDo }: { g: GameState; onDo: (id: string, arg: Eveni
           )}
           {sel === 'lesson' && (
             <div className="mini-pick lesson-pick">{(['talk', 'game', 'song'] as Skill[]).map((k) => {
-              const open = lessonOpen(g, k), lv = lessonLv(g, k), cost = lessonCost(g, k);
+              const open = lessonOpen(g, k), lv = lessonLv(g, k), cost = lessonCost(g, k), nt = nextTier(g);
               return <button key={k} className={skill === k ? 'on' : ''} disabled={!canLesson(g, k)} onClick={() => setSkill(k)}>
                 {LESSON_ICON[k]}{LESSON_NAME[k]}
-                <small>{!open ? `🔒 ${SKILL_LABEL[k]} Lv.${LESSON.unlockLv}` : cost === null ? `${lv}/${LESSON.max} 완료` : `${lv}→${lv + 1}단계 · ${won(cost)}`}</small>
+                <small>{!open ? `🔒 ${SKILL_LABEL[k]} Lv.${LESSON.unlockLv}` : cost === null ? (nt ? `${lv}단계 · 방송인 Lv.${nt.lv}에 ${nt.name}` : `${lv}단계 모두 수료`) : `${lessonTierName(g, k)} ${lv + 1}단계 · ${won(cost)}`}</small>
               </button>;
             })}</div>
           )}

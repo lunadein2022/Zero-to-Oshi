@@ -11,8 +11,8 @@ import { absUrl, bcast, broadcastVars } from './broadcast';
 
 const land = (n: string) => `${import.meta.env.BASE_URL}landscape/${n}`;
 const DASH = '—';
-const BOOST_ICON = { gear: '🔧', squad: '🎴', cos: '👗', set: '🃏', crew: '🤝', lesson: '🎓' } as const;
-const BOOST_WHO = { gear: '장비', squad: '응원단', cos: '꾸미기', set: '세트', crew: '동료', lesson: '레슨' } as const;
+const BOOST_ICON = { gear: '🔧', squad: '🎴', cos: '👗', set: '🃏', crew: '🤝', lesson: '🎓', club: '💜' } as const;
+const BOOST_WHO = { gear: '장비', squad: '응원단', cos: '꾸미기', set: '세트', crew: '동료', lesson: '레슨', club: '팬클럽' } as const;
 const n0 = (v: number | undefined, unit = '') => (v === undefined ? DASH : `${v.toLocaleString()}${unit}`);
 const signed = (v: number) => (v > 0 ? `+${v.toLocaleString()}명` : v < 0 ? `−${Math.abs(v).toLocaleString()}명` : '0명');
 

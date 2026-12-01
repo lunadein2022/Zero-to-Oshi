@@ -6,7 +6,7 @@ import { FAN_STORIES } from '../data/fanStories';
 import { albumClaimable, albumPct, checkTitles, claimAlbum, claimSet, setBonus, setProgress, storyOpen, storyText, titleList } from './collection';
 import { newGame, startLive } from './engine';
 import { LV_GATE, addXp, bonus, initV3 } from './progress';
-import { CONTENT, chatPacksOpen, cumXp, emotesOpen, fitSquad, nextUnlock, openCount, showLevel, songsOpen, squadSlots, unlocksBetween } from './level';
+import { CONTENT, PERKS, chatPacksOpen, cumXp, emotesOpen, fitSquad, nextUnlock, openCount, showLevel, songsOpen, squadSlots, unlocksBetween } from './level';
 import type { GameState } from './types';
 
 const fresh = (): GameState => { const s = newGame({ name: '루나', outfit: 'luna', favorite: 'talk', reason: '' }); initV3(s); s.missionLog = []; return s; };
@@ -52,7 +52,9 @@ describe('방송인 레벨', () => {
   it('레벨업 창의 해금 목록은 각 레벨에 열린 것을 빠짐없이 센다', () => {
     const all = unlocksBetween(1, 60);
     const content = CONTENT.reduce((a, c) => a + c.total() - openCount(c, 1), 0);
-    expect(all.length).toBe(content + 3); // + 응원단 칸 2 · 미니게임 1
+    const perks = PERKS.filter((p) => p.lv > 1 && p.lv <= 60).length; // 응원단 칸 · 미니게임 · 무대 콘텐츠 · 레슨 과정
+    expect(all.length).toBe(content + perks);
+    expect(perks).toBeGreaterThan(3);
     expect(nextUnlock(1)!.lv).toBeGreaterThan(1);
     const s = fresh();
     expect(chatPacksOpen(s).length).toBeGreaterThanOrEqual(5);

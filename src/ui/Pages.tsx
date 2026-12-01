@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_RULES } from '../data/gear';
+import { STAGE_UNLOCK } from '../data/stage';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
   bonus, canCrewUp, canPull, canUpgrade,
-  cardNextNeed, clv, fanLv, memberBonus, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
+  cardNextNeed, clv, fanLv, gearMax, memberBonus, crewCost, crewUp, gearCost, gearEffectText, glv, pull, upgradeGear, type PullResult,
 } from '../game/progress';
 import type { BonusKind, GameState } from '../game/types';
 import { Ico, Sheet, asset, short } from './common';
@@ -33,13 +34,15 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
   const lv = glv(g, d.id);
   const c = gearCost(g, d.id);
   const locked = d.ch > g.chapter;
-  const max = lv >= GEAR_RULES.max;
+  const cap = gearMax(g);
+  const max = lv >= cap;
+  const lb = lv >= GEAR_RULES.max; // 한계돌파 단계
   const ok = canUpgrade(g, d.id);
   const up = () => {
     let r = false;
     act((s) => { r = upgradeGear(s, d.id); });
     if (r) { cue('levelup'); setPop(d.id + lv); }
-    else { cue('miss'); toast(g.p < c.p ? '🎟️ 포인트가 부족해요' : '💖 하트가 부족해요 · 캐릭터를 톡톡!'); }
+    else { cue('miss'); toast(g.p < c.p ? '🎟️ 포인트가 부족해요' : g.hearts < c.hearts ? '💖 하트가 부족해요 · 캐릭터를 톡톡!' : g.money < c.money ? '💰 용돈이 부족해요' : '💠 한계돌파석이 부족해요 · 콘서트 · 굿즈 · 랭킹 보상'); }
   };
   const modelOk = g.chapter >= 4;
   const modelOwned = g.items.includes('model2');
@@ -61,7 +64,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               onClick={() => { setSel(x.id); }} data-tut={x.id === 'mic' ? 'gear-mic' : undefined}>
               <img src={asset(x.icon)} alt="" className={pop === x.id + (l - 1) ? 'bump' : ''} />
               <b>{x.name}</b>
-              <span className="glv">{lock ? `🔒 ${x.ch}장` : l >= GEAR_RULES.max ? 'MAX' : `Lv.${l}`}</span>
+              <span className={'glv' + (l > GEAR_RULES.max ? ' lb' : '')}>{lock ? `🔒 ${x.ch}장` : l >= gearMax(g) ? 'MAX' : l >= GEAR_RULES.max ? `💠Lv.${l}` : `Lv.${l}`}</span>
               {canUpgrade(g, x.id) && <em className="up-arrow">▲</em>}
             </button>
           );
@@ -82,13 +85,13 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
       <div className="gear-detail" data-skin="panel">
         <img src={asset(d.icon)} alt="" />
         <div className="gd-mid">
-          <b>{d.name} <small>Lv.{lv}/{GEAR_RULES.max}</small></b>
+          <b>{d.name} <small>Lv.{lv}/{cap}{lb && !max ? ' · 💠 한계돌파' : ''}{lv >= GEAR_RULES.max && cap === GEAR_RULES.max ? ` · 방송인 Lv.${STAGE_UNLOCK.limit}에 한계돌파` : ''}</small></b>
           <span>{d.eff}</span>
           <span className="gd-eff">{lv ? gearEffectText(d.id, lv) : '미보유'}{!max && <> → <em>{gearEffectText(d.id, lv + 1)}</em></>}</span>
         </div>
         {locked ? <button className="btn" disabled>🔒 {d.ch}장</button> : max ? <button className="btn" disabled>MAX</button> : (
           <button className={'btn primary up-btn' + (ok ? ' pulse' : '')} data-skin="btn_primary" onClick={up} data-tut="gear-up">
-            강화 <Cost p={c.p} h={c.hearts} g={g} />
+            {lb ? '한계돌파' : '강화'} <Cost p={c.p} h={c.hearts} g={g} />{lb && <small className="lb-cost">💰{short(c.money)} · 💠{c.shards}<i>/{g.shards ?? 0}</i></small>}
           </button>
         )}
       </div>
@@ -219,9 +222,10 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 // ===================================================================
 // 메뉴
 // ===================================================================
-export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet';
+export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage';
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
+    ['stage', '무대', 'bg_stage', '랭킹 · 콘서트 · 팬미팅 · 굿즈'],
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
     ['book', '추억 도감', 'prop_letter', '팬 사연 · 클립 · 일지'],
     ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],

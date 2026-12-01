@@ -20,6 +20,7 @@ import {
 import { fanGrowth, tipRanking } from './recap';
 import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
 import { levelSnap } from './level';
+import { fanLetter, stageDaily } from './stage';
 import { LESSON, LESSON_ICON, LESSON_NAME, canLesson, lessonQuality, takeLesson } from './lesson';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
@@ -143,7 +144,7 @@ export function addExp(s: GameState, k: Skill, n: number) {
   // 기초 상한에 처음 닿으면 레슨이 열렸다고 알린다
   if (before < LESSON.unlockLv && s.skills[k].lv >= LESSON.unlockLv) {
     s.noticeQueue.push({ id: 'lesson_' + k, title: `${LESSON_ICON[k]} ${LESSON_NAME[k]}이 열렸어요`, art: LESSON_ICON[k], speaker: '매니저',
-      body: `${TOPIC_LABEL[k]} 기초는 이제 혼자서 다 익혔어요. 여기서 더 크려면 전문가한테 배워야 해요.\n\n저녁 한 시간 → 🎓 전문 레슨. 방송으로 번 용돈을 써서 ${TOPIC_LABEL[k]} 방송 품질과 필살기가 한 단계씩 더 강해져요. (최대 ${LESSON.max}단계)` });
+      body: `${TOPIC_LABEL[k]} 기초는 이제 혼자서 다 익혔어요. 여기서 더 크려면 전문가한테 배워야 해요.\n\n저녁 한 시간 → 🎓 전문 레슨. 방송으로 번 용돈을 써서 ${TOPIC_LABEL[k]} 방송 품질과 필살기가 한 단계씩 더 강해져요. (방송인 레벨이 오르면 심화 · 마스터 과정이 계속 열려요)` });
   }
   return s.skills[k].lv > before;
 }
@@ -710,6 +711,7 @@ export function finishLive(s: GameState): LogEntry | null {
   else if (grade === 'A') s.stars += LB.stars.A;
   s.tone = Math.min(1, (s.tone ?? 0) + 0.035);
   const stamp = stampStream(s);
+  fanLetter(s); // 응원단 팬레터 (가끔, 우편)
   track(s, 'follow', Math.max(0, newF));
   if (grade === 'S') track(s, 'sgrade', 1);
   s.flags = s.flags.filter((f) => f !== 'sorethroat');
@@ -888,6 +890,7 @@ export function endDay(s: GameState): { report: string[]; chapterUp: boolean } {
     s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 강화 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
   }
   s.day++;
+  stageDaily(s); // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
   // 게이지가 바닥나면 엔딩 대신 위기 상태가 된다
   checkCrisis(s);
   startDay(s);

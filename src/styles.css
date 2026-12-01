@@ -1374,3 +1374,62 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .lesson-pick button { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
 .lesson-pick button small { font-size: 10.5px; opacity: .85; white-space: nowrap; }
 .skill-row .lesson-lv { font-size: 11px; color: var(--pink, #ff6fb0); }
+/* 장비 한계돌파 */
+.gtile .glv.lb { color: #7f5cff; }
+.up-btn .lb-cost { display: block; font-size: 10.5px; opacity: .9; }
+.up-btn .lb-cost i { font-style: normal; opacity: .7; }
+
+/* ===== 무대: 랭킹 · 콘서트 · 팬미팅 · 굿즈 (src/ui/Stage.tsx) ===== */
+.stage-screen { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.stage-club { margin: 0; font-size: 12px; color: var(--ink2, #7a6f96); }
+.stage-locked { text-align: center; padding: 28px 12px; border-radius: 14px; background: #fff; border: 2px dashed #e3d9ff; }
+.stage-locked b { font-size: 16px; color: #7f5cff; }
+.stage-locked p { margin: 6px 0 0; font-size: 13px; color: var(--ink2, #7a6f96); }
+.rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.rank-list li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 10px; background: #fff; font-size: 13px; }
+.rank-list li.gap { margin-top: 8px; }
+.rank-list li em { width: 30px; font: 15px 'Bagel Fat One', var(--font); font-style: normal; color: #9a8fbd; text-align: center; }
+.rank-list li:nth-child(-n+3) em { color: #ffb02e; }
+.rank-list li img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: #f2ebff; }
+.rank-list li b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-list li span { font-variant-numeric: tabular-nums; color: #7f5cff; }
+.rank-list li.me { background: linear-gradient(90deg, #ffe3f1, #efe6ff); border: 2px solid #ff8fc8; }
+.rank-list li.rival b { color: #6b4fd8; }
+.venue-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.venue { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 6px 8px; border-radius: 12px; background: #fff; border: 2px solid #ece4ff; }
+.venue span { font-size: 22px; } .venue b { font-size: 13px; } .venue small { font-size: 10.5px; color: var(--ink2, #7a6f96); white-space: nowrap; }
+.venue.sel { border-color: #ff8fc8; box-shadow: 0 0 0 2px #ffd3ea; }
+.venue.locked { opacity: .55; }
+.concert-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; margin-top: 6px; }
+@media (max-width: 640px) { .concert-body { grid-template-columns: 1fr; } }
+.concert-conds { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: #fff; }
+.concert-conds p { margin: 0; font-size: 13px; color: #8a80a8; }
+.concert-conds p.ok { color: #2c9a6a; font-weight: 700; }
+.concert-conds p small { font-weight: 400; color: #a59bc3; font-size: 10.5px; }
+.concert-est { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0; font-size: 12px; }
+.concert-est b { color: #ff4fa0; }
+.concert-team > b small { font-weight: 400; font-size: 11px; color: var(--ink2, #7a6f96); }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; margin-top: 4px; max-height: 260px; overflow-y: auto; }
+.tcard { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px; border-radius: 10px; background: #fff; border: 2px solid color-mix(in srgb, var(--rc) 40%, #fff); }
+.tcard img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.tcard em { position: absolute; top: 4px; left: 6px; font: 10px 'Bagel Fat One', var(--font); font-style: normal; color: var(--rc); text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+.tcard small { font-size: 9.5px; line-height: 1.2; text-align: center; }
+.tcard.in { border-color: #ff4fa0; box-shadow: 0 0 0 2px #ffc2e2; background: #fff3fa; }
+.tcard.in::after { content: '출연'; position: absolute; top: 4px; right: 4px; padding: 0 5px; border-radius: 6px; background: #ff4fa0; color: #fff; font-size: 9.5px; }
+.concert-wrap { position: fixed; inset: 0; z-index: 300; }
+.concert-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.55); }
+.concert-res h2 { margin: 0 0 6px; }
+.concert-res p { margin: 3px 0; font-size: 14px; }
+.meet-tab { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: #fff; }
+.meet-tab > p { margin: 0; font-size: 13px; }
+.meet-guests { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.meet-guest { display: flex; flex-direction: column; align-items: center; width: 64px; }
+.meet-guest img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #ffc2e2; background: #fff3fa; }
+.meet-guest small { font-size: 10px; text-align: center; line-height: 1.2; }
+.goods-lines { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.goods-lines span { padding: 3px 8px; border-radius: 9px; background: #fff3d6; }
+.goods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.goods-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px; border-radius: 14px; background: #fff; text-align: center; }
+.goods-card .gi { font-size: 28px; } .goods-card small { font-size: 11px; color: var(--ink2, #7a6f96); }
+.goods-card.locked { opacity: .55; }
+.goods-card .btn { width: 100%; padding: 6px 4px; font-size: 11.5px; white-space: normal; line-height: 1.25; }

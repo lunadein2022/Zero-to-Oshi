@@ -151,7 +151,7 @@ export interface LiveState {
 // ===== 기록 =====
 export interface LogEntry {
   /** 결산의 '내가 키운 힘' (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
-  boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson'; label: string; pct: number }[];
+  boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson' | 'club'; label: string; pct: number }[];
   day: number;
   chapter: number;
   topic: Topic | null; // null = 휴방
@@ -332,6 +332,20 @@ export interface GameState {
   questCh: number;
   tut: number; // 튜토리얼 단계 (99 = 끝)
   pulls: number; // 누적 뽑기
+  shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 장비 한계돌파)
+  stage?: StageState;
+}
+/** 무대 콘텐츠 기록 (src/game/stage.ts) */
+export interface StageState {
+  concertDay?: number; // 마지막 콘서트 일차
+  concerts?: { day: number; venue: string; sold: number; score: number; won: number }[];
+  pending?: { venue: string; team: string[]; week: number } | null; // 공연 중 (리듬 게임 결과 대기)
+  fanMeetDay?: number;
+  fanMeets?: number;
+  goods?: { id: string; doneDay: number; won: number; extra: Reward; n: number }[];
+  goodsMade?: number;
+  rankWeek?: number; // 마지막으로 주간 랭킹 보상을 보낸 주
+  bestRank?: number;
 }
 export interface Profile {
   age: string;
@@ -348,6 +362,7 @@ export interface Reward {
   p?: number;
   xp?: number;
   money?: number;
+  shards?: number; // 💠 한계돌파석
 }
 export interface Mail {
   id: string;

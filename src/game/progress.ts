@@ -4,6 +4,8 @@ import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_B
 import { GEAR, GEAR_BY_ID, GEAR_COST, GEAR_FX, GEAR_RULES } from '../data/gear';
 import { RULES } from '../data/rules';
 import { lessonQuality } from './lesson';
+import { clubBonus, levelGifts, stageOpen } from './stage';
+import { LIMIT } from '../data/stage';
 import { BALANCE } from '../data/balance';
 import { persona } from './persona';
 import { rand } from './store';
@@ -68,7 +70,7 @@ export function addXp(s: GameState, n: number) {
   }
   if (ups) {
     const shownUp = showLevel(s.lv, s.xp).lv - shown0; // 미션은 화면에 보이는 방송인 레벨로 센다
-    if (shownUp > 0) track(s, 'lvup', shownUp);
+    if (shownUp > 0) { track(s, 'lvup', shownUp); levelGifts(s, shown0, shown0 + shownUp); }
     s.missionLog.push(`LVUP:${s.lv}`);
     emit('level:up', { from: lv0, to: s.lv, tierUp: tierIndex(s.lv) > tierIndex(lv0) });
   }
@@ -85,6 +87,7 @@ export function grant(s: GameState, r: Reward | undefined) {
   if (r.tickets) s.tickets += r.tickets;
   if (r.p) s.p += r.p;
   if (r.money) s.money += r.money;
+  if (r.shards) s.shards = (s.shards ?? 0) + r.shards;
   if (r.xp) addXp(s, r.xp);
 }
 export function rewardText(r: Reward) {
@@ -95,6 +98,7 @@ export function rewardText(r: Reward) {
   if (r.p) out.push(`🎟️${r.p}`);
   if (r.xp) out.push(`EXP ${r.xp}`);
   if (r.money) out.push(`💰${Math.round(r.money / 1000)}k`);
+  if (r.shards) out.push(`💠${r.shards}`);
   return out.join(' ');
 }
 
@@ -102,24 +106,33 @@ export function rewardText(r: Reward) {
 // 장비 (방송 · 현생)
 // =====================================================================
 export const glv = (s: GameState, id: string) => s.gear?.[id] ?? 0;
+/** 장비 최대 레벨: 기본 GEAR_RULES.max, 방송인 Lv.45 부터 한계돌파로 LIMIT.max */
+export const gearMax = (s: GameState) => (stageOpen(s, 'limit') ? LIMIT.max : GEAR_RULES.max);
+/** 한계돌파 단계인가 (기본 최대 레벨을 넘는 강화) */
+export const isLimitBreak = (s: GameState, id: string) => glv(s, id) >= GEAR_RULES.max;
 export function gearCost(s: GameState, id: string) {
   const d = GEAR_BY_ID[id];
   const lv = glv(s, id);
   const p = Math.ceil(d.base * Math.pow(GEAR_COST.pGrowth, lv) * persona(s).shopMul);
   const hearts = Math.round(GEAR_COST.heartBase * Math.pow(lv + 1, GEAR_COST.heartExp));
-  return { p, hearts };
+  if (lv < GEAR_RULES.max) return { p, hearts, money: 0, shards: 0 };
+  // 한계돌파: P · 하트에 용돈과 💠 한계돌파석이 더 든다
+  const k = lv - GEAR_RULES.max;
+  return { p: p * LIMIT.pMul, hearts, money: Math.round((LIMIT.moneyBase * Math.pow(LIMIT.moneyGrowth, k)) / 1000) * 1000, shards: LIMIT.shardsBase + k * LIMIT.shardsPerLv };
 }
 export function canUpgrade(s: GameState, id: string) {
   const d = GEAR_BY_ID[id];
-  if (!d || d.ch > s.chapter || glv(s, id) >= GEAR_RULES.max) return false;
+  if (!d || d.ch > s.chapter || glv(s, id) >= gearMax(s)) return false;
   const c = gearCost(s, id);
-  return s.p >= c.p && s.hearts >= c.hearts;
+  return s.p >= c.p && s.hearts >= c.hearts && s.money >= c.money && (s.shards ?? 0) >= c.shards;
 }
 export function upgradeGear(s: GameState, id: string) {
   if (!canUpgrade(s, id)) return false;
   const c = gearCost(s, id);
   s.p -= c.p;
   s.hearts -= c.hearts;
+  s.money -= c.money;
+  s.shards = (s.shards ?? 0) - c.shards;
   s.gear[id] = glv(s, id) + 1;
   const it = GEAR_BY_ID[id].item;
   if (it && !s.items.includes(it)) s.items.push(it);
@@ -149,7 +162,7 @@ export function gearQuality(s: GameState, topic: string) {
 }
 
 /** 방송 결산의 '내가 키운 힘': 장비 · 응원단 · 꾸미기 · 세트 · 동료가 각각 얼마나 보탰나 (%, 실제 계산에 쓰는 값) */
-export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson'; label: string; pct: number }
+export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson' | 'club'; label: string; pct: number }
 export function boostsOf(s: GameState, topic: string): Boost[] {
   const out: Boost[] = [];
   const add = (who: Boost['who'], label: string, v: number) => { const pct = Math.round(v * 1000) / 10; if (pct > 0) out.push({ who, label, pct }); };
@@ -159,6 +172,7 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('squad', L, squadBonus(s, k) * m);
     add('cos', L, cosBonus(s, k) * m);
     add('set', L, setBonus(s, k) * m);
+    add('club', L, clubBonus(s, k) * m);
   }
   add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
   add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
@@ -199,7 +213,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {

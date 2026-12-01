@@ -14,10 +14,12 @@ import {
   advanceLive, availableDayActions, buyModel, checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, eveningAllowed, finishLive,
   regulars, resolveCard, resolveNoticeChoice, skipStream, startLive, weeklyCost,
 } from './engine';
-import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, pull, rollDice, tapChar, upgradeGear } from './progress';
+import { canCrewUp, canUpgrade, claimAll, claimMail, claimQuest, crewUp, gearCost, memberBonus, pull, rollDice, tapChar, upgradeGear } from './progress';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
 import { canLesson, lessonCost } from './lesson';
+import { canConcert, canFanMeet, canMakeGoods, doFanMeet, fanMeetCost, finishConcert, makeGoods, startConcert, venueOpen } from './stage';
+import { GOODS, VENUES } from '../data/stage';
 import { goPhase } from './fsm';
 
 export interface AutoOpts {
@@ -54,10 +56,22 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     s.squad = [owned[0] ?? null, owned[1] ?? null, owned[2] ?? null];
     buyModel(s);
     for (let k = 0; k < 20; k++) {
-      const cand = GEAR.filter((g) => canUpgrade(s, g.id)).sort((a, b) => gearCost(s, a.id).p - gearCost(s, b.id).p)[0];
+      const buffer = weeklyCost(s) * 4; // 한계돌파 용돈은 생활비 몇 주치를 남기고
+      const cand = GEAR.filter((g) => canUpgrade(s, g.id) && s.money - gearCost(s, g.id).money > buffer).sort((a, b) => gearCost(s, a.id).p - gearCost(s, b.id).p)[0];
       const cr = CREW.find((c) => canCrewUp(s, c.id));
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
       if (cand) upgradeGear(s, cand.id); else if (cr) crewUp(s, cr.id); else break;
+    }
+    // 무대: 팬미팅 · 굿즈 · 콘서트 (생활비 몇 주치는 남긴다)
+    if (!careless) {
+      const buffer = weeklyCost(s) * 4;
+      if (canFanMeet(s) && s.money - fanMeetCost(s) > buffer) doFanMeet(s);
+      for (const gd of [...GOODS].reverse()) if (canMakeGoods(s, gd) && s.money - gd.money > buffer) makeGoods(s, gd.id);
+      const venue = [...VENUES].reverse().find((v) => venueOpen(s, v));
+      if (venue && canConcert(s)) {
+        const team = Object.keys(s.cards).sort((a, b) => memberBonus(s, b) - memberBonus(s, a)).slice(0, venue.team);
+        if (startConcert(s, venue.id, team)) finishConcert(s, 60 + random() * 40);
+      }
     }
     // 꾸미기: 하트가 넉넉하면 10연차, 칸마다 가장 높은 등급 장착 (룩은 플레이 중인 캐릭터 것만)
     while (s.hearts > 3000 + GACHA.cosCost * 9) cosPull(s, 10);

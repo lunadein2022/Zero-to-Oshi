@@ -85,18 +85,47 @@
   "lesson": {
     "_설명": {
       "unlockLv": "방송 실력이 이 레벨이 되면 그 분야 레슨이 열린다",
-      "max": "분야마다 레슨 최대 단계",
       "costBase": "1단계 레슨비(원)",
-      "costGrowth": "단계마다 레슨비 배율",
       "quality": "레슨 1단계당 그 분야 방송 품질",
       "power": "레슨 1단계당 필살기(텐션·점수)에 더하는 실력",
       "stamina": "레슨 한 번 체력 소모",
-      "mental": "레슨 한 번 멘탈 변화"
+      "mental": "레슨 한 번 멘탈 변화",
+      "tiers": "레슨 과정: 방송인 레벨 lv 에 열리고 steps 단계를 더한다. growth = 그 과정에서 단계마다 레슨비 배율. 과정을 더하면 레슨이 계속 이어진다"
     },
     "unlockLv": 10,
-    "max": 20,
     "costBase": 500000,
-    "costGrowth": 1.28,
+    "tiers": [
+      {
+        "name": "전문 레슨",
+        "lv": 1,
+        "steps": 20,
+        "growth": 1.28
+      },
+      {
+        "name": "심화 레슨",
+        "lv": 50,
+        "steps": 10,
+        "growth": 1.12
+      },
+      {
+        "name": "마스터 클래스",
+        "lv": 65,
+        "steps": 10,
+        "growth": 1.12
+      },
+      {
+        "name": "레전드 코칭",
+        "lv": 80,
+        "steps": 10,
+        "growth": 1.1
+      },
+      {
+        "name": "월드 클래스",
+        "lv": 100,
+        "steps": 10,
+        "growth": 1.1
+      }
+    ],
     "quality": 0.03,
     "power": 1,
     "stamina": 10,
