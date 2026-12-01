@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.40', date: '2026-12-01',
+    notes: [
+      '🎼 리듬 채보를 다시 만들었어요: 박자선이 고르게 흐르고, 노트가 박자선 · 반 박 위에 정확히 놓여요 (셔플 곡은 셋잇단 격자)',
+      '👀 리듬 싱크 자동 맞추기 2단계: 소리 없이 반짝임에 맞춰 톡! 소리가 화면보다 늦게 나오는 만큼 노트를 맞춰 그려요 (설정 → 화면 싱크)',
+    ],
+  },
+  {
     version: '3.39', date: '2026-12-01',
     notes: [
       '🎼 리듬 게임: 노트가 늘 들리는 노래에 맞춰 내려와요. 싱크 값은 판정에만 쓰여서 화면 · 타격음이 늦게 느껴지던 문제를 고쳤어요',
