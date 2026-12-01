@@ -21,6 +21,52 @@ DELTA = 0.07                   # 어택으로 칠 만큼 뚜렷한 소리 (libro
 PERCEPT = 0.008                # 어택이 시작되고 귀에 '박'으로 들리기까지 (짧은 보정)
 NPS = {'melody': 3.3, 'beat': 3.5, 'mix': 4.0}
 GAP = 0.11                     # 같은 채보 안 노트 최소 간격 (두 엄지 규칙은 게임이 따로)
+SMOOTH = 4                     # 박 찾기가 한 박마다 10~20ms 흔들려서, 앞뒤 4박씩 직선으로 맞춰 고르게 한다 (느린 템포 변화는 따라간다)
+
+
+def smooth_beats(b, w=SMOOTH):
+    out = []
+    for i in range(len(b)):
+        lo, hi = max(0, i - w), min(len(b), i + w + 1)
+        x = np.arange(lo, hi); out.append(float(np.polyval(np.polyfit(x, b[lo:hi], 1), i)))
+    return np.array(out)
+
+
+def grid_resid(t, beats, sub):
+    """노트 t 가 박을 sub 칸으로 나눈 격자에서 얼마나 벗어났나(초, 부호 있음)"""
+    idx = np.clip(np.searchsorted(beats, t) - 1, 0, len(beats) - 2)
+    L = beats[idx + 1] - beats[idx]; ph = (t - beats[idx]) / L
+    return (ph - np.round(ph * sub) / sub) * L
+
+
+def snap(t, beats, sub):
+    """격자 위 가장 가까운 칸으로"""
+    return t - grid_resid(np.atleast_1d(t), beats, sub)[0]
+
+
+def quantize(notes, beats, sub):
+    """노트를 박자 격자에 붙인다 (박자선 · 정박 표시와 노트가 정확히 겹치게). 롱노트 끝도 격자에.
+    붙인 뒤 같은 칸 · 같은 레인은 하나로, 너무 붙은(60ms 안) 노트는 뒤의 것을 뺀다. 롱노트가 다음 노트를 덮으면 줄인다"""
+    out = []
+    for n in notes:
+        t = round(float(snap(n[0], beats, sub)), 3)
+        hold = n[3]
+        if hold:
+            e = float(snap(n[0] + hold, beats, sub)); hold = round(max(0.25, e - t), 2)
+        out.append([t, n[1], n[2], hold, n[4]])
+    out.sort(key=lambda x: (x[0], x[1]))
+    res = []
+    for n in out:
+        if any(m[0] == n[0] and m[1] == n[1] for m in res[-4:]): continue
+        if res and 0 < n[0] - res[-1][0] < 0.06: continue
+        res.append(n)
+    starts = sorted(set(n[0] for n in res))
+    for n in res:
+        if n[3]:
+            nxt = next((t for t in starts if t > n[0]), None)
+            if nxt is not None and n[0] + n[3] > nxt - 0.15: n[3] = round(max(0, nxt - 0.2 - n[0]), 2)
+            if n[3] < 0.25: n[3] = 0
+    return res
 
 
 def decode(path):
@@ -160,17 +206,25 @@ def main():
         tempo = float(np.atleast_1d(tempo)[0])
         song['bpm'] = round(tempo)
         # 박자선: 곡에서 찾은 박 시각(초). 게임이 트랙 위에 한 박마다 가는 선 · 네 박마다 굵은 선을 흘린다 (노트가 몇 박인지 보이게)
-        # 박 찾기는 소리가 가장 센 곳에 박을 찍어, 어택 시작에 찍힌 노트보다 조금 늦다. 노트들이 반 박 격자에서
-        # 평균적으로 얼마나 앞서는지(원형 평균)를 재서 박 전체를 그만큼 당긴다 → 노트가 박자선 · 반 박 선 위에 놓인다
-        beat_t = np.asarray(beat_t, dtype=float)
+        # 1) 박 찾기 결과는 한 박마다 10~20ms 흔들린다 → 앞뒤 박과 직선으로 맞춰 고르게
+        # 2) 박 찾기는 소리가 가장 센 곳에 박을 찍어 어택 시작(노트)보다 조금 늦다 → 노트가 격자에서 평균적으로 벗어난 만큼 박 전체를 옮긴다
+        # 3) 곡이 16분(한 박 4칸)인지 셋잇단(한 박 3칸, 셔플)인지: 노트가 더 잘 맞는 쪽
+        # 4) 노트를 그 격자에 붙인다 → 노트가 박자선 · 반 박 위에 정확히 놓이고, 같은 박자는 늘 같은 간격으로 내려온다
+        beat_t = smooth_beats(np.asarray(beat_t, dtype=float))
         all_t = np.array(sorted(set(n[0] for n in melody + beat + mix)))
-        idx = np.clip(np.searchsorted(beat_t, all_t) - 1, 0, len(beat_t) - 2)
-        half = (beat_t[idx + 1] - beat_t[idx]) / 2
-        ph = ((all_t - beat_t[idx]) % half) / half  # 반 박 안에서 0~1
-        ang = np.angle(np.mean(np.exp(2j * np.pi * ph)))
-        shift = (ang / (2 * np.pi)) * float(np.median(half))  # 음수면 노트가 박보다 앞선다
-        beat_t = beat_t + shift
+        best = None
+        for sub in (4, 3):
+            g = beat_t + float(np.mean(grid_resid(all_t, beat_t, sub)))
+            for _ in range(2): g = g + float(np.mean(grid_resid(all_t, g, sub)))
+            err = float(np.median(np.abs(grid_resid(all_t, g, sub))))
+            if best is None or err < best[0] * (0.8 if sub == 3 else 1): best = (err, sub, g)  # 셋잇단은 확실히 더 맞을 때만
+        err, sub, beat_t = best
+        shift = 0.0
         song['beats'] = [round(float(b), 3) for b in beat_t if 0 <= b <= end]
+        song['sub'] = sub
+        before = {k: float(np.median(np.abs(grid_resid(np.array([n[0] for n in v]), beat_t, sub)))) * 1000 for k, v in (('melody', melody), ('beat', beat), ('mix', mix))}
+        melody, beat, mix = (quantize(c, beat_t, sub) for c in (melody, beat, mix))
+        print(f"{song['id']:9s} 격자 {'16분' if sub == 4 else '셋잇단'} · 붙이기 전 어긋남 중앙값 {before}")
         song.pop('grid', None)
         song['charts'] = {'melody': melody, 'beat': beat, 'mix': mix}
         print(f"{song['id']:9s} 박 {len(song['beats'])} (보정 {shift * 1000:+.0f}ms)  노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  플릭 m{sum(1 for n in melody if n[4])} b{sum(1 for n in beat if n[4])} x{sum(1 for n in mix if n[4])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")

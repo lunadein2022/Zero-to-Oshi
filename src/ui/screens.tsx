@@ -174,8 +174,15 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
         <input type="range" min={-300} max={300} step={5} value={s.rhythmSync ?? 0} aria-label="리듬 게임 소리 지연 보정"
           style={{ ['--v' as string]: `${((s.rhythmSync ?? 0) + 300) / 6}%` }} onChange={(e) => { set({ rhythmSync: Number(e.currentTarget.value) }); }} />
         <b>{(s.rhythmSync ?? 0) > 0 ? '+' : ''}{s.rhythmSync ?? 0}</b>
-        <small>판정에만 쓰여요(노트는 늘 소리에 맞춰 내려와요). 소리에 맞춰 쳤는데 FAST가 자주 뜨면 − 쪽, SLOW가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
+        <small>판정에만 쓰여요(노트 위치는 아래 화면 싱크). 소리에 맞춰 쳤는데 FAST가 자주 뜨면 − 쪽, SLOW가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
         <button type="button" className="btn small" disabled={!s.sound} onClick={(e) => { e.preventDefault(); setCalib(true); }}>🎯 자동으로 맞추기</button>
+      </label>
+      <label className="volume sync">
+        <span>👀 화면 싱크</span>
+        <input type="range" min={-300} max={300} step={5} value={s.rhythmVisual ?? 0} aria-label="리듬 게임 화면 지연 보정"
+          style={{ ['--v' as string]: `${((s.rhythmVisual ?? 0) + 300) / 6}%` }} onChange={(e) => { set({ rhythmVisual: Number(e.currentTarget.value) }); }} />
+        <b>{(s.rhythmVisual ?? 0) > 0 ? '+' : ''}{s.rhythmVisual ?? 0}</b>
+        <small>노트가 판정선에 닿을 때 소리가 늦게 들리면 + 쪽, 일찍 들리면 − 쪽. 자동 맞추기 2단계가 재 줘요</small>
       </label>
       <div className="toggle seg-pick">
         <span>🥁 리듬 타격음</span>
@@ -193,7 +200,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
           ))}
         </div>
       </div>
-      {calib && <SyncCalibrate onDone={(ms) => { setCalib(false); if (ms !== null) set({ rhythmSync: ms }); }} />}
+      {calib && <SyncCalibrate onDone={(r) => { setCalib(false); if (r) set({ rhythmSync: r.sync, ...(r.visual !== undefined ? { rhythmVisual: r.visual } : {}) }); }} />}
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
@@ -230,46 +237,82 @@ function Volume({ label, value, onChange, disabled, test }: { label: string; val
  * 친 시각 − 게임이 계산한 '소리가 들리는 시각'의 중앙값 = 이 기기 · 이 이어폰에서 어긋난 만큼. 앞 두 번은 몸풀기로 뺀다.
  */
 const CAL_N = 14, CAL_GAP = 0.6;
-function SyncCalibrate({ onDone }: { onDone: (ms: number | null) => void }) {
+function SyncCalibrate({ onDone }: { onDone: (r: { sync: number; visual?: number } | null) => void }) {
+  // 1단계 소리: 눈 감고 '틱'에 맞춰 톡 → 소리를 듣고 누르기까지 늦는 만큼(판정 싱크)
+  // 2단계 화면: 소리 없이 '반짝'에 맞춰 톡 → 화면을 보고 누르기까지 늦는 만큼. 1단계와의 차이 = 소리가 화면보다 늦게 나오는 만큼(화면 싱크)
   const heard = useRef<((i: number) => number) | null>(null);
   const taps = useRef<number[]>([]);
+  const flashes = useRef<number[]>([]);
+  const lamp = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(0);
-  const [phase, setPhase] = useState<'ready' | 'run' | 'done'>('ready');
-  const [result, setResult] = useState<number | null>(null);
+  const [phase, setPhase] = useState<'ready' | 'run' | 'done' | 'vready' | 'vrun' | 'vdone'>('ready');
+  const [audio, setAudio] = useState<number | null>(null);
+  const [visual, setVisual] = useState<number | null>(null);
+  const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+  /** 누른 시각들을 가장 가까운 기준 시각에 맞춰, 앞 두 번은 빼고 중앙값(ms). 6번 넘게 맞아야 */
+  const offsetOf = (refs: (i: number) => number, count: number) => {
+    const diffs: number[] = [];
+    for (const t of taps.current) {
+      let best = Infinity, bi = -1;
+      for (let i = 0; i < count; i++) { const d = t - refs(i); if (Math.abs(d) < Math.abs(best)) { best = d; bi = i; } }
+      if (bi >= 2 && Math.abs(best) < CAL_GAP * 500) diffs.push(best);
+    }
+    return diffs.length >= 6 ? median(diffs) : null;
+  };
+  const clampMs = (x: number) => Math.max(-300, Math.min(300, Math.round(x / 5) * 5));
   const start = () => {
-    taps.current = []; setN(0); setResult(null); setPhase('run');
+    taps.current = []; setN(0); setAudio(null); setVisual(null); setPhase('run');
     emit('sync:clicks', { n: CAL_N, interval: CAL_GAP, onReady: (h) => { heard.current = h; } });
     window.setTimeout(() => {
       const h = heard.current;
-      const diffs: number[] = [];
-      if (h) for (const t of taps.current) {
-        let best = Infinity, bi = -1;
-        for (let i = 0; i < CAL_N; i++) { const d = t - h(i); if (Math.abs(d) < Math.abs(best)) { best = d; bi = i; } }
-        if (bi >= 2 && Math.abs(best) < CAL_GAP * 500) diffs.push(best);
-      }
-      diffs.sort((a, b) => a - b);
-      setResult(diffs.length >= 6 ? Math.max(-300, Math.min(300, Math.round(diffs[Math.floor(diffs.length / 2)] / 5) * 5)) : null);
+      const r = h ? offsetOf(h, CAL_N) : null;
+      setAudio(r === null ? null : clampMs(r));
       setPhase('done');
     }, (0.6 + CAL_N * CAL_GAP + 0.6) * 1000);
   };
+  const startVisual = () => {
+    taps.current = []; flashes.current = []; setN(0); setVisual(null); setPhase('vrun');
+    const t0 = performance.now() + 900;
+    let last = -1, raf = 0;
+    // 반짝임은 화면을 그리는 그 프레임 시각을 기록한다 (React 를 거치지 않고 바로 켠다)
+    const step = (now: number) => {
+      const k = Math.floor((now - t0) / (CAL_GAP * 1000));
+      if (k >= 0 && k !== last && k < CAL_N) { last = k; flashes.current[k] = now; lamp.current?.classList.add('on'); window.setTimeout(() => lamp.current?.classList.remove('on'), 110); }
+      if (k < CAL_N + 1) raf = requestAnimationFrame(step);
+      else {
+        const v = flashes.current.length === CAL_N ? offsetOf((i) => flashes.current[i], CAL_N) : null;
+        setVisual(v === null || audio === null ? null : clampMs(audio - v));
+        setPhase('vdone');
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  };
   const tap = (e: React.PointerEvent) => {
-    if (phase !== 'run') return;
+    if (phase !== 'run' && phase !== 'vrun') return;
     const p = performance.now();
     taps.current.push(e.timeStamp > 0 && Math.abs(p - e.timeStamp) < 500 ? e.timeStamp : p);
     setN((x) => x + 1);
   };
+  const sign = (x: number) => `${x > 0 ? '+' : ''}${x}ms`;
   return (
     <Modal onClose={() => onDone(null)} className="sync-cal">
-      <h3>🎯 리듬 싱크 자동 맞추기</h3>
+      <h3>🎯 리듬 싱크 자동 맞추기 {phase.startsWith('v') ? '2/2 화면' : '1/2 소리'}</h3>
       {phase === 'ready' && <p>평소 리듬 게임 할 때처럼(이어폰이면 이어폰 그대로) 소리를 켜고,<br />들리는 '틱' 소리에 맞춰 아래를 톡 쳐 주세요. 화면은 안 봐도 돼요. {CAL_N}번 울려요.</p>}
-      {phase !== 'ready' && (
-        <div className="cal-pad" onPointerDown={tap} role="button" data-sfx="off" aria-label="소리에 맞춰 톡">
-          {phase === 'run' ? <><b>톡!</b><small>{n}번 쳤어요</small></> : result === null ? <b>조금 더 쳐 주세요</b> : <><b>{result > 0 ? '+' : ''}{result}ms</b><small>{result < 0 ? '터치가 소리보다 빨리 잡혀요 · 판정에 그만큼 더해요' : result > 0 ? '터치가 소리보다 늦게 잡혀요 · 판정에서 그만큼 빼요' : '딱 맞아요'}</small></>}
+      {phase === 'vready' && <p>이번엔 소리 없이, 아래 칸이 <b>반짝</b>하는 순간에 맞춰 톡 쳐 주세요. {CAL_N}번 반짝여요.<br /><small>소리와 화면이 기기에서 나오는 속도 차이를 재요</small></p>}
+      {phase !== 'ready' && phase !== 'vready' && (
+        <div ref={lamp} className={'cal-pad' + (phase === 'vrun' ? ' lamp' : '')} onPointerDown={tap} role="button" data-sfx="off" aria-label="박자에 맞춰 톡">
+          {phase === 'run' || phase === 'vrun' ? <><b>톡!</b><small>{n}번 쳤어요</small></>
+            : phase === 'done' ? (audio === null ? <b>조금 더 쳐 주세요</b> : <><b>{sign(audio)}</b><small>{audio > 0 ? '소리를 듣고 누르기까지 늦는 만큼 · 판정에서 빼요' : audio < 0 ? '소리보다 빨리 누르는 편이에요 · 판정에 더해요' : '딱 맞아요'}</small></>)
+            : visual === null ? <b>조금 더 쳐 주세요</b> : <><b>판정 {sign(audio ?? 0)} · 화면 {sign(visual)}</b><small>{visual > 0 ? '소리가 화면보다 늦게 나와요 · 노트를 그만큼 늦춰 그려요' : visual < 0 ? '소리가 화면보다 빨리 나와요 · 노트를 그만큼 당겨 그려요' : '소리와 화면이 딱 맞아요'}</small></>}
         </div>
       )}
       <div className="row">
-        {phase !== 'run' && <button className="btn" onClick={start}>{phase === 'ready' ? '시작' : '다시'}</button>}
-        {phase === 'done' && result !== null && <button className="btn primary" data-skin="btn_primary" onClick={() => onDone(result)}>이 값으로 맞추기</button>}
+        {(phase === 'ready' || phase === 'done') && <button className="btn" onClick={start}>{phase === 'ready' ? '시작' : '다시'}</button>}
+        {phase === 'done' && audio !== null && <button className="btn primary" data-skin="btn_primary" onClick={() => setPhase('vready')}>다음: 화면 맞추기</button>}
+        {(phase === 'vready' || phase === 'vdone') && <button className="btn" onClick={startVisual}>{phase === 'vready' ? '시작' : '다시'}</button>}
+        {phase === 'vdone' && audio !== null && <button className="btn primary" data-skin="btn_primary" onClick={() => onDone({ sync: audio, visual: visual ?? undefined })}>{visual === null ? '판정만 맞추기' : '이 값으로 맞추기'}</button>}
+        {phase === 'vready' && audio !== null && <button className="btn" onClick={() => onDone({ sync: audio })}>판정만 맞추기</button>}
       </div>
     </Modal>
   );

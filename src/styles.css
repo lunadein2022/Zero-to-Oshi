@@ -1621,3 +1621,8 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .up-shop > small { font-size: 11px; color: var(--ink2, #7a6f96); margin-right: 2px; }
 .up-shop .btn { padding: 3px 8px; font-size: 11px; border: 2px solid var(--gc); }
 .up-shop .btn em { font-style: normal; font-weight: 700; color: var(--gc); }
+/* 싱크 자동 맞추기 2단계: 반짝이는 칸 (켜는 순간이 그 프레임에 바로 보이게, 전환 없이) */
+.cal-pad.lamp { background: #2a2140; transition: none; }
+.cal-pad.lamp b { color: #fff; } .cal-pad.lamp small { color: #cfc3ea; }
+.cal-pad.lamp.on { background: #fff6a8; box-shadow: 0 0 0 4px #ffe14d, 0 0 40px #ffe14d; }
+.cal-pad.lamp.on b { color: #c23f78; }

@@ -317,7 +317,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const activeRef = useRef(active);
   activeRef.current = active;
   // 설정: 소리 지연 보정(리듬 싱크) · 타격음(반짝/드럼) · 노트 속도
-  const { sync, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
+  const { sync, vis, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, vis: (st.rhythmVisual ?? 0) / 1000, kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
   // ===== 곡 시계 =====
   // 첫 박이 스피커에서 실제로 들리는 시각(오디오 시계)을 기준으로 잰다. 오디오 시계 값은 덩어리로 갱신돼 조금씩 흔들리므로
   // 매 프레임 부드럽게 따라가게 하고(40ms 넘게 어긋나면 바로 맞춘다), 노트 위치와 판정이 '같은 시계'를 쓴다
@@ -330,10 +330,12 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     if (startEst.current === null || Math.abs(h - startEst.current) > 40) startEst.current = h;
     else startEst.current += (h - startEst.current) * 0.08;
   };
-  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 스피커에서 들리고 있었나. 노트 · 연출은 이 시계로 그린다 (들리는 박에 노트가 판정선에 닿는다) */
-  const songNow = (at = performance.now()) => (startEst.current === null ? -1 : Math.min(SONG_END + 1, (at - startEst.current) / 1000));
-  /** 판정 시계(초): 누른 시각에서 리듬 싱크(터치가 늦게 잡히는 만큼)를 뺀다. 싱크는 판정에만 쓰고 화면은 늦추지 않는다 */
-  const judgeNow = (at = performance.now()) => { const t = songNow(at); return t < 0 ? -1 : t - sync; };
+  /** 브라우저가 알려 준 '스피커에서 들리는' 곡 시각(초) */
+  const rawNow = (at = performance.now()) => (startEst.current === null ? -1 : Math.min(SONG_END + 1, (at - startEst.current) / 1000));
+  /** 화면 시계(초): 노트 · 연출은 이 시계로 그린다. 화면 싱크만큼 옮겨, 실제로 귀에 들리는 박에 노트가 판정선에 닿게 한다 */
+  const songNow = (at = performance.now()) => { const t = rawNow(at); return t < 0 ? -1 : t - vis; };
+  /** 판정 시계(초): 누른 시각에서 리듬 싱크(소리를 듣고 누르기까지 늦는 만큼)를 뺀다 */
+  const judgeNow = (at = performance.now()) => { const t = rawNow(at); return t < 0 ? -1 : t - sync; };
   useEffect(() => {
     if (!active) return;
     emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t, h) => { songStart.current = t; heard.current = h ?? null; startEst.current = null; syncClock(); } });
@@ -445,11 +447,11 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     const step = () => {
       syncClock();
       const t = songNow();
-      const tj = t - sync; // 놓침은 판정 시계로 (싱크만큼 늦게 눌러도 판정 안이면 놓친 게 아니다)
+      const tj = judgeNow(); // 놓침은 판정 시계로 (싱크만큼 늦게 눌러도 판정 안이면 놓친 게 아니다)
       const L = logic.current;
-      if (t >= 0) {
+      if (t >= 0 && tj >= 0) {
         for (const n of notes) {
-          if (n.at - t > 0.5) break; // 노트는 시간 순서
+          if (n.at - Math.min(t, tj) > 0.5) break; // 노트는 시간 순서
           if (n.state === 'pending' && tj - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; L.addMiss(n.hold ? 2 : 1); }
           else if (n.state === 'holding' && t >= n.at + n.hold) {
             n.state = 'perfect'; n.tail = 'ok'; setHold(n.lane, null);
@@ -491,7 +493,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다. 화면에 들어온 노트 · 박자선만 그린다
   const t = songNow();
   const yOf = (time: number) => LINE - ((time - t) / travel) * LINE;
-  const live = t >= 0 ? notes.filter((n) => (n.state === 'pending' && n.at - t < travel && t - sync - n.at < RHYTHM.good + 0.02) || n.state === 'holding') : [];
+  const live = t >= 0 ? notes.filter((n) => (n.state === 'pending' && n.at - t < travel && t + vis - sync - n.at < RHYTHM.good + 0.02) || n.state === 'holding') : [];
   let beatNo = -1;
   const beatLines: { i: number; b: number }[] = [];
   if (t >= -travel) for (let i = 0; i < beats.length; i++) { const b = beats[i]; if (b <= t) beatNo = i; if (b < t - 0.05) continue; if (b - t > travel) break; beatLines.push({ i, b }); }

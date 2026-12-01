@@ -177,4 +177,18 @@ describe('리듬 다듬기', async () => {
       expect(on / c.notes.length, `${c.song.title} ${c.name}`).toBeGreaterThan(0.75);
     }
   });
+  it('곡 채보 노트는 모두 박자 격자(16분 · 셋잇단) 위에 정확히 있고, 박자선은 고르다', () => {
+    for (const tr of TRACKS) {
+      const b = tr.beats!, sub = tr.sub ?? 4;
+      const gaps = b.slice(1).map((x, i) => x - b[i]);
+      const mean = gaps.reduce((a, x) => a + x, 0) / gaps.length;
+      expect(Math.max(...gaps.map((g) => Math.abs(g - mean))), `${tr.title} 박 간격`).toBeLessThan(mean * 0.12);
+      for (const notes of Object.values(tr.charts)) for (const n of notes) {
+        const k = b.findIndex((x) => x > n[0]); const i = k < 0 ? b.length - 2 : Math.max(0, k - 1);
+        if (n[0] < b[0] || n[0] > b[b.length - 1]) continue;
+        const L = b[i + 1] - b[i], ph = (n[0] - b[i]) / L;
+        expect(Math.abs(ph - Math.round(ph * sub) / sub) * L, `${tr.title} ${n[0]}`).toBeLessThan(0.004);
+      }
+    }
+  });
 });
