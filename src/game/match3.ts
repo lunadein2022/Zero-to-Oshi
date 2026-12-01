@@ -8,7 +8,7 @@ import { BALANCE } from '../data/balance';
 /** 판 크기 · 시간 · 점수 (public/data/balance.json 의 match) */
 export const MATCH = BALANCE.match;
 /** 굿즈 종류 (게임 내 이모지 아이콘) */
-export const GOODS = ['💖', '⭐', '🎤', '🎀', '🍰', '💎', '🎧'];
+export const GOODS = ['💖', '💎', '🎤', '🎀', '🍰', '⭐', '🎧'];
 
 export type Special = 'row' | 'col' | 'bomb' | 'star';
 /** fall: 이번에 떨어진 칸 수 · nu: 새로 채워진 칸(위에서 떨어져 들어온다) */

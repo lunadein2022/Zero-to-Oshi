@@ -33,7 +33,7 @@ const BASE: [string, string, LessonFx][] = [
   ['스케줄 관리', '🗓️', { speed: 0.1 }],
   ['썸네일 디자인', '🖼️', { bonus: { kind: 'xp', val: 5 } }],
   ['수면 루틴', '🛌', { regen: 0.1 }],
-  ['퍼스널 브랜딩', '💎', { bonus: { kind: 'money', val: 8 } }],
+  ['퍼스널 브랜딩', '⭐', { bonus: { kind: 'money', val: 8 } }],
   ['두 번째 레슨실', '🚪', { slots: 1 }],
   ['팬 서비스', '💖', { bonus: { kind: 'hearts', val: 10 } }],
   ['채널 매니지먼트', '📊', { bonus: { kind: 'follow', val: 5 }, speed: 0.15 }],
@@ -44,5 +44,5 @@ export const LESSONS: LessonNode[] = [
   ...BASE.map(([name, icon, fx], i) => ({ id: `base${i + 1}`, track: 'base' as const, tier: i + 1, name, icon, fx })),
 ];
 export const LESSON_BY_ID: Record<string, LessonNode> = Object.fromEntries(LESSONS.map((n) => [n.id, n]));
-/** 즉시 완료: 남은 분 / minPerStar 만큼 💎 */
+/** 즉시 완료: 남은 분 / minPerStar 만큼 ⭐ */
 export const LESSON_RULES = { minPerStar: 3, baseSlots: 1 };

@@ -1673,7 +1673,9 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 /* 새 버전 알림 (src/ui/UpdateBanner.tsx) */
 .update-banner { position: fixed; z-index: 9000; top: calc(6px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 8px 16px; border: 0; border-radius: 99px; background: linear-gradient(135deg, #7b4dff, #ff5fa8); color: #fff; font: 14px var(--font); box-shadow: 0 6px 18px rgba(120, 60, 200, .35); white-space: nowrap; }
 /* 뽑기 메뉴 (src/ui/GachaHub.tsx): 종류 탭 + 배너 */
-.gs-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.gs-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.gs-tabs button.grow { background: linear-gradient(135deg, #fff4c2, #ffe0f0); }
+.gs-tabs button.grow.on { background: linear-gradient(135deg, #f5a000, #ff5fa8); }
 .gs-tabs button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 6px 4px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 2px #fff; color: #5b4a7d; }
 .gs-tabs button span { font-size: 20px; line-height: 1.1; }
 .gs-tabs button b { font: 13px var(--font); white-space: nowrap; }
@@ -1715,3 +1717,33 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .gs-close { grid-column: 1 / -1; text-align: center; font-size: 11px; color: #cfc2f5; }
 @keyframes gsIn { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 .gs-crewup { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* HUD 보석 */
+.pill.gem i { font-style: normal; font-size: 14px; margin-right: 2px; }
+/* ⭐ 성장 (src/ui/Growth.tsx) */
+.growth { display: flex; flex-direction: column; gap: 8px; }
+.gr-head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .86); font-size: 12px; color: #5b4a7d; }
+.gr-head p { margin: 0; flex: 1 1 260px; }
+.gr-wallet { white-space: nowrap; font-weight: 700; }
+.gr-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.gr-tabs button { flex: 1 1 auto; padding: 6px 10px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .8); color: #5b4a7d; font: 13px var(--font); white-space: nowrap; }
+.gr-tabs button.on { background: #6d3cf0; color: #fff; }
+.gr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.gr-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, .92); box-shadow: inset 0 0 0 2px var(--rc); }
+.gr-pic { width: 56px; height: 64px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #f3edff; }
+.gr-pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.gr-pic .cthumb { width: 100%; height: 100%; }
+.gr-pic i { font-size: 28px; font-style: normal; }
+.gr-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gr-main b { font-size: 13px; color: #2b1466; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-grade { font-style: normal; font-size: 10px; padding: 0 5px; border-radius: 6px; background: var(--rc); color: #fff; margin-left: 2px; }
+.gr-level { font-size: 12px; color: #5b4a7d; animation: grPop .35s ease-out; }
+.gr-level small { margin-left: 6px; font-size: 10px; color: #8f82a8; }
+@keyframes grPop { 50% { transform: scale(1.12); color: #c23f78; } }
+.gr-stars i { font-style: normal; color: #ddd3ee; } .gr-stars i.on { color: #f5a000; text-shadow: 0 0 4px rgba(245, 160, 0, .5); }
+.gr-pow { font-size: 11px; color: #6d3cf0; }
+.gr-frag { position: relative; height: 12px; border-radius: 6px; background: #efe6fb; overflow: hidden; }
+.gr-frag i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffd84d, #ff9ac8); }
+.gr-frag small { position: relative; display: block; font-size: 9.5px; line-height: 12px; padding-left: 6px; color: #4a2f7a; }
+.gr-act .btn { display: flex; flex-direction: column; align-items: center; min-width: 84px; }
+.gr-act .btn small { font-size: 10px; opacity: .85; }

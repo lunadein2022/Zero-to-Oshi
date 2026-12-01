@@ -1,5 +1,5 @@
 // 레슨 맵 (기술 연구처럼): 앞 단계를 마치고 방송인 레벨이 되면 다음 레슨이 열린다.
-// 용돈을 내고 시작하면 실제 시간이 흐른 뒤 끝난다(5분 ~ 2일). 💎로 즉시 끝낼 수 있다. 동시에 1개(기본기에서 2개로)
+// 용돈을 내고 시작하면 실제 시간이 흐른 뒤 끝난다(5분 ~ 2일). ⭐로 즉시 끝낼 수 있다. 동시에 1개(기본기에서 2개로)
 // 데이터: src/data/research.ts
 import { LESSONS, LESSON_BY_ID, LESSON_RULES, TIER, TRACKS, type LessonFx, type LessonNode, type Track } from '../data/research';
 import { now } from './clock';
@@ -54,7 +54,7 @@ export function startLesson(s: GameState, id: string, at = now()) {
   rs(s).active.push({ id, start: at, end: at + lessonMins(s, n) * 60_000 });
   return true;
 }
-/** 💎 즉시 완료 값 (남은 분 / minPerStar) */
+/** ⭐ 즉시 완료 값 (남은 분 / minPerStar) */
 export const rushCost = (s: GameState, id: string, at = now()) => {
   const a = rs(s).active.find((x) => x.id === id);
   return a ? Math.max(1, Math.ceil((a.end - at) / 60_000 / LESSON_RULES.minPerStar)) : 0;

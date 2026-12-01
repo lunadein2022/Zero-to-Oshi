@@ -37,7 +37,7 @@ export function LessonMap({ g, act, toast }: { g: GameState; act: Act; toast: (m
   };
   const rush = () => {
     let ok = false; act((s) => { ok = rushLesson(s, n.id, now()); });
-    if (ok) { cue('bonus'); toast(`🎓 ${n.name} 완료!`); } else { cue('miss'); toast('💎 스타가 부족해요'); }
+    if (ok) { cue('bonus'); toast(`🎓 ${n.name} 완료!`); } else { cue('miss'); toast('⭐ 스타가 부족해요'); }
   };
   return (
     <div className="lesson-map">
@@ -69,7 +69,7 @@ export function LessonMap({ g, act, toast }: { g: GameState; act: Act; toast: (m
           <small className="muted">⏱ {fmtDur(lessonMins(g, n))} · 💰 {won(lessonMoney(n))}{st === 'locked' ? ` · 🔒 ${lockReason(g, n)}` : ''}</small>
         </div>
         {st === 'done' ? <span className="lm-done">✅ 수료</span>
-          : a ? <div className="lm-act"><b>{fmtLeft(a.end - t)}</b><button className="btn small" onClick={rush}>💎 {short(rushCost(g, n.id, t))} 즉시 완료</button></div>
+          : a ? <div className="lm-act"><b>{fmtLeft(a.end - t)}</b><button className="btn small" onClick={rush}>⭐ {short(rushCost(g, n.id, t))} 즉시 완료</button></div>
           : <button className={'btn primary' + (canStart(g, n) ? ' pulse' : '')} disabled={st === 'locked'} onClick={start}>🎓 레슨 시작</button>}
       </div>
     </div>

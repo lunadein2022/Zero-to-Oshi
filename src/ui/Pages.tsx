@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { GachaShop, GachaTabs } from './GachaHub';
-import type { GachaKind } from '../data/gacha';
+import { GachaShop, GachaTabs, type GachaTab } from './GachaHub';
+import { GrowthCenter } from './Growth';
+import { getGrowth } from '../game/growth';
+/** 동료 탭: 지금 레벨을 올릴 수 있는 단계인가 (5레벨이면 별을 먼저) */
+const canLevelNow = (g: GameState, id: string) => (getGrowth(g, 'crew', id)?.lv ?? 5) < 5;
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_BY_ID } from '../data/gear';
@@ -17,14 +20,6 @@ import { portraitUrl, Confetti, Ico, Sheet, asset, short, won } from './common';
 import type { Act } from './Sheets';
 import { cue } from './cue';
 
-function Cost({ p, h, g }: { p: number; h: number; g: GameState }) {
-  return (
-    <span className="cost">
-      <span className={g.p < p ? 'lack' : ''}>🎟️{short(p)}</span>
-      <span className={g.hearts < h ? 'lack' : ''}><img src={asset('ic_heart')} alt="" />{short(h)}</span>
-    </span>
-  );
-}
 
 // ===================================================================
 // 강화 (방송 장비 · 현생 장비 · 신의상)
@@ -200,9 +195,9 @@ export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act
   const [book, setBook] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
   // 튜토리얼 중에는 응원단(팬카드) 탭부터, 그 뒤에는 신의상 탭부터
-  const [tab, setTab] = useState<GachaKind>(() => ((g.tut ?? 99) < 99 ? 'squad' : 'outfit'));
+  const [tab, setTab] = useState<GachaTab>(() => ((g.tut ?? 99) < 99 ? 'squad' : 'outfit'));
   const doPull = (n: 1 | 10) => {
-    if (!canPull(g, n)) { cue('miss'); toast('🎫 뽑기권 / 💎 스타가 부족해요'); return; }
+    if (!canPull(g, n)) { cue('miss'); toast('🎫 뽑기권 / ⭐ 스타가 부족해요'); return; }
     let res: PullResult[] | null = null;
     act((s) => { res = pull(s, n); });
     if (res) onPull(res, n);
@@ -213,7 +208,7 @@ export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act
   return (
     <div className="page gacha-page">
       <GachaTabs tab={tab} onTab={setTab} />
-      {tab !== 'squad' ? <>
+      {tab === 'grow' ? <GrowthCenter g={g} act={act} toast={toast} /> : tab !== 'squad' ? <>
         <GachaShop g={g} kind={tab} act={act} toast={toast} />
         {tab === 'gear' && <button className="btn small" onClick={onGear}>장비 업글로 가기</button>}
       </> : <>
@@ -302,15 +297,15 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               <img src={asset(c.icon)} alt="" />
               <div className="cc-info">
                 <small>{c.role}</small>
-                <b>{lv ? c.name : '???'} {lv > 0 && <em>Lv.{lv}</em>}</b>
+                <b>{lv ? c.name : '???'} {lv > 0 && (() => { const gr = getGrowth(g, 'crew', c.id); return <em>{gr ? `${gr.grade} ★${gr.star} Lv.${gr.lv}` : `Lv.${lv}`}</em>; })()}</b>
                 <p>{lv ? c.eff : `🔒 ${c.join}`}</p>
               </div>
-              {lv > 0 && (lv >= 10 ? <button className="btn tiny" disabled>MAX</button> : (
+              {lv > 0 && (cost.hearts === 0 || !canLevelNow(g, c.id) ? <button className="btn tiny" onClick={() => toast('⭐ 별 · 등급은 뽑기 탭 → ⭐ 성장에서 올려요 (별조각은 🤝 동료 뽑기)')}>★ 성장</button> : (
                 <button className={'btn tiny' + (can ? ' primary pulse' : '')} onClick={() => {
                   let r = false; act((s) => { r = crewUp(s, c.id); });
-                  if (r) { cue('bonus'); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { cue('miss'); toast('재화가 부족해요'); }
+                  if (r) { cue('bonus'); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { cue('miss'); toast(`💖 하트 ${cost.hearts.toLocaleString()} 필요`); }
                 }}>
-                  ▲ <Cost p={cost.p} h={cost.hearts} g={g} />
+                  ▲ 💖 {short(cost.hearts)}
                 </button>
               ))}
             </div>

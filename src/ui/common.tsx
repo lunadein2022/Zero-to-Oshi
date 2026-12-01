@@ -26,7 +26,7 @@ export function Ico({ n, e, className }: { n?: string; e?: string; className?: s
 
 // ===== 보상 표시 =====
 export const REWARD_ICON: Record<keyof Reward, { n?: string; e?: string }> = {
-  tickets: { n: 'ic_ticket' }, stars: { n: 'ic_star' }, hearts: { n: 'ic_heart' }, p: { e: '🎟️' }, xp: { e: 'EXP' }, money: { e: '💰' }, shards: { e: '💠' },
+  tickets: { n: 'ic_ticket' }, stars: { n: 'ic_star' }, hearts: { n: 'ic_heart' }, p: { e: '🎟️' }, xp: { e: 'EXP' }, money: { e: '💰' }, shards: { e: '💠' }, gems: { e: '💎' },
 };
 export function RewardRow({ r, big }: { r: Reward; big?: boolean }) {
   const keys = (Object.keys(r) as (keyof Reward)[]).filter((k) => r[k]);

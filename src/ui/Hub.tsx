@@ -46,6 +46,7 @@ export function Hud({ g, onProfile }: { g: GameState; onProfile: () => void }) {
       <div className="hud-cur">
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_heart')} alt="" /><b><CountUp value={g.hearts} fmt={short} /></b></span>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_star')} alt="" /><b><CountUp value={g.stars} fmt={short} /></b></span>
+        <span className="pill gem" data-skin="hud_pill" title="보석: 뽑기권이 없을 때 뽑기에 써요"><i>💎</i><b><CountUp value={g.gems ?? 0} fmt={short} /></b></span>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_ticket')} alt="" /><b>{g.tickets}</b></span>
         <span className="pill" data-skin="hud_pill"><i>🎟️</i><b><CountUp value={g.p} fmt={short} /></b></span>
         <span className={'pill money' + (g.money < 0 ? ' neg' : '')} data-skin="hud_pill"><i>💰</i><b>{short(g.money)}</b></span>

@@ -19,11 +19,11 @@ const SUF = ['님', 'TV', '채널', '라이브', '방송국', '하우스', '살�
 export const npcName = (i: number) => `${PRE[(i * 7) % PRE.length]}${SUF[(i * 3 + Math.floor(i / PRE.length)) % SUF.length]}`;
 /** 주간 랭킹 보상 (우편). rank 이하면 그 보상 */
 export const RANK_REWARDS: { rank: number; reward: Reward }[] = [
-  { rank: 1, reward: { stars: 3000, tickets: 10, shards: 12 } },
-  { rank: 3, reward: { stars: 2000, tickets: 7, shards: 8 } },
-  { rank: 10, reward: { stars: 1200, tickets: 5, shards: 5 } },
-  { rank: 30, reward: { stars: 600, tickets: 3, shards: 3 } },
-  { rank: 50, reward: { stars: 300, tickets: 2, shards: 1 } },
+  { rank: 1, reward: { stars: 3000, tickets: 10, shards: 12, gems: 300 } },
+  { rank: 3, reward: { stars: 2000, tickets: 7, shards: 8, gems: 200 } },
+  { rank: 10, reward: { stars: 1200, tickets: 5, shards: 5, gems: 120 } },
+  { rank: 30, reward: { stars: 600, tickets: 3, shards: 3, gems: 60 } },
+  { rank: 50, reward: { stars: 300, tickets: 2, shards: 1, gems: 30 } },
   { rank: 100, reward: { stars: 120, hearts: 300 } },
 ];
 
@@ -79,7 +79,7 @@ export const GOODS_RULES = { lines: 2, fanPerWon: 1000, fanMin: 0.6, fanMax: 1.1
 
 // ===== 우편 보상 =====
 /** 방송인 레벨 every 레벨마다 선물 */
-export const LV_GIFT = { every: 5, reward: (lv: number): Reward => ({ tickets: 2 + Math.floor(lv / 10), stars: 100 + lv * 10, hearts: 200 + lv * 20 }) };
+export const LV_GIFT = { every: 5, reward: (lv: number): Reward => ({ tickets: 2 + Math.floor(lv / 10), stars: 100 + lv * 10, hearts: 200 + lv * 20, gems: 30 + lv }) };
 /** 매주 팬클럽 선물 (팬클럽 Lv.2 부터) */
 export const CLUB_GIFT = (clubLv: number): Reward => ({ hearts: 100 + clubLv * 30, stars: 20 + clubLv * 5 });
 /** 방송 뒤 응원단 팬레터 확률 · 하트 */

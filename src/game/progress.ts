@@ -1,6 +1,9 @@
 // v3 · 성장 루프: 레벨 · 재화 · 장비 · 팬카드 가챠 · 동료 · 미션 · 출석 · 주사위 · 탭
+import { BANNER_BY_ID } from '../data/gacha';
+import { GROWTH } from '../data/growth';
+import { addFrag, canLevel, ensureGrowth, getGrowth, levelUp, lvCost, migrateGrowth, power, stepForPower } from './growth';
 import { eventBonus, rateUpPick } from '../events/runtime';
-import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
+import { CREW_BY_ID, CREW_FX } from '../data/crew';
 import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
 import { GEAR, GEAR_FX } from '../data/gear';
 import { RULES } from '../data/rules';
@@ -89,24 +92,29 @@ export function grant(s: GameState, r: Reward | undefined) {
   if (r.p) s.p += r.p;
   if (r.money) s.money += r.money;
   if (r.shards) s.shards = (s.shards ?? 0) + r.shards;
+  if (r.gems) s.gems = (s.gems ?? 0) + r.gems;
   if (r.xp) addXp(s, r.xp);
 }
 export function rewardText(r: Reward) {
   const out: string[] = [];
   if (r.tickets) out.push(`🎫${r.tickets}`);
-  if (r.stars) out.push(`💎${r.stars}`);
+  if (r.stars) out.push(`⭐${r.stars}`);
   if (r.hearts) out.push(`💖${r.hearts}`);
   if (r.p) out.push(`🎟️${r.p}`);
   if (r.xp) out.push(`EXP ${r.xp}`);
   if (r.money) out.push(`💰${Math.round(r.money / 1000)}k`);
   if (r.shards) out.push(`💠${r.shards}`);
+  if (r.gems) out.push(`💎${r.gems}`);
   return out.join(' ');
 }
 
 // =====================================================================
 // 장비 (방송 · 현생)
 // =====================================================================
-export const glv = (s: GameState, id: string) => s.gear?.[id] ?? 0;
+/** 장비 칸 세기 = 장착 장비 등급 세기 × 장비 칸 성장 배율 */
+export const glv = (s: GameState, id: string) => (s.gear?.[id] ?? 0) * gearSlotMul(s, id);
+/** 장비 칸 성장 배율 (칸 성장이 없으면 1) */
+export const gearSlotMul = (s: GameState, slot: string) => { const g = getGrowth(s, 'gear', slot); return g ? power('gear', g) : 1; };
 // 장비 강화는 장비 아이템(드랍 · 뽑기 · 한계돌파 · 시즌 한정)으로 바뀌었다: src/game/gear.ts
 export function gearEffectText(id: string, lv: number) {
   const F = GEAR_FX;
@@ -159,6 +167,8 @@ export function cardBonus(id: string, lv: number) {
   const d = CARD_DEF[id];
   return RARITY_BASE[d.r] * (1 + 0.25 * (lv - 1));
 }
+/** 카드 힘 (성장: 등급 · 별 · 레벨). 등급별 기본값은 RARITY_BASE 와 같은 눈금 (N 3% · R 5% · SR 8% · SSR 12%) */
+export const cardPower = (s: GameState, id: string) => power('card', cardGrowth(s, id)) / 100;
 /** 그 팬의 애청자 레벨 (방송에 올 때마다 오른다. 응원단 팬은 매번 온다) */
 export const fanLv = (s: GameState, id: string) => s.fanExp?.[id]?.lv ?? 1;
 /** 애청자 레벨이 응원단 보너스에 곱해지는 배율: 레벨 1당 +squadPerLv, squadLvCap 까지 */
@@ -167,7 +177,7 @@ export function fanMul(s: GameState, id: string) {
   return 1 + G.squadPerLv * (Math.min(G.squadLvCap, fanLv(s, id)) - 1);
 }
 /** 응원단에 넣은 그 팬 한 명의 힘 = 카드 보너스 × 애청자 배율 */
-export const memberBonus = (s: GameState, id: string) => (s.cards?.[id] ? cardBonus(id, s.cards[id].lv) * fanMul(s, id) : 0);
+export const memberBonus = (s: GameState, id: string) => (s.cards?.[id] ? cardPower(s, id) * fanMul(s, id) : 0);
 /** 응원단(편성한 팬카드)만의 보너스 (배율 적용 전). 카드 레벨(뽑기) × 애청자 레벨(내 방송에 온 횟수) */
 export function squadBonus(s: GameState, kind: BonusKind) {
   let b = 0;
@@ -185,7 +195,7 @@ export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
   return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind)) * bonusMul(kind);
 }
-export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
+export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean; frag?: number }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
   const x = rand(s);
   let acc = 0;
@@ -195,16 +205,21 @@ function rollRarity(s: GameState, min?: Rarity): Rarity {
   }
   return min ?? 'N';
 }
+// ===== 뽑기 값: 모든 뽑기는 🎫 뽑기권부터, 모자라면 남은 횟수만큼 💎 보석 (10회를 모두 보석으로 내면 10회 값) =====
+export function pullCost(s: GameState, n: 1 | 10, gemOne: number, gemTen: number) {
+  const tickets = Math.min(s.tickets, n), rest = n - tickets;
+  return { tickets, gems: rest === 10 ? gemTen : rest * gemOne };
+}
+export const canPay = (s: GameState, c: { tickets: number; gems: number }) => (s.gems ?? 0) >= c.gems;
+export function pay(s: GameState, c: { tickets: number; gems: number }) { s.tickets -= c.tickets; s.gems = (s.gems ?? 0) - c.gems; }
+const squadCost = (s: GameState, n: 1 | 10) => pullCost(s, n, BANNER_BY_ID.squad.cost.one, BANNER_BY_ID.squad.cost.ten);
 export function canPull(s: GameState, n: 1 | 10) {
-  return s.tickets >= n || s.stars >= GACHA.pullStar * n * (n === 10 ? 0.9 : 1);
+  return canPay(s, squadCost(s, n));
 }
 export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
-  if (s.tickets >= n) s.tickets -= n;
-  else {
-    const cost = Math.round(GACHA.pullStar * n * (n === 10 ? 0.9 : 1));
-    if (s.stars < cost) return null;
-    s.stars -= cost;
-  }
+  const cost = squadCost(s, n);
+  if (!canPay(s, cost)) return null;
+  pay(s, cost);
   const out: PullResult[] = [];
   for (let i = 0; i < n; i++) {
     s.pulls = (s.pulls ?? 0) + 1;
@@ -216,18 +231,17 @@ export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
     const c = s.cards[id];
     if (!c) {
       s.cards[id] = { lv: 1, n: 0 };
+      ensureGrowth(s, 'card', id, CARD_DEF[id].r);
       out.push({ id, r, isNew: true, lvUp: false });
       // 빈 응원단 자리에 자동 배치
       const empty = s.squad.indexOf(null);
       if (empty >= 0 && !s.squad.includes(id)) s.squad[empty] = id;
     } else {
+      // 중복 → 그 카드의 별조각 (별 · 레벨은 성장 화면에서 올린다)
       c.n++;
-      let lv = 1;
-      LV_NEED.forEach((need, i2) => { if (c.n >= need) lv = i2 + 1; });
-      const up = Math.min(GACHA.cardMax, lv) > c.lv;
-      c.lv = Math.min(GACHA.cardMax, lv);
-      if (c.lv >= GACHA.cardMax && c.n > LV_NEED[GACHA.cardMax - 1]) s.hearts += 50; // 만렙 중복 → 하트
-      out.push({ id, r, isNew: false, lvUp: up });
+      ensureGrowth(s, 'card', id, CARD_DEF[id].r);
+      addFrag(s, 'card', id, GROWTH.fragGain[CARD_DEF[id].r]);
+      out.push({ id, r, isNew: false, lvUp: false, frag: GROWTH.fragGain[CARD_DEF[id].r] });
     }
   }
   track(s, 'gacha', n);
@@ -238,6 +252,9 @@ export function cardNextNeed(id: string, s: GameState) {
   if (!c || c.lv >= GACHA.cardMax) return null;
   return { have: c.n, need: LV_NEED[c.lv] };
 }
+/** 카드 성장 (없으면 지금 카드 레벨에 맞춰 만든다: 예전 세이브) */
+export const cardGrowth = (s: GameState, id: string) =>
+  ensureGrowth(s, 'card', id, CARD_DEF[id].r, stepForPower('card', CARD_DEF[id].r, RARITY_BASE[CARD_DEF[id].r] * 100 * (1 + 0.25 * ((s.cards[id]?.lv ?? 1) - 1))));
 export function cardName(id: string) {
   return FAN_BY_ID[id]?.name ?? id;
 }
@@ -245,30 +262,29 @@ export function cardName(id: string) {
 // =====================================================================
 // 동료
 // =====================================================================
-export const clv = (s: GameState, id: string) => s.crew?.[id] ?? 0;
+/** 동료 세기 (합류 전 0). 성장(등급 · 별 · 레벨)이 있으면 그 힘 = 예전 동료 레벨과 같은 눈금 (R 5성 5레벨 = Lv.10, 등급이 오르면 더 크다) */
+export const clv = (s: GameState, id: string) => { const lv = s.crew?.[id] ?? 0; if (!lv) return 0; const g = getGrowth(s, 'crew', id); return g ? power('crew', g) : lv; };
+// 동료 강화는 성장(레벨 = 💖 하트, 별 = 별조각, 등급 = 한계돌파석)으로 바뀌었다. 여기는 동료 탭의 '레벨 업' 버튼용
+const crewGrowth = (s: GameState, id: string) => ((s.crew?.[id] ?? 0) > 0 ? ensureGrowth(s, 'crew', id, 'R') : undefined);
 export function crewCost(s: GameState, id: string) {
-  const lv = clv(s, id);
-  return { p: Math.ceil(CREW_COST.pBase * Math.pow(CREW_COST.pGrowth, lv)), hearts: Math.round(CREW_COST.heartBase * Math.pow(lv + 1, CREW_COST.heartExp)) };
+  const g = crewGrowth(s, id);
+  return { p: 0, hearts: g ? lvCost(g) : 0 };
 }
 export function canCrewUp(s: GameState, id: string) {
-  const lv = clv(s, id);
-  if (!lv || lv >= CREW_RULES.max) return false;
-  const c = crewCost(s, id);
-  return s.p >= c.p && s.hearts >= c.hearts;
+  const g = crewGrowth(s, id);
+  return !!g && canLevel(s, g);
 }
 export function crewUp(s: GameState, id: string) {
-  if (!canCrewUp(s, id)) return false;
-  const c = crewCost(s, id);
-  s.p -= c.p;
-  s.hearts -= c.hearts;
-  s.crew[id] = clv(s, id) + 1;
+  const g = crewGrowth(s, id);
+  if (!g || !levelUp(s, g)) return false;
   track(s, 'upgrade', 1);
-  addXp(s, 10 + s.crew[id] * 4);
+  addXp(s, 10 + Math.round(clv(s, id)) * 4);
   return true;
 }
 export function joinCrew(s: GameState, id: string) {
   if (clv(s, id)) return;
   s.crew[id] = 1;
+  ensureGrowth(s, 'crew', id, 'R');
   const d = CREW_BY_ID[id];
   if (id === 'editor' && !s.staff.includes('editor')) s.staff.push('editor');
   s.noticeQueue.push({ id: 'crew_' + id, title: `새 동료 합류! ${d.role} ${d.name}`, body: `"${d.line}"\n\n${d.eff}`, art: d.icon, speaker: d.role });
@@ -438,7 +454,7 @@ export function claimQuest(s: GameState, regs: number) {
 // 출석 (접속 · 방송)
 // =====================================================================
 export const LOGIN_REWARDS: Reward[] = [
-  { tickets: 3, stars: 300 }, { hearts: 500 }, { stars: 300 }, { tickets: 3 }, { hearts: 800, p: 5 }, { stars: 500 }, { tickets: 10 },
+  { tickets: 3, stars: 300 }, { hearts: 500 }, { stars: 300 }, { tickets: 3 }, { hearts: 800, p: 5 }, { stars: 500 }, { tickets: 10, gems: 100 },
 ];
 export const STAMP_REWARDS: Reward[] = [
   { stars: 30 }, { hearts: 100 }, { stars: 50 }, { tickets: 1 }, { hearts: 200 }, { stars: 80 }, { tickets: 3, stars: 100 },
@@ -483,7 +499,7 @@ export function stampStream(s: GameState) {
 export const DICE_FACES: { label: string; icon: string; apply: (s: GameState) => void }[] = [
   { label: '하트 +80', icon: '💖', apply: (s) => { s.hearts += 80; } },
   { label: '체력 +8', icon: '⚡', apply: (s) => { s.stamina = clamp(s.stamina + 8); } },
-  { label: '스타 +60', icon: '💎', apply: (s) => { s.stars += 60; } },
+  { label: '스타 +60', icon: '⭐', apply: (s) => { s.stars += 60; } },
   { label: '뽑기권 1장', icon: '🎫', apply: (s) => { s.tickets += 1; } },
   { label: '멘탈 +8', icon: '💜', apply: (s) => { s.mental = clamp(s.mental + 8); } },
   { label: '대박! 오늘 EXP 2배', icon: '🌟', apply: (s) => { s.buff.xp2 = s.day; s.stars += 30; } },
@@ -574,6 +590,8 @@ export function initV3(s: GameState) {
   s.gear ??= {};
   for (const g of GEAR) if (g.item && s.items.includes(g.item) && !s.gear[g.id]) s.gear[g.id] = 1;
   migrateGear(s); // 예전 장비 레벨 → 장비 아이템
+  migrateGrowth(s); // 예전 카드 · 동료 레벨 → 성장(별 · 레벨)
+  gemsGift(s); // 보석 도입 선물 (한 번)
   upgradeGift(s); // 업글 전 장비 선물 (한 번)
   s.research ??= { done: [], active: [] };
   migrateLessons(s); // 예전 단계식 레슨 → 레슨 맵
@@ -612,4 +630,13 @@ export function welcomeGifts(s: GameState) {
   if (!s.flags.includes('gear_upgrade_gift')) s.flags.push('gear_upgrade_gift'); // 새 게임은 업글 오픈 선물 대상이 아니다
   sendMail(s, 'welcome', '데뷔 축하 선물', '운영팀', { tickets: 10, stars: 500, hearts: 500 });
   sendMail(s, 'starter', '새싹 응원 패키지', '운영팀', { p: 6, hearts: 300 });
+}
+
+/** 💎 보석 도입: 처음 한 번 우편으로 보석 선물 (새 게임도 같은 우편) */
+export function gemsGift(s: GameState) {
+  if (s.flags.includes('gems_gift')) return;
+  s.flags.push('gems_gift');
+  s.gems ??= 0;
+  s.mail ??= []; s.claimed ??= [];
+  sendMail(s, 'gems_gift', '💎 보석 오픈 선물: 뽑기권이 떨어지면 보석으로 뽑아요', '운영팀', { gems: 1500, tickets: 10 });
 }

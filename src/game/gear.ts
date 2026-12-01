@@ -6,7 +6,7 @@ import { GEAR } from '../data/gear';
 import { BAD, GEAR_DROP, GEAR_NAMES, GEAR_SHOP, GOOD, GRADES, RESULT_TIERS, UPGRADE } from '../data/gearItems';
 import { myLevel } from './level';
 import { rand } from './store';
-import { track } from './progress';
+import { gearSlotMul, track } from './progress';
 import type { BonusKind, GameState, GearPiece } from './types';
 
 export const gradeOf = (g: number) => GRADES[Math.max(0, Math.min(GRADES.length - 1, g))];
@@ -157,7 +157,8 @@ export const equippedIn = (s: GameState, slot: string) => { const id = s.gearEqu
 export function gearBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const p of equippedPieces(s)) {
-    p.good.forEach((g, i) => { if (GOOD[g].kind === kind) b += succ(p, i) * GOOD[g].per; });
+    const m = gearSlotMul(s, p.slot); // 장비 칸 성장 배율은 좋은 줄에만 (나쁜 줄은 그대로)
+    p.good.forEach((g, i) => { if (GOOD[g].kind === kind) b += succ(p, i) * GOOD[g].per * m; });
     if (BAD[p.bad].kind === kind) b += succ(p, 2) * BAD[p.bad].per;
   }
   return b;

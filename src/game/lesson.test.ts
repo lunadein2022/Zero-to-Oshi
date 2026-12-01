@@ -1,4 +1,4 @@
-// 레슨 맵: 앞 단계 · 방송인 레벨로 열림, 용돈 · 실제 시간, 💎 즉시 완료, 동시 레슨 수, 효과
+// 레슨 맵: 앞 단계 · 방송인 레벨로 열림, 용돈 · 실제 시간, ⭐ 즉시 완료, 동시 레슨 수, 효과
 import { describe, expect, it } from 'vitest';
 import { baseQuality, newGame, softQuality } from './engine';
 import { LESSONS, canStart, lessonBonus, lessonQuality, lessonSlots, lessonState, migrateLessons, rushCost, rushLesson, skillPower, startLesson, tickLessons } from './lesson';
@@ -34,7 +34,7 @@ describe('레슨 맵', () => {
     expect(skillPower(s, 'talk')).toBe(p0 + 1);
     expect(baseQuality(s, 'talk')).toBeGreaterThan(q0);
   });
-  it('💎 즉시 완료 (남은 시간만큼)', () => {
+  it('⭐ 즉시 완료 (남은 시간만큼)', () => {
     const s = fresh(); s.lv = 3000;
     for (let t = 1; t <= 9; t++) s.research!.done.push(`song${t}`);
     startLesson(s, 'song10', T0);

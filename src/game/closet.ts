@@ -1,17 +1,23 @@
 import { GACHA } from '../data/fans';
 import { COS, COS_BY_ID, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
 import { crisisBlocks } from './crisis';
+import { getGrowth, power } from './growth';
 import { rateUpPick } from '../events/runtime';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.char ? `${d.slot}_${d.char}` : d.slot);
+/** 꾸미기 성장 배율: 얻은 그대로(1성 1레벨)면 1, 별 · 레벨 · 등급이 오를수록 커진다 */
+export function cosGrowthMul(s: GameState, id: string, base: Rarity) {
+  const g = getGrowth(s, 'look', id);
+  return g ? power('look', g) / power('look', { grade: base, star: 1, lv: 1 }) : 1;
+}
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
   for (const id of Object.values(s.equip ?? {})) {
     const d = id && COS_BY_ID[id];
     if (!d || d.kind !== kind) continue;
     if (d.char && d.char !== s.outfit) continue; // 다른 캐릭터 룩은 보너스 없음
-    b += d.val / 100; // val 은 퍼센트(15 = +15%)
+    b += (d.val / 100) * cosGrowthMul(s, d.id, d.r); // val 은 퍼센트(15 = +15%) × 성장 배율
   }
   return b;
 }

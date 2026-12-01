@@ -341,8 +341,12 @@ export interface GameState {
   shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 한정 장비 강화)
   /** 뽑기 배너별 뽑은 횟수 (천장) — src/game/gacha.ts */
   gachaPity?: Record<string, number>;
-  /** 동료 강화권 (동료 뽑기) */
+  /** 동료 강화권 (예전 동료 뽑기, 3.46 에 별조각으로 바뀜) */
   crewTix?: Record<string, number>;
+  /** 💎 보석: 뽑기권이 없을 때 뽑기에 쓰는 귀한 재화 */
+  gems?: number;
+  /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
+  growth?: Record<string, import('./growth').Growth>;
   gearBag?: GearPiece[]; // 가진 장비 (업글 전 · 중 · 끝) — src/game/gear.ts
   gearEquip?: Record<string, string>; // 칸마다 장착한 장비 id
   gearBest?: Record<string, number[]>; // 칸:등급 별 최고 업글 결과 [좋은 줄, 좋은 줄, 나쁜 줄]
@@ -390,6 +394,7 @@ export interface Reward {
   xp?: number;
   money?: number;
   shards?: number; // 💠 한계돌파석
+  gems?: number; // 💎 보석
 }
 export interface Mail {
   id: string;

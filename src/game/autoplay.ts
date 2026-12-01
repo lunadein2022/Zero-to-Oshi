@@ -5,7 +5,8 @@ import { PLATFORM_IDS } from '../data/career';
 import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
 import { CARD_DEF } from '../data/fans';
-import { crewUpTix, pullBanner } from './gacha';
+import { pullBanner } from './gacha';
+import { grow, growables } from './grow';
 import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { resolveCrisisIfDue } from './crisis';
 import {
@@ -94,9 +95,12 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
       }
     }
     // 뽑기: 스타가 넉넉하면 신의상 10연차, 하트가 넉넉하면 동료 10연차 → 강화권으로 동료 강화. 칸마다 가장 높은 등급 장착
-    while (s.stars > 8000 && pullBanner(s, 'cbt', 10));
-    while (s.hearts > 3000 + 1350 && pullBanner(s, 'crew', 10));
-    for (const id of Object.keys(s.crew ?? {})) while (crewUpTix(s, id));
+    while ((s.tickets >= 10 || (s.gems ?? 0) >= 2700) && pullBanner(s, 'cbt', 10));
+    // 성장: 하트가 넉넉하면 동료 · 응원단 카드부터 레벨 → 별 → 등급
+    for (const dom of ['crew', 'card', 'look'] as const) for (const it of growables(s, dom)) {
+      while (s.hearts > 2500 && grow(s, dom, it.id, 'lv'));
+      while (grow(s, dom, it.id, 'star') || grow(s, dom, it.id, 'grade')) while (s.hearts > 2500 && grow(s, dom, it.id, 'lv'));
+    }
     const best = (f: (c: CosDef) => boolean) => COS.filter((c) => s.wardrobe?.[c.id] && f(c)).sort((a, b) => RANK[b.r] - RANK[a.r])[0];
     s.equip ??= {};
     s.equip.mic = best((c) => c.slot === 'mic')?.id; s.equip.bg = best((c) => c.slot === 'bg')?.id;

@@ -40,7 +40,7 @@ export const TITLES: TitleDef[] = [
   { id: 'collab5', name: '합방의 신', how: '합방 5승', icon: '🤝' },
   { id: 'pvp3', name: '실시간 승부사', how: '실시간 합방 3승', icon: '⚔️' },
   { id: 'cards20', name: '응원단장', how: '팬카드 20장 모으기', icon: '🎴' },
-  { id: 'ssr3', name: 'SSR 수집가', how: 'SSR 팬카드 3장', icon: '💎' },
+  { id: 'ssr3', name: 'SSR 수집가', how: 'SSR 팬카드 3장', icon: '⭐' },
   { id: 'allcards', name: '모두의 최애', how: '팬카드 전부 모으기', icon: '💖' },
   { id: 'gear10', name: '장비 덕후', how: '장비 하나를 Lv.10까지', icon: '🔧' },
   { id: 'story30', name: '사연 수집가', how: '팬 사연 30화 열기', icon: '📖' },
