@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
-import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES } from '../data/personas';
+import { AGES, PERSONAS, PERSONA_LIST, RACES, genderPool, lorePool } from '../data/personas';
 import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
 import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
 import { cue } from './cue';
@@ -102,11 +102,12 @@ export function InstallGuide({ onClose }: { onClose: () => void }) {
 // 데뷔: ① 모습 고르기 → ② 설정 뽑기(주사위 슬롯) → ③ 이름
 // ===================================================================
 type Field = 'age' | 'race' | 'gender' | 'lore' | 'persona';
-const FIELDS: { k: Field; label: string; pool: () => string[] }[] = [
+/** pool(male): 고른 캐릭터가 남성이면 성별 · 설정을 남성 캐릭터에 맞춘 목록에서 */
+const FIELDS: { k: Field; label: string; pool: (male?: boolean) => string[] }[] = [
   { k: 'age', label: '나이', pool: () => AGES },
   { k: 'race', label: '종족', pool: () => RACES },
-  { k: 'gender', label: '성별', pool: () => GENDERS },
-  { k: 'lore', label: '설정', pool: () => LORES },
+  { k: 'gender', label: '성별', pool: (m) => genderPool(m) },
+  { k: 'lore', label: '설정', pool: (m) => lorePool(m) },
   { k: 'persona', label: '성격', pool: () => PERSONA_LIST.map((p) => p.id) },
 ];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -127,12 +128,14 @@ export function Debut({ onStart, onBack, reduce }: {
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((t) => clearInterval(t)), []);
   const go = (d: number) => { setIdx((idx + d + CHARACTERS.length) % CHARACTERS.length); };
+  // 캐릭터를 바꾸면 성별 · 설정이 그 캐릭터에 맞게 새로 뽑히도록 지운다
+  useEffect(() => { setProf(null); }, [idx]);
 
   const rollFields = (fields: Field[]) => {
     const base: Profile = prof ?? { age: '', race: '', gender: '', lore: '', persona: 'cheer' };
     const result: Profile = { ...base };
     for (const f of fields) {
-      const v = pick(FIELDS.find((x) => x.k === f)!.pool());
+      const v = pick(FIELDS.find((x) => x.k === f)!.pool(c.male));
       (result as unknown as Record<string, string>)[f] = v;
     }
     setRolling(fields);
@@ -140,7 +143,7 @@ export function Debut({ onStart, onBack, reduce }: {
     const id = window.setInterval(() => {
       setSpin((sp) => {
         const n = { ...sp };
-        for (const f of fields) n[f] = pick(FIELDS.find((x) => x.k === f)!.pool());
+        for (const f of fields) n[f] = pick(FIELDS.find((x) => x.k === f)!.pool(c.male));
         return n;
       });
       cue('blip', 300 + Math.random() * 500);

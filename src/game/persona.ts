@@ -1,18 +1,19 @@
 // v3 · 버튜버 설정 뽑기 · 성격 · 방장 톤을 따라가는 시청자
-import { AGES, GENDERS, LORES, PERSONAS, PERSONA_LIST, RACES, type PersonaDef } from '../data/personas';
+import { AGES, PERSONAS, PERSONA_LIST, RACES, genderPool, lorePool, type PersonaDef } from '../data/personas';
 import type { GameState, Mood, PersonaId, Profile } from './types';
 
 function rnd<T>(arr: T[]) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
-export function rollProfile(persona?: PersonaId): Profile {
-  return { age: rnd(AGES), race: rnd(RACES), gender: rnd(GENDERS), lore: rnd(LORES), persona: persona ?? rnd(PERSONA_LIST).id };
+/** male: 고른 캐릭터가 남성이면 성별 · 설정을 그에 맞춰 뽑는다 */
+export function rollProfile(persona?: PersonaId, male?: boolean): Profile {
+  return { age: rnd(AGES), race: rnd(RACES), gender: rnd(genderPool(male)), lore: rnd(lorePool(male)), persona: persona ?? rnd(PERSONA_LIST).id };
 }
-export function rollField(key: keyof Profile): string {
+export function rollField(key: keyof Profile, male?: boolean): string {
   if (key === 'age') return rnd(AGES);
   if (key === 'race') return rnd(RACES);
-  if (key === 'gender') return rnd(GENDERS);
-  if (key === 'lore') return rnd(LORES);
+  if (key === 'gender') return rnd(genderPool(male));
+  if (key === 'lore') return rnd(lorePool(male));
   return rnd(PERSONA_LIST).id;
 }
 

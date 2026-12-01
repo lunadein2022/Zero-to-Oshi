@@ -4,6 +4,8 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null; // 효과음 (설정의 효과음 크기)
 let music: GainNode | null = null; // 리듬 곡 (설정의 배경음악 크기)
 let drums: GainNode | null = null; // 리듬 게임 드럼 (설정의 효과음 크기, 압축기 없이)
+/** 리듬 타격음 · 싱크 틱 크기: 노래 위에서도 또렷하게 크게 (넘치는 부분은 리미터가 잡는다) */
+const DRUM_LOUD = 1.9;
 let bgmVol = 0.8, sfxVol = 1; // 0~1, 설정에서 바꾼다
 let enabled = true;
 let bgmEl: HTMLAudioElement | null = null;
@@ -29,10 +31,10 @@ function ac() {
     music.connect(comp);
     // 드럼 타격음은 압축기를 거치지 않는다 (치는 순간의 날카로운 앞부분이 눌려 둔탁해지지 않게). 넘칠 때만 잡는 리미터 하나
     const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.0005; lim.release.value = 0.05;
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.0005; lim.release.value = 0.05;
     lim.connect(ctx.destination);
     drums = ctx.createGain();
-    drums.gain.value = 0.9 * sfxVol;
+    drums.gain.value = DRUM_LOUD * sfxVol;
     drums.connect(lim);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -48,14 +50,15 @@ export function setVolumes(bgm: number, fx: number) {
   bgmVol = Math.max(0, Math.min(1, bgm));
   sfxVol = Math.max(0, Math.min(1, fx));
   if (master) master.gain.value = 0.95 * sfxVol;
-  if (drums) drums.gain.value = 0.9 * sfxVol;
+  if (drums) drums.gain.value = DRUM_LOUD * sfxVol;
   if (music) music.gain.value = bgmVol;
-  if (bgmEl && !fading) bgmEl.volume = bgmTarget * bgmVol;
+  if (bgmEl && !fading) setVol(bgmEl, bgmTarget * bgmVol);
 }
 export function unlockAudio() {
   if (unlocked) return;
   unlocked = true;
   ac();
+  if (bgmEl) setVol(bgmEl, volOf(bgmEl)); // 오디오가 생겼으니 배경음악을 Web Audio 크기 조절로 옮긴다
   if (enabled && bgmEl) bgmEl.play().catch(() => {});
 }
 
@@ -226,7 +229,7 @@ export function playBgm(name: 'room' | 'live' | 'finale' | '') {
   if (!name) { bgmEl = null; return; }
   const el = new Audio(`${import.meta.env.BASE_URL}audio/bgm_${name}.mp3`);
   el.loop = true;
-  el.volume = 0;
+  setVol(el, 0);
   bgmEl = el;
   if (enabled && unlocked) el.play().catch(() => {});
   bgmTarget = name === 'live' ? 0.32 : 0.38;
@@ -234,13 +237,41 @@ export function playBgm(name: 'room' | 'live' | 'finale' | '') {
 }
 let bgmTarget = 0.38;
 let fading = 0;
+// ===== 배경음악 크기 =====
+// 아이폰(iOS)은 <audio> 의 volume 을 자바스크립트로 바꿀 수 없다(늘 1). 그래서 크기 슬라이더 · 리듬 게임 중 끄기가 먹지 않았다.
+// 오디오가 준비되면 배경음악을 Web Audio(createMediaElementSource → GainNode)로 보내 거기서 크기를 바꾼다. 준비 전엔 volume 으로.
+const bgmVols = new WeakMap<HTMLAudioElement, number>();
+const bgmGains = new WeakMap<HTMLAudioElement, GainNode>();
+function bgmGain(el: HTMLAudioElement): GainNode | null {
+  if (!ctx) return null;
+  let g = bgmGains.get(el);
+  if (!g) {
+    try {
+      const src = ctx.createMediaElementSource(el);
+      g = ctx.createGain();
+      g.gain.value = bgmVols.get(el) ?? 0;
+      src.connect(g).connect(ctx.destination);
+      el.volume = 1;
+      bgmGains.set(el, g);
+    } catch { return null; }
+  }
+  return g;
+}
+const volOf = (el: HTMLAudioElement) => bgmVols.get(el) ?? el.volume;
+function setVol(el: HTMLAudioElement, v: number) {
+  v = Math.max(0, Math.min(1, v));
+  bgmVols.set(el, v);
+  const g = bgmGain(el);
+  if (g) g.gain.value = v;
+  else el.volume = v;
+}
 function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
-  const from = el.volume;
+  const from = volOf(el);
   const t0 = performance.now();
   fading++;
   const step = () => {
     const k = Math.min(1, (performance.now() - t0) / ms);
-    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    setVol(el, from + (to - from) * k);
     if (k < 1) requestAnimationFrame(step);
     else { fading--; done?.(); }
   };
@@ -376,6 +407,14 @@ export function synthHit(c: BaseAudioContext, out: AudioNode, type: HitSe, vel: 
   }
 }
 
+/** 싱크 틱 위에 겹치는 아주 또렷한 '틱' (높은 잡음 + 짧은 음) */
+function clickAt(c: AudioContext, when: number) {
+  const bus = drums ?? master;
+  if (!bus) return;
+  const out = c.createGain(); out.gain.value = 1; out.connect(bus);
+  synthHit(c, out, 'tap', 1, when);
+  window.setTimeout(() => out.disconnect(), (when - c.currentTime + 1) * 1000);
+}
 /**
  * 싱크 맞추기용 메트로놈: interval 초 간격으로 n번 '틱'. onReady 로 i번째 틱이 '들리는' 시각(performance ms, 게임이 계산한 값)을 준다.
  * 플레이어가 소리에 맞춰 친 시각과 이 값의 차이 = 이 기기에서 게임 시계가 소리와 어긋난 만큼 (설정의 리듬 싱크로 보정)
@@ -383,15 +422,16 @@ export function synthHit(c: BaseAudioContext, out: AudioNode, type: HitSe, vel: 
 export function playClicks(n: number, interval: number, onReady: (heard: (i: number) => number) => void): () => void {
   const c = enabled ? ac() : null;
   if (!c || !master) return () => {};
-  const el = bgmEl, prevVol = el?.volume;
-  if (el) fade(el, 0, 200);
+  const el = bgmEl, prevVol = el ? volOf(el) : undefined;
+  let restored = false;
+  if (el) fade(el, 0, 200, () => { if (!restored) el.pause(); }); // 틱 소리만 들리게 배경음악은 멈춘다
   let stopped = false;
-  const restore = () => { if (el && prevVol !== undefined && el === bgmEl) fade(el, prevVol, 400); };
+  const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 400); } };
   const go = async () => {
     if (c.state !== 'running') await c.resume().catch(() => {});
     if (stopped) return;
     const t0 = c.currentTime + 0.6;
-    for (let i = 0; i < n; i++) drumAt(c, i % 4 === 0 ? 0 : 2, i % 4 === 0 ? 1 : 0.8, t0 + i * interval);
+    for (let i = 0; i < n; i++) { drumAt(c, i % 4 === 0 ? 0 : 1, 1, t0 + i * interval); clickAt(c, t0 + i * interval); }
     onReady((i) => heardAt(c, t0 + i * interval));
     window.setTimeout(() => { if (!stopped) restore(); }, (0.6 + n * interval + 0.5) * 1000);
   };
@@ -418,7 +458,7 @@ function heardAt(c: AudioContext, t0: number): number {
 export function playSong(song: Song, seconds: number, onStart?: (startPerf: number, heard?: () => number) => void): () => void {
   const c = enabled ? ac() : null;
   // 곡이 나오는 동안 배경음악은 완전히 끈다(0), 끝나면 원래 크기로 되돌린다
-  const el = bgmEl, prevVol = el?.volume;
+  const el = bgmEl, prevVol = el ? volOf(el) : undefined;
   let restored = false;
   if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
   const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 500); } };
@@ -495,7 +535,7 @@ export function preloadTrack(file: string): Promise<AudioBuffer | null> {
 }
 /** 곡 파일 재생. 받아지는 대로 시작하고, 첫 소리가 실제로 들리는 시각을 onStart 로 알린다. 돌려준 함수로 멈춘다 */
 export function playTrack(file: string, onStart?: (startPerf: number, heard?: () => number) => void): () => void {
-  const el = bgmEl, prevVol = el?.volume;
+  const el = bgmEl, prevVol = el ? volOf(el) : undefined;
   let restored = false, stopped = false;
   if (el) fade(el, 0, 250, () => { if (!restored) el.pause(); });
   const restore = () => { restored = true; if (el && prevVol !== undefined && el === bgmEl) { if (enabled && unlocked) el.play().catch(() => {}); fade(el, prevVol, 500); } };
@@ -508,7 +548,7 @@ export function playTrack(file: string, onStart?: (startPerf: number, heard?: ()
     // 오디오가 멈춰 있으면(아이폰은 잠깐 쉬면 멈춘다) 먼저 깨운다. 멈춘 채로 예약하면 실제 시작이 늦어져 판정이 통째로 밀린다
     if (c.state !== 'running') await c.resume().catch(() => {});
     if (stopped) return;
-    out = c.createGain(); out.gain.value = 0.95; out.connect(music ?? master);
+    out = c.createGain(); out.gain.value = 0.8; out.connect(music ?? master); // 타격음이 곡에 묻히지 않게 곡은 조금 낮게
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
     const t0 = c.currentTime + 0.08;
     src.start(t0);

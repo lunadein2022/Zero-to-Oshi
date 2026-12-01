@@ -117,3 +117,16 @@ describe('업데이트 내역', () => {
     expect(unseenReleases(CHANGELOG[2].version).map((r) => r.version)).toEqual([CHANGELOG[0].version, CHANGELOG[1].version]);
   });
 });
+
+describe('설정 뽑기: 고른 캐릭터에 맞춘 성별 · 설정', async () => {
+  const { genderPool, lorePool } = await import('./personas');
+  const { CHARACTERS } = await import('./characters');
+  it('남성 캐릭터는 남성용 목록, 그 외는 여성용 목록 (공주 · 영애 · 왕자 · 대공이 섞이지 않는다)', () => {
+    expect(genderPool(true)).not.toContain('여성');
+    expect(genderPool(false)).not.toContain('남성');
+    expect(lorePool(true).some((l) => /공주|무녀|대공비|하녀|영애,/.test(l))).toBe(false);
+    expect(lorePool(false).some((l) => /황태자|왕자|기사단장|집사|대공,/.test(l))).toBe(false);
+    expect(lorePool(true).length).toBeGreaterThanOrEqual(30);
+    expect(CHARACTERS.some((c) => c.male)).toBe(true);
+  });
+});
