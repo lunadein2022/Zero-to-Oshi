@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { GachaHub } from './GachaHub';
+import { GachaShop, GachaTabs } from './GachaHub';
+import type { GachaKind } from '../data/gacha';
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_BY_ID } from '../data/gear';
@@ -198,6 +199,8 @@ export function GearGains({ list }: { list: GearGain[] }) {
 export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act: Act; onPull: (r: PullResult[], n: 1 | 10) => void; toast: (m: string) => void; onGear: () => void }) {
   const [book, setBook] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
+  // 튜토리얼 중에는 응원단(팬카드) 탭부터, 그 뒤에는 신의상 탭부터
+  const [tab, setTab] = useState<GachaKind>(() => ((g.tut ?? 99) < 99 ? 'squad' : 'outfit'));
   const doPull = (n: 1 | 10) => {
     if (!canPull(g, n)) { cue('miss'); toast('🎫 뽑기권 / 💎 스타가 부족해요'); return; }
     let res: PullResult[] | null = null;
@@ -209,14 +212,18 @@ export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act
   const owned = Object.keys(g.cards).length;
   return (
     <div className="page gacha-page">
-      <GachaHub g={g} act={act} onGear={onGear} toast={toast} />
+      <GachaTabs tab={tab} onTab={setTab} />
+      {tab !== 'squad' ? <>
+        <GachaShop g={g} kind={tab} act={act} toast={toast} />
+        {tab === 'gear' && <button className="btn small" onClick={onGear}>장비 업글로 가기</button>}
+      </> : <>
       <div className="banner">
         <div className="banner-bg" style={{ backgroundImage: `url(${asset('bg_stage')})` }} />
         <div className="banner-fans">
           {['raid3', 'clipper', 'piano'].map((id, i) => <img key={id} src={asset('fan_' + id)} alt="" className={'bf bf' + i} />)}
         </div>
         <img className="banner-machine" src={asset('prop_gacha')} alt="" />
-        <div className="banner-title"><b>팬카드 뽑기</b><small>SSR 3.5% · 10연 SR↑ 확정</small></div>
+        <div className="banner-title"><b>응원단 뽑기</b><small>SSR 3.5% · 10연 SR↑ 확정</small></div>
         <div className="pity">SSR 확정까지 <b>{pity}</b>회</div>
       </div>
       <div className="pull-row">
@@ -272,6 +279,7 @@ export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act
           {slot !== null && g.squad[slot] && <button className="btn" onClick={() => { act((s) => { s.squad[slot] = null; }); setSlot(null); }}>자리 비우기</button>}
         </Sheet>
       )}
+      </>}
     </div>
   );
 }

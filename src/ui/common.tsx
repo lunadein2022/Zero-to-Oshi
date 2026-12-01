@@ -141,10 +141,12 @@ export const portraitUrl = (char: string, paired = false) =>
   `${import.meta.env.BASE_URL}assets/portraits/${char}${paired ? '' : '-base'}.png`;
 
 // The two reactions share one sheet. Its native half-width determines the viewport.
-export function ReactionPortrait({ char, alternate = false, thumb = false, locked = false }: {
-  char: string; alternate?: boolean; thumb?: boolean; locked?: boolean;
+/** 신의상 두 표정 그림 주소: sheet(assets/portraits/ 아래 경로)가 있으면 그것, 없으면 캐릭터 기본 신의상 */
+export const sheetUrl = (char: string, sheet?: string) => (sheet ? `${import.meta.env.BASE_URL}assets/portraits/${sheet}` : portraitUrl(char, true));
+export function ReactionPortrait({ char, sheet, alternate = false, thumb = false, locked = false }: {
+  char: string; sheet?: string; alternate?: boolean; thumb?: boolean; locked?: boolean;
 }) {
-  const url = portraitUrl(char, true);
+  const url = sheetUrl(char, sheet);
   const [size, setSize] = useState<[number, number] | null>(null);
   useEffect(() => {
     let active = true;
@@ -174,7 +176,7 @@ export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, 
     <div className={'avatar full-portrait ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
         {previewHanbok ? <WearFigure outfit={outfit} body={`wear/${outfit}_body_5`} hair={`wear/${outfit}_hair_5`} pin={`wear/${outfit}_pin_5`} /> :
-          reaction ? <ReactionPortrait char={outfit} alternate={['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} /> :
+          reaction ? <ReactionPortrait char={outfit} sheet={LOOKS['sheet_' + outfit]} alternate={['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} /> :
           <img className="on" src={portraitUrl(outfit)} alt="" draggable={false} />}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}

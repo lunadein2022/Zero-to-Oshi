@@ -1,12 +1,11 @@
-import { GACHA } from '../data/fans';
 // 자동 플레이 봇: 하루를 대신 플레이한다. 밸런스 시뮬레이션(scripts/balance.ts)과 관리자 도구가 함께 쓴다.
-// 장비·동료 강화, 팬카드 · 꾸미기 뽑기, 방송(미니게임 포함), 데뷔 편 이후 합방 · 업로드까지 한다.
+// 장비·동료 강화, 뽑기(응원단 · 신의상 · 동료), 방송(미니게임 포함), 데뷔 편 이후 합방 · 업로드까지 한다.
 // 실시간 대기로 풀리는 위기는 기다린 것으로 처리한다.
 import { PLATFORM_IDS } from '../data/career';
 import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
 import { CARD_DEF } from '../data/fans';
-import { cosPull } from './closet';
+import { crewUpTix, pullBanner } from './gacha';
 import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { resolveCrisisIfDue } from './crisis';
 import {
@@ -94,8 +93,10 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
         if (startConcert(s, venue.id, team)) finishConcert(s, 60 + random() * 40);
       }
     }
-    // 꾸미기: 하트가 넉넉하면 10연차, 칸마다 가장 높은 등급 장착 (룩은 플레이 중인 캐릭터 것만)
-    while (s.hearts > 3000 + GACHA.cosCost * 9) cosPull(s, 10);
+    // 뽑기: 스타가 넉넉하면 신의상 10연차, 하트가 넉넉하면 동료 10연차 → 강화권으로 동료 강화. 칸마다 가장 높은 등급 장착
+    while (s.stars > 8000 && pullBanner(s, 'cbt', 10));
+    while (s.hearts > 3000 + 1350 && pullBanner(s, 'crew', 10));
+    for (const id of Object.keys(s.crew ?? {})) while (crewUpTix(s, id));
     const best = (f: (c: CosDef) => boolean) => COS.filter((c) => s.wardrobe?.[c.id] && f(c)).sort((a, b) => RANK[b.r] - RANK[a.r])[0];
     s.equip ??= {};
     s.equip.mic = best((c) => c.slot === 'mic')?.id; s.equip.bg = best((c) => c.slot === 'bg')?.id;

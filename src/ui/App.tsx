@@ -378,7 +378,7 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 뽑기', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
           {menu === 'book' && <CollectionScreen g={s} act={act} />}
           {menu === 'endings' && <EndingList meta={meta} />}

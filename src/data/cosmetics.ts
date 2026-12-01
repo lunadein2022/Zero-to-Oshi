@@ -4,10 +4,32 @@ import type { BonusKind, Rarity } from '../game/types';
 
 type WearSlot = 'body' | 'hair' | 'pin';
 export type Slot = 'mic' | 'bg' | 'look' | WearSlot;
-export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; part?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' | 'reaction' }
+export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; part?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' | 'reaction';
+  /** 전신 신의상 두 표정 그림 (assets/portraits/ 아래 경로). 없으면 portraits/<캐릭터>.png */ sheet?: string;
+  /** 이 의상이 나오는 뽑기 (src/data/gacha.ts 배너 id) */ banner?: string }
 export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '세트 룩', body: '의상', hair: '헤어', pin: '액세서리' };
 export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗', body: '🧥', hair: '💇', pin: '💎' };
 // slot: 장착 칸, r: 등급, kind/val: 장착 보너스 종류와 크기(val 은 퍼센트, 15 = +15%. 룩은 그 캐릭터로 플레이할 때만 적용), art: 배경 그림, char/look: 캐릭터별 룩(a/b 그림)
+// ===== 제로 투 오시 클로즈베타 기념 신의상 (버튜버 신의상 뽑기 'cbt') =====
+// 그림: public/assets/portraits/cbt/<캐릭터>-<이름>.webp (왼쪽 평소 · 오른쪽 웃는 표정 두 장이 한 장에)
+const cbt = (char: string, key: string, name: string, kind: BonusKind, desc: string): CosDef =>
+  ({ id: `look_${char}_cbt_${key}`, slot: 'look', char, look: 'reaction', sheet: `cbt/${char}-${key}.webp`, banner: 'cbt', name, r: 'SSR', icon: '🌟', desc: `클로즈베타 기념 · ${desc}`, kind, val: 12 });
+const CBT_OUTFITS: CosDef[] = [
+  cbt('luna', 'cargo', '라벤더 카고 테크웨어', 'xp', '크롭 재킷과 카고 팬츠'),
+  cbt('luna', 'hanbok', '달빛 구름 한복', 'mental', '달과 구름 자수 한복'),
+  cbt('luna', 'sailor', '라벤더 세일러', 'hearts', '마이크 브로치 세일러복'),
+  cbt('momo', 'berry', '딸기 피크닉 드레스', 'hearts', '딸기 프릴 원피스'),
+  cbt('momo', 'sailor', '하트 세일러 아이돌', 'follow', '하트 리본 세일러'),
+  cbt('mint', 'racer', '네온 레이서 슈트', 'hype', '체커 라인 레이싱 슈트'),
+  cbt('mint', 'overall', '정비공 오버올', 'quality', '공구 벨트 오버올'),
+  cbt('duke', 'guard', '설원 근위대 정복', 'money', '모피 망토와 사파이어 정복'),
+  cbt('butler', 'rose', '백장미 연미복', 'follow', '흰 연미복과 와인 조끼'),
+  cbt('butler', 'dopo', '흑매화 도포', 'mental', '은사 자수 검은 도포'),
+  cbt('undine', 'pearl', '진주 물결 예복', 'follow', '진주 장식 물빛 예복'),
+  cbt('sera', 'knit', '와인 니트 소악마', 'hearts', '오프숄더 니트와 레이스 스커트'),
+  cbt('sera', 'hanbok', '진홍 박쥐 한복', 'money', '박쥐 자수 진홍 한복'),
+  cbt('ian', 'tweed', '하운드투스 서재 수트', 'xp', '쓰리피스 수트와 낡은 수첩'),
+];
 const wearNames: Record<string, Record<WearSlot, string[]>> = {
   sera: {
     body: ["자수정 레이스 볼레로","악마 궁정 재킷","석류석 실크 드레스","한밤의 고딕 망토","자줏빛 박쥐 당의"],
@@ -90,6 +112,7 @@ export const COS: CosDef[] = [
   { id: 'look_undine_reaction', slot: 'look', char: 'undine', look: 'reaction', name: '조수의 지휘자', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
   { id: 'look_sera_reaction', slot: 'look', char: 'sera', look: 'reaction', name: '가넷 서커스 단장', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
   { id: 'look_ian_reaction', slot: 'look', char: 'ian', look: 'reaction', name: '별지도 관측원', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  ...CBT_OUTFITS,
   ...wearItems,
 ];
 export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));

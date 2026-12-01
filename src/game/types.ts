@@ -339,6 +339,10 @@ export interface GameState {
   tut: number; // 튜토리얼 단계 (99 = 끝)
   pulls: number; // 누적 뽑기
   shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 한정 장비 강화)
+  /** 뽑기 배너별 뽑은 횟수 (천장) — src/game/gacha.ts */
+  gachaPity?: Record<string, number>;
+  /** 동료 강화권 (동료 뽑기) */
+  crewTix?: Record<string, number>;
   gearBag?: GearPiece[]; // 가진 장비 (업글 전 · 중 · 끝) — src/game/gear.ts
   gearEquip?: Record<string, string>; // 칸마다 장착한 장비 id
   gearBest?: Record<string, number[]>; // 칸:등급 별 최고 업글 결과 [좋은 줄, 좋은 줄, 나쁜 줄]

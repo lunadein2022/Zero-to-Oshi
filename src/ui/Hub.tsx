@@ -184,7 +184,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
 // 위기 카드 (엔딩 대신): 무엇이 막혔고 어떻게 풀리는지, 회복 버튼
 // ===================================================================
 const hm = (ms: number) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
-const BLOCK_LABEL: Record<string, string> = { stream: '방송', evening: '저녁 활동(휴식 제외)', work: '알바', friend: '친구 만나기', sns: 'SNS 홍보', cosPull: '꾸미기 뽑기' };
+const BLOCK_LABEL: Record<string, string> = { stream: '방송', evening: '저녁 활동(휴식 제외)', work: '알바', friend: '친구 만나기', sns: 'SNS 홍보', cosPull: '신의상 뽑기' };
 export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
   const c = g.crisis;
   if (!c) return null;

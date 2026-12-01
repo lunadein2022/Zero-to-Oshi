@@ -97,6 +97,7 @@ export function lookMap(s: GameState): Record<string, string> {
   const o: Record<string, string> = {};
   for (const id of Object.values(s.equip ?? {})) { const d = id && COS_BY_ID[id]; if (d && d.char) {
     if (d.look) o[d.char] = d.look;
+    if (d.sheet) o['sheet_' + d.char] = d.sheet; // 신의상 그림 (없으면 캐릭터 기본 신의상)
     if (d.part) o[equipKey(d)] = d.part;
   } }
   return o;
