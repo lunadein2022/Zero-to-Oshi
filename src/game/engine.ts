@@ -26,6 +26,7 @@ import { crewFx } from './loadout';
 import { addIncome, settleMonth } from './month';
 import { consumeLifeBuff, lifeDaily, lifeFollowMul, lifeTipMul } from './life2';
 import { afterStreamFans, dailyFans } from './fanmail';
+import { roomDaily, roomStream } from './places';
 import { lessonQuality } from './lesson';
 import { forcePhase, goPhase } from './fsm';
 import { now } from './clock';
@@ -730,6 +731,7 @@ export function finishLive(s: GameState): LogEntry | null {
   s.money += won;
   addIncome(s, won);
   consumeLifeBuff(s);
+  roomStream(s);
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
   s.stamina = clamp(s.stamina - streamCost(s, L.topic));
@@ -926,6 +928,7 @@ export function rolloverDay(s: GameState, days = 1): { report: string[]; chapter
   }
   for (let i = 0; i < days; i++) { s.day++; stageDaily(s); } // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
   lifeDaily(s); // 현생 이벤트: 지난 일정 처리 · 다가오는 일정 · 돌발
+  roomDaily(s, days); // 🏠 내 방이 더러워지고, 청결에 따라 멘탈 ±
   dailyFans(s, days - 1); // 오래 쉬다 오면 반가움 편지 · 데뷔 기념일 축하
   s.dayAction = null; s.eveningAction = null;
   if (report.length) s.noticeQueue.push({ id: `day_${s.day}`, title: `🌅 D${s.day} 새로운 하루`, body: report.join('\n') });

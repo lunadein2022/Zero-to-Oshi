@@ -11,6 +11,7 @@ import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab, npcCollabOpen } from '../game/collab';
 import { ML, energyBuys, energyGemCost, ovBuilding, ovLv, ovUpBlock } from '../game/mylevel';
 import { calOf, calLabel } from '../game/month';
+import { roomMood, tidy, trashCount } from '../game/places';
 import { dueNow, evDef, upcoming } from '../game/life2';
 import { phoneBadge } from './Phone';
 import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
@@ -99,6 +100,22 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
 // ===================================================================
 // 오른쪽 아이콘 줄
 // ===================================================================
+// ===================================================================
+// 🏠 내 방 청결: 바닥 쓰레기를 톡톡 (src/game/places.ts)
+// ===================================================================
+const TRASH = ['🧦', '📦', '🍜', '🥤', '📄', '🍕', '🧻', '🍪', '👕', '🥡', '📰', '🧃', '🍙'];
+function RoomTrash({ g, act, onSay }: { g: GameState; act: Act; onSay: (t: string) => void }) {
+  const n = trashCount(g);
+  if (!n) return roomMood(g) === 'shiny' ? <div className="room-shine" aria-hidden>✨</div> : null;
+  return <div className={'room-trash m-' + roomMood(g)}>
+    {Array.from({ length: Math.min(n, 13) }, (_, i) => {
+      const x = (i * 37 + 11) % 86, y = 62 + ((i * 53) % 30);
+      return <button key={i} type="button" className="trash" style={{ left: `${x + 4}%`, top: `${y}%`, animationDelay: `${i * 0.12}s` }} aria-label="치우기"
+        onPointerDown={(e) => { e.stopPropagation(); let r: { done: boolean; hearts: number } | null = null; act((s) => { r = tidy(s); }); const res = r as { done: boolean; hearts: number } | null; cue('pop'); if (res?.done) { cue('bonus'); onSay(`반짝반짝! 💖+${res.hearts}`); } }}>{TRASH[i % TRASH.length]}</button>;
+    })}
+    {roomMood(g) === 'filthy' && <div className="room-dust" aria-hidden />}
+  </div>;
+}
 export type SideKey = 'phone' | 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
 export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) => void }) {
   const [, tick] = useState(0);
@@ -174,9 +191,10 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
   const m2 = g.flags.includes('model2');
   return (
     <div className="tap-host" ref={host} data-tut="char">
-      <Avatar frame="bust" outfit={g.outfit} expr={face?.expr ?? idleExpr ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className="hub-avatar" model2={m2}
+      <Avatar frame="bust" outfit={g.outfit} expr={face?.expr ?? (roomMood(g) === 'messy' || roomMood(g) === 'filthy' ? 'sad' : idleExpr) ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className={'hub-avatar' + (roomMood(g) === 'filthy' ? ' grubby' : '')} model2={m2}
         motion={face?.motion ?? ''} onTap={tap} />
       {say && <div className="bubble tap-say" key={say}>{say}</div>}
+      <RoomTrash g={g} act={act} onSay={(t) => { setSay(t); clearTimeout(sayTimer.current); sayTimer.current = window.setTimeout(() => setSay(null), 1800); }} />
       {pt.node}
       <div className="aegyo" data-skin="gauge_frame">
         <div className="ag-fill" style={{ height: `${g.aegyo}%` }} />

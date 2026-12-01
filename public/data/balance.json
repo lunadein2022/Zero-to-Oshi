@@ -347,6 +347,28 @@
     "incomeShare": 0.1,
     "unpaidLimit": 3
   },
+  "places": {
+    "_설명": {
+      "levels": "장소(내 방 · 병원 · 상점) 레벨 n 으로 올리기 (1레벨부터): money 💰 · min 걸리는 분. 장소 레벨은 👑 내 레벨까지",
+      "open": "장소가 열리는 방송인 레벨",
+      "room": "내 방: dayDecay 하루 청결 감소 · streamDecay 방송마다 · perTrash 쓰레기 하나 치우면 · decayCutPerLv 레벨마다 덜 줄어듦 · idleCapPerLv 방치 하트 상한 +시간 · cleanHearts 다 치우면 하루 한 번 💖 (× 레벨)",
+      "hospital": "병원: treatCut 위기 대기 단축 (Lv1 → Lv10) · treatPct/treatMin 치료비 · iv 수액 ⚡ · ivPerLv · ivHours · ivBase/ivPct 수액값 · discountPerLv/discountMax 진료비 할인",
+      "shop": "상점 상품: 값 · 하루 한도 · 열리는 상점 Lv. limitUp 레벨에서 모든 한도 +1"
+    },
+    "levels": [{ "money": 0, "min": 0 }, { "money": 30000, "min": 5 }, { "money": 80000, "min": 15 }, { "money": 150000, "min": 40 }, { "money": 300000, "min": 90 }, { "money": 600000, "min": 180 }, { "money": 1200000, "min": 300 }, { "money": 2500000, "min": 480 }, { "money": 4500000, "min": 720 }, { "money": 8000000, "min": 1080 }],
+    "open": { "room": 1, "hospital": 5, "shop": 3 },
+    "room": { "dayDecay": 10, "streamDecay": 3, "perTrash": 8, "decayCutPerLv": 0.08, "idleCapPerLv": 1, "cleanHearts": 100, "goodMental": 2, "badMental": 3, "badIdle": 0.3, "messQuality": 0.03 },
+    "hospital": { "treatCut": [0.5, 0.8], "treatPct": 0.05, "treatMin": 10000, "iv": 30, "ivPerLv": 3, "ivHours": 6, "ivBase": 20000, "ivPct": 0.02, "discountPerLv": 0.04, "discountMax": 0.4 },
+    "shop": {
+      "items": [
+        { "id": "hearts", "name": "💖 하트 묶음 1,000", "money": 50000, "limit": 3, "lv": 1 },
+        { "id": "cpnGem", "name": "🛠️ 업글쿠폰 10장", "gems": 100, "limit": 5, "lv": 1 },
+        { "id": "cpnMoney", "name": "🛠️ 업글쿠폰 10장", "money": 300000, "tierMul": true, "limit": 2, "lv": 3 },
+        { "id": "gearBox", "name": "🎁 장비 상자 (지금 세대, 고급 이상)", "money": 500000, "tierMul": true, "limit": 1, "lv": 5 }
+      ],
+      "limitUp": [7, 10]
+    }
+  },
   "gacha": {
     "_설명": {
       "pullStar": "뽑기권 없을 때 1회 스타",

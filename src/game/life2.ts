@@ -7,6 +7,7 @@ import { calOf } from './month';
 import { addSpend } from './month';
 import { glv, sendMail } from './progress';
 import { rand } from './store';
+import { medDiscount } from './places';
 import type { GameState } from './types';
 
 export interface Pending { key: string; ev: string; due: number; who?: string }
@@ -29,7 +30,7 @@ export const evDef = (p: Pending) => LIFE_BY_ID[p.ev];
 export const evTitle = (p: Pending) => evDef(p).title.replace('{who}', p.who ?? '');
 export const evBody = (p: Pending) => evDef(p).body.replace(/\{who\}/g, p.who ?? '');
 /** 돌발 · 등록금 비용 */
-export const evCost = (s: GameState, d: LifeEvDef) => Math.round(((d.base ?? 0) + income(s) * (d.pct ?? 0)) / 1000) * 1000;
+export const evCost = (s: GameState, d: LifeEvDef) => Math.round((((d.base ?? 0) + income(s) * (d.pct ?? 0)) * (['cold', 'disc_back', 'disc_neck'].includes(d.id) ? 1 - medDiscount(s) : 1)) / 1000) * 1000;
 /** 기념일 선택지 비용 */
 export const choiceCost = (s: GameState, c: Choice) => Math.max(c.min, Math.round((c.base + income(s) * c.pct) / 1000) * 1000);
 

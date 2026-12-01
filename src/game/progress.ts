@@ -17,6 +17,7 @@ import { cosBonus } from './closet';
 import { crewFx, ensureLoadouts } from './loadout';
 import { migrateMyLevel, ovTick } from './mylevel';
 import { lifeQuality } from './life2';
+import { placesTick, roomIdleCapH, roomIdleMul, roomQuality } from './places';
 import { setBonus } from './collection';
 import { fitSquad, showLevel } from './level';
 import { CAREER1_QUESTS } from '../data/career';
@@ -197,7 +198,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind) + (kind === 'quality' ? lifeQuality(s) * 2 : 0)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind) + (kind === 'quality' ? (lifeQuality(s) + roomQuality(s)) * 2 : 0)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean; dup?: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -542,14 +543,14 @@ export function tapChar(s: GameState) {
   track(s, 'tap', 1);
   return { gain, chest };
 }
-export const idleCapMs = () => RULES.idleCapHours * 3600 * 1000;
+export const idleCapMs = (s?: GameState) => (RULES.idleCapHours + (s ? roomIdleCapH(s) : 0)) * 3600 * 1000;
 export function idleRate(s: GameState) {
   // 분당 하트
   return (1 + Math.sqrt(s.followers) / 6) * (1 + clv(s, 'manager') * CREW_FX.managerIdle);
 }
 export function idleHearts(s: GameState, now = Date.now()) {
-  const ms = Math.min(idleCapMs(), Math.max(0, now - (s.idleAt || now)));
-  return Math.floor((ms / 60000) * idleRate(s));
+  const ms = Math.min(idleCapMs(s), Math.max(0, now - (s.idleAt || now)));
+  return Math.floor((ms / 60000) * idleRate(s) * roomIdleMul(s));
 }
 export function collectIdle(s: GameState, now = Date.now()) {
   const n = idleHearts(s, now);
@@ -598,6 +599,7 @@ export function initV3(s: GameState) {
   migrateGearV2(s); // 장비 세대 · 성향 · 장비별 성장 · 공방
   ensureLoadouts(s); // 열린 방송 세팅이 비어 있으면 남는 것으로 채운다 (한 번)
   migrateMyLevel(s); ovTick(s); // 👑 내 레벨 (예전 세이브: 이미 맞춘 조건까지)
+  placesTick(s); // 🏙️ 동네 장소 공사
   wsTick(s);
   gemsGift(s); // 보석 도입 선물 (한 번)
   upgradeGift(s); // 업글 전 장비 선물 (한 번)

@@ -360,6 +360,10 @@ export interface GameState {
   life2?: import('./life2').Life2; // 현생 이벤트 · 효도 · 할부 · 작업실
   dms?: import('./fanmail').Dm[]; // 📱 팬레터 DM
   giftDay?: number; giftsToday?: number; // 🎁 시청자 선물 (하루 상한)
+  places?: Partial<Record<'room' | 'hospital' | 'shop', import('./places').PlaceState>>; // 🏙️ 동네 장소 레벨
+  room?: { clean: number; bonusDay?: number }; // 🏠 내 방 청결
+  hospital?: { ivAt?: number }; // 🏥 수액
+  shopBuys?: { day: string; n: Record<string, number> }; // 🛒 오늘 산 것
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;
@@ -472,6 +476,7 @@ export interface Crisis {
   since: number; // 시작 시각(ms)
   day: number; // 시작한 게임 일차
   until?: number; // 실시간 대기로 풀리는 시각(ms)
+  treated?: boolean; // 🏥 병원에서 치료함 (한 번)
   actionsLeft?: number; // 남은 현생 행동 횟수
   mul: number; // 반복 배율 (대기 시간 · 비용)
 }
