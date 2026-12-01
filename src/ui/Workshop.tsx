@@ -9,7 +9,7 @@ import {
   pieceGrowth, pieceName, pieceScore, pieceStar, pieceTier, retuneBlock, retuneCost, retunePiece, segNeed, synthBlock, synthCost, synthPieces, wsBuilding, wsLeft, wsLv, wsMax,
   wsNext, wsOpen, wsSkip, wsSkipCost, wsTick, wsUpBlock, wsUpStart,
 } from '../game/gear';
-import { canGrade, canStar, gradeCost, gradeNext, nextAction, starCost } from '../game/growth';
+import { capBlock, canGrade, canStar, gradeCost, gradeNext, nextAction, starCost } from '../game/growth';
 import type { GameState, GearPiece } from '../game/types';
 import { won } from './common';
 import { cue } from './cue';
@@ -113,9 +113,9 @@ export function GrowPanel({ g, p, act, toast }: { g: GameState; p: GearPiece; ac
       </div>
     </>}
     {next === 'star' && <div className="up-foot"><span>칸이 다 찼어요! 💠 한계돌파석으로 ★{gr.star + 1} 완성</span>
-      <button className={'btn small' + (canStar(g, gr) ? ' primary' : '')} onClick={() => { let ok = false; act((s) => { ok = pieceStar(s, p.id, 'star'); }); if (ok) { cue('ssr'); toast(`★${gr.star + 1} 완성! 🛠️ 쿠폰이 우편으로 와요`); } else { cue('miss'); toast(`💠 ${starCost(gr)}개 필요 (합방 · 콘서트 · 팬미팅)`); } }}>★ 완성<small>💠 {g.shards ?? 0}/{starCost(gr)}</small></button></div>}
+      <button className={'btn small' + (canStar(g, gr) ? ' primary' : '')} onClick={() => { let ok = false; act((s) => { ok = pieceStar(s, p.id, 'star'); }); if (ok) { cue('ssr'); toast(`★${gr.star + 1} 완성! 🛠️ 쿠폰이 우편으로 와요`); } else { cue('miss'); toast(capBlock(g, gr) ?? `💠 ${starCost(gr)}개 필요 (합방 · 콘서트 · 팬미팅)`); } }}>★ 완성<small>💠 {g.shards ?? 0}/{starCost(gr)}</small></button></div>}
     {next === 'grade' && <div className="up-foot"><span>5성 달성! 💠로 {gradeOf(p.grade + 1).name} 승급 (줄 칸 +)</span>
-      <button className={'btn small' + (canGrade(g, gr) ? ' primary' : '')} onClick={() => { let ok = false; act((s) => { ok = pieceStar(s, p.id, 'grade'); }); if (ok) { cue('slam'); toast(`${gradeOf(p.grade + 1).name} 승급!`); } else { cue('miss'); toast(`💠 ${gradeCost(gr)}개 필요`); } }}>{gr.grade} → {gradeNext(gr)}<small>💠 {g.shards ?? 0}/{gradeCost(gr)}</small></button></div>}
+      <button className={'btn small' + (canGrade(g, gr) ? ' primary' : '')} onClick={() => { let ok = false; act((s) => { ok = pieceStar(s, p.id, 'grade'); }); if (ok) { cue('slam'); toast(`${gradeOf(p.grade + 1).name} 승급!`); } else { cue('miss'); toast(capBlock(g, gr) ?? `💠 ${gradeCost(gr)}개 필요`); } }}>{gr.grade} → {gradeNext(gr)}<small>💠 {g.shards ?? 0}/{gradeCost(gr)}</small></button></div>}
     {next === 'max' && <p className="up-hint">최고 단계 (영웅 5성)예요</p>}
   </div>;
 }

@@ -11,6 +11,7 @@ import { GROWTH, RANK_OF } from '../data/growth';
 import { now } from './clock';
 import { ensureGrowth, getGrowth, gradeUp, nextAction, posOf, starUp } from './growth';
 import { myLevel } from './level';
+import { ovLv } from './mylevel';
 import { rand } from './store';
 import { sendMail, track } from './progress';
 import type { BonusKind, GameState, GearPiece, Rarity } from './types';
@@ -160,6 +161,7 @@ export function wsUpBlock(s: GameState): string | null {
   const n = wsNext(s);
   if (!n) return '최고 레벨이에요';
   if (wsBuilding(s)) return '공사 중이에요';
+  if (wsLv(s) + 1 > ovLv(s)) return `👑 내 레벨 Lv.${wsLv(s) + 1} 필요 (공방은 내 레벨까지)`;
   if (myLevel(s) < n.need) return `방송인 Lv.${n.need} 부터`;
   if (s.money < n.money) return `💰 ${n.money.toLocaleString()} 필요`;
   return null;

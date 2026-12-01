@@ -1810,3 +1810,19 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .cb-vs { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cb-pow { display: block; padding: 2px 6px; border-radius: 8px; background: rgba(255, 255, 255, .85); color: #5b4a7d; font: 10px/1.25 var(--font); text-align: center; white-space: nowrap; }
 .cb-pow.me { background: #e6fff3; color: #13815a; } .cb-pow.them { background: #ffe9ef; color: #c2304f; }
+
+/* ===== 👑 내 레벨 (src/ui/MyLevel.tsx) · HUD 왕관 · ⚡ 충전 ===== */
+.hud-mylv { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #fff3c4, #ffd7ec); box-shadow: inset 0 0 0 2px #fff, 0 2px 0 #c99a2e; font: 13px var(--font); color: #7a4b00; }
+.hud-mylv i { font-style: normal; } .hud-mylv.ready { animation: pulse 1.4s ease-in-out infinite; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #ff6fb0; } .hud-mylv.busy b::after { content: ' 🏗️'; font-size: 10px; }
+.mylv { display: flex; flex-direction: column; gap: 8px; }
+.ml-hero { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: linear-gradient(135deg, #fff6d6, #ffe3f1); }
+.ml-crown { font-size: 34px; } .ml-hero > div { display: flex; flex-direction: column; align-items: center; } .ml-hero > div b { font: 26px 'Bagel Fat One', var(--font); color: #b5651d; } .ml-hero p { margin: 0; font-size: 11.5px; }
+.ml-next { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 14px; background: #fff; }
+.ml-next h4 { margin: 0; font: 14px var(--font); color: #5b3d8a; }
+.ml-checks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; font-size: 12.5px; } .ml-checks li.ok { color: #1aa36f; }
+.ml-build { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ml-build b { flex: 1; color: #b5651d; }
+.ml-next .btn.big small { display: block; font-size: 11px; opacity: .85; }
+.ml-table summary { cursor: pointer; font-size: 12px; color: #6f5d93; } .ml-table table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; }
+.ml-table th, .ml-table td { padding: 2px 4px; text-align: right; } .ml-table th:first-child, .ml-table td:first-child { text-align: center; }
+.ml-table tr.done { opacity: .45; } .ml-table tr.next { background: #fff3c4; font-weight: 700; }
+.energy-buy { margin-left: 4px; } .energy-buy small { opacity: .8; font-size: 10px; }

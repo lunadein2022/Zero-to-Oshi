@@ -10,7 +10,7 @@ import { CREW } from '../data/crew';
 import { GEAR } from '../data/gear';
 import { CONTENTS, GRADES, type Content } from '../data/gearItems';
 import { BALANCE } from '../data/balance';
-import { careerStage } from './career';
+import { npcCollabOpen } from './collab';
 import { cosGrowthMul } from './closet';
 import { gradeOf, pieceById, pieceMul, succ, syncGear } from './gear';
 import { myLevel, squadSlots } from './level';
@@ -34,7 +34,7 @@ export const crewFit = (id: string, c: Content) => (CREW_FIT[c].includes(id) ? F
 /** 세팅이 열렸나 (그 콘텐츠가 열려야) */
 export function contentOpen(s: GameState, c: Content) {
   if (c === 'stream') return true;
-  if (c === 'collab') return careerStage(s) >= 1;
+  if (c === 'collab') return npcCollabOpen(s);
   return stageOpen(s, c);
 }
 export const openContents = (s: GameState) => CONTENTS.filter((c) => contentOpen(s, c.id)).map((c) => c.id);

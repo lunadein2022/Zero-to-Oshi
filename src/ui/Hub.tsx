@@ -8,7 +8,8 @@ import { fmtLeft, now } from '../game/clock';
 import { ENERGY, energyFullIn, energyIn } from '../game/timeflow';
 import { EVENING_ACTIONS } from '../game/life';
 import { careerInfo, careerStage, platforms } from '../game/career';
-import { canCollab } from '../game/collab';
+import { canCollab, npcCollabOpen } from '../game/collab';
+import { ML, energyBuys, energyGemCost, ovBuilding, ovLv, ovUpBlock } from '../game/mylevel';
 import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
 import { CRISIS, CRISIS_RULES } from '../data/rules';
 import {
@@ -26,7 +27,7 @@ const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song:
 // ===================================================================
 // 상단 HUD
 // ===================================================================
-export function Hud({ g, onProfile }: { g: GameState; onProfile: () => void }) {
+export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () => void; onMyLevel?: () => void }) {
   const sl = showLevel(g.lv, g.xp); // 방송인 레벨 (화면용)
   const dueIn = 7 - ((g.day - 1) % 7) - 1;
   return (
@@ -41,6 +42,7 @@ export function Hud({ g, onProfile }: { g: GameState; onProfile: () => void }) {
           <span>{titleName(g, g.title) ? `🏅 ${titleName(g, g.title)}` : tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
           <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
+        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="내 레벨"><i>👑</i><b>{ovLv(g)}</b></button>
         <div className="hud-day"><b>D{g.day}</b><span>{dayOfWeek(g.day)}</span></div>
       </div>
       <div className="hud-cur">
@@ -214,8 +216,8 @@ export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (
 // ===================================================================
 // 페이즈 패널 (낮 · 방송 준비 · 저녁 · 밤)
 // ===================================================================
-export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, onEvening, msg }: {
-  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip?: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void;
+export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, onEvening, onEnergy, msg }: {
+  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip?: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void;
   onEvening: (id: string, arg: EveningPick) => void; onSleep?: () => void; msg: string | null;
 }) {
   // 실제 시간: 홈은 늘 같은 판. 위엔 ⚡ 에너지 · 방송, 아래엔 현생 · 활동 (활동마다 쿨타임)
@@ -225,7 +227,7 @@ export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, 
   return (
     <div className="phase-panel hub-panel" data-skin="panel">
       <EventStrip />
-      <StudioRow g={g} onLive={onLive} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} />
+      <StudioRow g={g} onLive={onLive} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} onEnergy={onEnergy} />
       <ActivityTabs g={g} onDay={onDay} onEvening={onEvening} msg={msg} />
     </div>
   );
@@ -239,7 +241,13 @@ function EventStrip() {
     {list.map((e) => <span key={e.def.id} className="event-chip"><b>{e.def.icon} {e.def.name}</b><small>{e.def.desc(e.cfg)}{e.ends ? ` · ${fmtLeft(e.ends - t)} 남음` : ''}</small></span>)}
   </div>;
 }
-function StudioRow({ g, onLive, onFinale, onChallenge, onCollab }: { g: GameState; onLive: (t: Topic) => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void }) {
+/** ⚡ 보석 충전 (하루 3번) */
+function EnergyBuy({ g, onBuy }: { g: GameState; onBuy?: () => void }) {
+  const left = ML.energy.perDay - energyBuys(g);
+  if (left <= 0 || !onBuy) return null;
+  return <button type="button" className="btn small energy-buy" onClick={onBuy}>💎{energyGemCost(g)} 가득 충전 <small>오늘 {left}번</small></button>;
+}
+function StudioRow({ g, onLive, onFinale, onChallenge, onCollab, onEnergy }: { g: GameState; onLive: (t: Topic) => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void }) {
   const topic = autoTopic(g); // 방송 종류는 고르지 않는다 (채팅 분위기만 정함)
   const q = baseQuality(g, topic);
   const stars = Math.max(1, Math.min(5, Math.round(q * 3.2)));
@@ -255,6 +263,7 @@ function StudioRow({ g, onLive, onFinale, onChallenge, onCollab }: { g: GameStat
       <div className="hub-energy">
         <b>⚡ {g.stamina}<small>/{ENERGY.max}</small></b>
         <span>{full ? `가득까지 ${fmtLeft(full)}` : '가득!'}</span>
+        {full > 0 && <EnergyBuy g={g} onBuy={onEnergy} />}
         <small>누적 방송 {fmtStream(g.streamSec ?? 0)}</small>
       </div>
       {streamsToday(g) > 0 && <small className="hub-fatigue">오늘 {streamsToday(g) + 1}번째 방송 · 시청자 피로로 새 시청자 · 수익 ×{fatigue(g)}</small>}
@@ -262,7 +271,7 @@ function StudioRow({ g, onLive, onFinale, onChallenge, onCollab }: { g: GameStat
         <span className="stars">{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
         {g.promise && <span className="promise ok">🤙 약속한 방송</span>}
         {no >= 3 && <button className={'challenge' + (g.challengeNext ? ' on' : '')} onClick={() => { onChallenge(!g.challengeNext); }}>🔥 도전 {g.challengeNext ? 'ON' : 'OFF'}</button>}
-        {careerStage(g) >= 1 && <button className="btn small collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>⚔️ 합방</button>}
+        {npcCollabOpen(g) && <button className="btn small collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>⚔️ 합방</button>}
       </div>
       {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
       <button className={'btn live big' + (canStream(g, topic) ? ' pulse' : '')} data-skin="btn_live" data-tut="onair" data-sfx="live" onClick={() => { onLive(topic); }} disabled={!canStream(g, topic)}>

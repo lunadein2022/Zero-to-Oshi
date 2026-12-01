@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import type { GameState } from '../game/types';
 import { RARITY_COLOR } from '../data/fans';
-import { canGrade, canLevel, canLevelDup, canStar, dupNeed, gradeCost, gradeNext, lvCost, nextAction, posOf, power, starCost, stepsGrown, type Domain } from '../game/growth';
+import { capBlock, canGrade, canLevel, canLevelDup, canStar, dupNeed, gradeCost, gradeNext, lvCost, nextAction, posOf, power, starCost, stepsGrown, type Domain } from '../game/growth';
 import { DOMAIN_LABEL, grow, growables, type Growable } from '../game/grow';
 import { ReactionPortrait, asset, short } from './common';
 import { StarSegs } from './Workshop';
+import { ovLv } from '../game/mylevel';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
@@ -37,8 +38,8 @@ function Row({ g, it, act, toast }: { g: GameState; it: Growable; act: Act; toas
     <div className="gr-act">
       {next === 'lv' && canLevelDup(x) && <button className="btn small primary" onClick={() => run('dup', '')}>무료 레벨업<small>중복 {dupNeed(x)}개</small></button>}
       {next === 'lv' && <button className={'btn small' + (canLevel(g, x) && !canLevelDup(x) ? ' primary' : '')} onClick={() => run('lv', `💖 하트 ${lvCost(x).toLocaleString()} 필요`)}>레벨업<small>💖 {short(lvCost(x))}</small></button>}
-      {next === 'star' && <button className={'btn small' + (canStar(g, x) ? ' primary' : '')} onClick={() => run('star', `💠 한계돌파석 ${starCost(x)}개 필요 (합방 · 콘서트 · 팬미팅)`)}>★{x.star + 1} 완성<small>💠 {g.shards ?? 0}/{starCost(x)}</small></button>}
-      {next === 'grade' && <button className={'btn small' + (canGrade(g, x) ? ' primary' : '')} onClick={() => run('grade', `💠 한계돌파석 ${gradeCost(x)}개 필요`)}>{x.grade} → {gradeNext(x)}<small>💠 {g.shards ?? 0}/{gradeCost(x)}</small></button>}
+      {next === 'star' && <button className={'btn small' + (canStar(g, x) ? ' primary' : '')} onClick={() => run('star', capBlock(g, x) ?? `💠 한계돌파석 ${starCost(x)}개 필요 (합방 · 콘서트 · 팬미팅)`)}>★{x.star + 1} 완성<small>💠 {g.shards ?? 0}/{starCost(x)}</small></button>}
+      {next === 'grade' && <button className={'btn small' + (canGrade(g, x) ? ' primary' : '')} onClick={() => run('grade', capBlock(g, x) ?? `💠 한계돌파석 ${gradeCost(x)}개 필요`)}>{x.grade} → {gradeNext(x)}<small>💠 {g.shards ?? 0}/{gradeCost(x)}</small></button>}
       {next === 'max' && <button className="btn small" disabled>최고 단계</button>}
     </div>
   </div>;
@@ -49,7 +50,7 @@ export function GrowthCenter({ g, act, toast }: { g: GameState; act: Act; toast:
   const list = growables(g, dom).sort((a, b) => Number(nextAction(a.g) === 'max') - Number(nextAction(b.g) === 'max') || posOf(b.g) - posOf(a.g) || b.g.lv - a.g.lv);
   return <div className="growth">
     <div className="gr-head">
-      <p><b>레벨업(💖 하트) 1번 = 별 1/5칸</b>. 다섯 칸이 차면 <b>💠 한계돌파석</b>으로 별을 완성하고, 5성이면 💠로 승급해요 (N → R → SR → SSR). 중복은 개수를 세서 모이면 무료 레벨업. 장비는 🔧 장비 공방에서 키워요.</p>
+      <p><b>레벨업(💖 하트) 1번 = 별 1/5칸</b>. 올린 별은 👑 내 레벨({ovLv(g)})까지. 다섯 칸이 차면 <b>💠 한계돌파석</b>으로 별을 완성하고, 5성이면 💠로 승급해요 (N → R → SR → SSR). 중복은 개수를 세서 모이면 무료 레벨업. 장비는 🔧 장비 공방에서 키워요.</p>
       <span className="gr-wallet">💖 {short(g.hearts)} · 💠 {g.shards ?? 0} · 🛠️ {g.coupons ?? 0}</span>
     </div>
     <nav className="gr-tabs">{DOMAINS.map((d) => <button key={d} type="button" className={d === dom ? 'on' : ''} onClick={() => setDom(d)}>{DOMAIN_ICON[d]} {DOMAIN_LABEL[d]}</button>)}</nav>

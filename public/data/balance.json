@@ -295,6 +295,48 @@
     "skipGemsPerHour": 20,
     "skipMin": 5
   },
+  "myLevel": {
+    "_설명": {
+      "levels": "내 레벨 n 으로 올리기 (1레벨부터): need 방송인 레벨 · lessons 끝낸 레슨 수 · money 💰 · hearts 💖 · min 걸리는 분",
+      "gift": "레벨업 우편: 💎 gemBase + gemPerLv × 레벨, 🎫 tickets, 🛠️ coupons",
+      "skipGemsPerHour": "남은 1시간당 💎 (즉시 완료)",
+      "skipMin": "즉시 완료 최소 💎",
+      "energy": "⚡ 보석 충전: 하루 횟수 · 💎 값(순서대로)",
+      "npcCollabLv": "NPC 합방이 열리는 방송인 레벨 (실시간 합방은 데뷔 편 완주 뒤)"
+    },
+    "levels": [
+      { "need": 1, "lessons": 0, "money": 0, "hearts": 0, "min": 0 },
+      { "need": 3, "lessons": 0, "money": 10000, "hearts": 300, "min": 1 },
+      { "need": 5, "lessons": 0, "money": 30000, "hearts": 600, "min": 3 },
+      { "need": 8, "lessons": 1, "money": 60000, "hearts": 1000, "min": 10 },
+      { "need": 10, "lessons": 1, "money": 100000, "hearts": 2000, "min": 20 },
+      { "need": 13, "lessons": 2, "money": 150000, "hearts": 3000, "min": 40 },
+      { "need": 16, "lessons": 3, "money": 250000, "hearts": 5000, "min": 60 },
+      { "need": 20, "lessons": 4, "money": 400000, "hearts": 8000, "min": 120 },
+      { "need": 24, "lessons": 5, "money": 600000, "hearts": 12000, "min": 180 },
+      { "need": 28, "lessons": 6, "money": 800000, "hearts": 18000, "min": 240 },
+      { "need": 32, "lessons": 8, "money": 1200000, "hearts": 25000, "min": 360 },
+      { "need": 36, "lessons": 10, "money": 1600000, "hearts": 35000, "min": 480 },
+      { "need": 40, "lessons": 12, "money": 2200000, "hearts": 50000, "min": 600 },
+      { "need": 45, "lessons": 14, "money": 3000000, "hearts": 70000, "min": 720 },
+      { "need": 50, "lessons": 16, "money": 4000000, "hearts": 100000, "min": 960 },
+      { "need": 55, "lessons": 18, "money": 6000000, "hearts": 130000, "min": 1200 },
+      { "need": 60, "lessons": 20, "money": 8000000, "hearts": 170000, "min": 1440 },
+      { "need": 66, "lessons": 22, "money": 11000000, "hearts": 220000, "min": 1800 },
+      { "need": 72, "lessons": 25, "money": 15000000, "hearts": 280000, "min": 2160 },
+      { "need": 78, "lessons": 28, "money": 20000000, "hearts": 350000, "min": 2880 },
+      { "need": 84, "lessons": 30, "money": 30000000, "hearts": 450000, "min": 3600 },
+      { "need": 90, "lessons": 32, "money": 40000000, "hearts": 550000, "min": 4320 },
+      { "need": 96, "lessons": 34, "money": 55000000, "hearts": 650000, "min": 5040 },
+      { "need": 103, "lessons": 36, "money": 75000000, "hearts": 780000, "min": 5760 },
+      { "need": 110, "lessons": 38, "money": 100000000, "hearts": 900000, "min": 7200 }
+    ],
+    "gift": { "gemBase": 30, "gemPerLv": 10, "tickets": 2, "coupons": 5 },
+    "skipGemsPerHour": 20,
+    "skipMin": 5,
+    "energy": { "perDay": 3, "gems": [50, 100, 150] },
+    "npcCollabLv": 15
+  },
   "gacha": {
     "_설명": {
       "pullStar": "뽑기권 없을 때 1회 스타",

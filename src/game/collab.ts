@@ -3,6 +3,8 @@ import { CHAR_BY_ID } from '../data/characters';
 import { COLLAB, RIVALS, RIVAL_BY_ID, type RivalDef } from '../data/rivals';
 import { crisisBlocks } from './crisis';
 import { careerStage } from './career';
+import { myLevel } from './level';
+import { BALANCE } from '../data/balance';
 import { addXp, grant, stampStream, track } from './progress';
 import { bumpMission } from './realtime';
 import { rand } from './store';
@@ -15,12 +17,14 @@ import { emit } from '../core/bus';
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 const MAX = 100 + COLLAB.powerCap; // 라운드 점수 상한 (능력치 추가 점수 포함)
 
+/** NPC 합방이 열렸나: 방송인 Lv.15 부터 (실시간 합방은 데뷔 편 완주 뒤) */
+export const npcCollabOpen = (s: GameState) => careerStage(s) >= 1 || myLevel(s) >= BALANCE.myLevel.npcCollabLv;
 /** 합방할 수 있는 라이벌 (내 캐릭터 제외) */
 export function rivalsFor(s: GameState): RivalDef[] {
   return RIVALS.filter((r) => r.char !== s.outfit);
 }
 export function canCollab(s: GameState) {
-  return careerStage(s) >= 1 && (s.phase === 'day' || s.phase === 'studio') && !crisisBlocks(s, 'stream') && !s.forcedRest && s.stamina >= COLLAB.stamina; // 실제 시간: 홈에서 바로, ⚡ 필요
+  return npcCollabOpen(s) && (s.phase === 'day' || s.phase === 'studio') && !crisisBlocks(s, 'stream') && !s.forcedRest && s.stamina >= COLLAB.stamina; // 실제 시간: 홈에서 바로, ⚡ 필요
 }
 
 /** 합방 시작: 라이벌 점수 3라운드를 미리 정해 둔다. 화면에는 내 라운드가 끝난 뒤에만 공개한다 */

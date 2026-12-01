@@ -33,6 +33,9 @@ import { CafePage, WardrobePage } from './Extra';
 import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import { SetupScreen } from './Setup';
+import { MyLevelScreen } from './MyLevel';
+import { buyEnergy, energyBlock } from '../game/mylevel';
+import { careerStage } from '../game/career';
 import { StageScreen } from './Stage';
 import { LessonMap } from './LessonMap';
 import { tickTime } from '../game/timeflow';
@@ -332,7 +335,7 @@ export default function App() {
       <div className={'screen hub phase-' + s.phase + ' tab-' + tab}>
         <div className="hub-bg" style={{ backgroundImage: `url(${asset(roomBg)})` }} />
         <div className="hub-bg-shade" />
-        <Hud g={s} onProfile={() => setMenu('channel')} />
+        <Hud g={s} onProfile={() => setMenu('channel')} onMyLevel={() => setMenu('mylv')} />
         {tab === 'home' && (
           <>
             <QuestBar g={s} act={act} got={got} />
@@ -347,7 +350,8 @@ export default function App() {
                 onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 9) x.tut = TUT_LIVE; }); }}
                 onFinale={() => setFinale(true)}
                 onChallenge={(v) => act((x) => { x.challengeNext = v; })}
-                onCollab={() => setPvpOpen(true)}
+                onCollab={() => (careerStage(s) >= 1 ? setPvpOpen(true) : setCollabPick(true))}
+                onEnergy={() => { const why = energyBlock(s); if (why) { cue('miss'); toast.show(why); return; } act((x) => { buyEnergy(x); }); cue('bonus'); toast.show('⚡ 에너지 가득!'); }}
                 onEvening={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }}
                 msg={eveningMsg} />
             </div>
@@ -379,8 +383,9 @@ export default function App() {
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'setup' && <SetupScreen g={s} act={act} toast={toast.show} />}
+          {menu === 'mylv' && <MyLevelScreen g={s} act={act} toast={toast.show} />}
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
           {menu === 'book' && <CollectionScreen g={s} act={act} />}
           {menu === 'endings' && <EndingList meta={meta} />}

@@ -10,7 +10,7 @@ import { grow } from './grow';
 import { clv, memberBonus } from './progress';
 import type { GameState } from './types';
 
-const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.rng = 7; s.tickets = 0; s.gems = 1e6; s.hearts = 1e7; s.shards = 1000; return s; };
+const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.rng = 7; s.tickets = 0; s.gems = 1e6; s.hearts = 1e7; s.shards = 1000; s.myLv = { lv: 25 }; return s; };
 import CROPS from '../data/portraitCrops.json';
 
 describe('뽑기 메뉴', () => {
@@ -70,11 +70,12 @@ describe('성장 사다리 (레벨업 = 별 1/5칸 · 💠 별 완성 · 승급)
     pullBanner(s, 'crew', 1);
     const g = getGrowth(s, 'crew', 'manager')!;
     expect(g.grade).toBe('R');
-    let last = clv(s, 'manager'), mails = s.mail.length, shards = s.shards!;
+    let last = clv(s, 'manager'), mails = 0, shards = s.shards!;
+    const cpn = () => s.mail.filter((m) => m.id.startsWith('cpn_')).length;
     for (let k = 0; k < 200 && nextAction(g) !== 'max'; k++) {
       const a = nextAction(g);
       if (a === 'lv') expect(grow(s, 'crew', 'manager', 'lv')).toBe(true);
-      else { expect(grow(s, 'crew', 'manager', a as 'star' | 'grade')).toBe(true); expect(s.mail.length).toBe(++mails); }
+      else { expect(grow(s, 'crew', 'manager', a as 'star' | 'grade')).toBe(true); expect(cpn()).toBe(++mails); }
       expect(clv(s, 'manager')).toBeGreaterThanOrEqual(last - 1e-9);
       last = clv(s, 'manager');
     }

@@ -15,6 +15,7 @@ import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward, Topic } from './types';
 import { cosBonus } from './closet';
 import { crewFx, ensureLoadouts } from './loadout';
+import { migrateMyLevel, ovTick } from './mylevel';
 import { setBonus } from './collection';
 import { fitSquad, showLevel } from './level';
 import { CAREER1_QUESTS } from '../data/career';
@@ -595,6 +596,7 @@ export function initV3(s: GameState) {
   migrateGrowth(s); // 예전 카드 · 동료 레벨 · 3.46 성장 → 새 성장 (별 1/5칸 사다리)
   migrateGearV2(s); // 장비 세대 · 성향 · 장비별 성장 · 공방
   ensureLoadouts(s); // 열린 방송 세팅이 비어 있으면 남는 것으로 채운다 (한 번)
+  migrateMyLevel(s); ovTick(s); // 👑 내 레벨 (예전 세이브: 이미 맞춘 조건까지)
   wsTick(s);
   gemsGift(s); // 보석 도입 선물 (한 번)
   upgradeGift(s); // 업글 전 장비 선물 (한 번)

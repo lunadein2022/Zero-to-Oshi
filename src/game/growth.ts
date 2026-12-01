@@ -7,6 +7,7 @@ import { CARD_DEF, RARITY_BASE } from '../data/fans';
 import { COS_BY_ID } from '../data/cosmetics';
 import { CREW_BY_ID } from '../data/crew';
 import type { GameState, Rarity } from './types';
+import { ovLv } from './mylevel';
 
 export interface Growth {
   grade: Rarity;
@@ -89,7 +90,11 @@ export function fillSeg(g: Growth) {
 
 /** 별 완성에 드는 💠 */
 export const starCost = (g: Growth) => GROWTH.starShards[g.grade][g.star] ?? Infinity;
-export const canStar = (s: GameState, g: Growth) => nextAction(g) === 'star' && (s.shards ?? 0) >= starCost(g);
+/** 뽑은 뒤 올린 별 수 (승급도 별 하나로 친다) */
+export const grownStars = (g: Growth) => posOf(g) - RANK_OF[g.base] * 5;
+/** 👑 내 레벨이 막나: 올린 별 수는 내 레벨까지 */
+export const capBlock = (s: GameState, g: Growth) => (grownStars(g) >= ovLv(s) ? `👑 내 레벨 Lv.${grownStars(g) + 1} 부터 (지금 Lv.${ovLv(s)})` : null);
+export const canStar = (s: GameState, g: Growth) => nextAction(g) === 'star' && (s.shards ?? 0) >= starCost(g) && !capBlock(s, g);
 /** 별 완성. 성공하면 받을 🛠️ 업글쿠폰 수 (우편은 grow.ts 가 보낸다), 실패하면 0 */
 export function starUp(s: GameState, g: Growth) {
   if (!canStar(s, g)) return 0;
@@ -100,7 +105,7 @@ export function starUp(s: GameState, g: Growth) {
 }
 export const gradeNext = (g: Growth) => GRADE_UP[g.grade];
 export const gradeCost = (g: Growth) => GROWTH.gradeShards[g.grade];
-export const canGrade = (s: GameState, g: Growth) => nextAction(g) === 'grade' && (s.shards ?? 0) >= gradeCost(g);
+export const canGrade = (s: GameState, g: Growth) => nextAction(g) === 'grade' && (s.shards ?? 0) >= gradeCost(g) && !capBlock(s, g);
 /** 승급: 다음 등급 0★ 부터. 성공하면 받을 쿠폰 수 */
 export function gradeUp(s: GameState, g: Growth) {
   if (!canGrade(s, g)) return 0;

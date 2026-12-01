@@ -9,7 +9,7 @@ import { GOOD } from '../data/gearItems';
 import { advanceClock, now, resetClock } from './clock';
 import type { GameState } from './types';
 
-const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.gearBag = []; s.gearEquip = {}; s.coupons = 1e6; s.money = 1e12; s.shards = 1e4; s.gems = 1e6; return s; };
+const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.gearBag = []; s.gearEquip = {}; s.coupons = 1e6; s.money = 1e12; s.shards = 1e4; s.gems = 1e6; s.myLv = { lv: 25 }; return s; };
 
 describe('장비 세대 · 성향', () => {
   it('세대는 방송인 레벨 구간으로, 같은 등급이어도 높은 세대가 좋은 줄 효과가 크다', () => {

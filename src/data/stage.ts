@@ -79,7 +79,7 @@ export const GOODS_RULES = { lines: 2, fanPerWon: 1000, fanMin: 0.6, fanMax: 1.1
 
 // ===== 우편 보상 =====
 /** 방송인 레벨 every 레벨마다 선물 */
-export const LV_GIFT = { every: 5, reward: (lv: number): Reward => ({ tickets: 2 + Math.floor(lv / 10), stars: 100 + lv * 10, hearts: 200 + lv * 20, gems: 30 + lv }) };
+export const LV_GIFT = { every: 5, gems: 10, reward: (lv: number): Reward => ({ tickets: 2 + Math.floor(lv / 10), stars: 100 + lv * 10, hearts: 200 + lv * 20, gems: 50 }) };
 /** 매주 팬클럽 선물 (팬클럽 Lv.2 부터) */
 export const CLUB_GIFT = (clubLv: number): Reward => ({ hearts: 100 + clubLv * 30, stars: 20 + clubLv * 5 });
 /** 방송 뒤 응원단 팬레터 확률 · 하트 */

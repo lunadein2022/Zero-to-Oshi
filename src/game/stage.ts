@@ -244,7 +244,10 @@ function settleGoods(s: GameState) {
 // =====================================================================
 /** 방송인 레벨이 from → to 로 오를 때: every 레벨마다 선물 */
 export function levelGifts(s: GameState, from: number, to: number) {
-  for (let lv = from + 1; lv <= to; lv++) if (lv % LV_GIFT.every === 0) sendMail(s, `lvgift_${lv}`, `방송인 Lv.${lv} 달성 선물`, '운영팀', LV_GIFT.reward(lv));
+  for (let lv = from + 1; lv <= to; lv++) {
+    if (lv % LV_GIFT.every === 0) sendMail(s, `lvgift_${lv}`, `방송인 Lv.${lv} 달성 선물`, '운영팀', LV_GIFT.reward(lv));
+    else sendMail(s, `lvgem_${lv}`, `방송인 Lv.${lv} 축하 💎`, '운영팀', { gems: LV_GIFT.gems });
+  }
 }
 /** 방송이 끝난 뒤: 응원단 팬레터 (가끔) */
 export function fanLetter(s: GameState) {

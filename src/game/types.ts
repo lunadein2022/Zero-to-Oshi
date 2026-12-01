@@ -350,6 +350,8 @@ export interface GameState {
   workshop?: import('./gear').Workshop; // 🔧 장비 공방
   loadouts?: Partial<Record<'collab' | 'fanmeet' | 'concert' | 'stream', import('./loadout').Loadout>>; // 📺 방송 세팅 (일반 방송은 예전 자리)
   crewOn?: string[]; // 일반 방송에 나가는 동료 (최대 3)
+  myLv?: import('./mylevel').MyLevelState; // 👑 내 레벨
+  energyBuy?: { day: string; n: number }; // ⚡ 오늘 보석 충전 횟수
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;

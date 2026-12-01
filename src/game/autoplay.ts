@@ -6,8 +6,9 @@ import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
 import { pullBanner } from './gacha';
 import { autoEquipAll } from './loadout';
+import { ovNext, ovTick, ovUpBlock, ovUpStart } from './mylevel';
 import { grow, growables } from './grow';
-import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
+import { canCollab, finishCollab, npcCollabOpen, recordRound, rivalsFor, startCollab } from './collab';
 import { resolveCrisisIfDue } from './crisis';
 import {
   advanceLive, availableDayActions, buyModel, canEvening, canStream, checkCrisisNow, completeFinale, doDayAction, doEvening, eveningAllowed, finishLive,
@@ -61,6 +62,9 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
       if (cr) crewUp(s, cr.id); else break;
     }
+    // 👑 내 레벨: 조건이 되면 생활비 몇 주치를 남기고 레벨업
+    ovTick(s, now());
+    if (!careless && !ovUpBlock(s) && s.money - (ovNext(s)?.money ?? 0) > weeklyCost(s) * 2) ovUpStart(s, now());
     // 🔧 공방: 생활비 몇 주치를 남기고 레벨업 (시간은 봇 시계로 흐른다)
     wsTick(s, now());
     if (!careless && !wsUpBlock(s) && s.money - (wsNext(s)?.money ?? 0) > weeklyCost(s) * 6) wsUpStart(s, now());
@@ -148,7 +152,7 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     if (opts.stop?.(s)) return 'stopped';
     const topic = s.day === 1 && k === 0 ? 'talk' : fav;
     if (!canStream(s, topic) || (!careless && s.stamina - streamCost(s, topic) < 15 && k > 0)) break;
-    if (s.finaleDone && s.day % 2 === 0 && k === 0) {
+    if (npcCollabOpen(s) && s.day % (s.finaleDone ? 2 : 3) === 0 && k === 0 && canCollab(s)) {
       // NPC 합방: 상대를 돌아가며, 미니게임 점수는 40~95점 무작위
       const rv = rivalsFor(s);
       startCollab(s, rv[st.collabs++ % rv.length].id);
