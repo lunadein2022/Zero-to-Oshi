@@ -6,7 +6,8 @@ import { sendMail } from '../game/progress';
 import { account, deleteAccount, onAccount, setNickname, signInWith, signInWithEmail, signOut, type Account } from '../server/account';
 import { onCloud, pushNow, resolveConflict, type CloudState } from '../server/cloudSave';
 import { SERVER, serverEnabled, type Provider } from '../server/config';
-import { claimServerMail, fetchServerMail, submitWeeklyScore } from '../server/remote';
+import { agencyContribute, claimRankRewards, claimServerMail, fetchServerMail, myAgency, submitScores } from '../server/remote';
+import { basePower } from '../game/loadout';
 import type { SaveSummary } from '../server/syncRules';
 import { Modal } from './common';
 
@@ -125,8 +126,26 @@ export function useServerBridge(g: GameState | null, act: (fn: (s: GameState) =>
     })();
     return () => { stop = true; };
   }, [a.status, a.userId, !!g]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 🏆 지난 기간 순위 보상 (어제 · 지난주 · 지난달) → 우편 · 🏢 소속사 정보
+  useEffect(() => {
+    if (a.status !== 'signedIn' || !g) return;
+    void (async () => {
+      for (const r of await claimRankRewards()) actRef.current((s) => sendMail(s, `rank_${r.period}_${r.key}`, `🏆 ${RANK_WHEN[r.period]} 랭킹 ${r.rank}위 보상`, '랭킹', cleanReward(r.reward)));
+      await refreshAgency(actRef.current);
+    })();
+  }, [a.status, a.userId, !!g]); // eslint-disable-line react-hooks/exhaustive-deps
   const phase = g?.phase;
   useEffect(() => {
-    if (a.status === 'signedIn' && g && phase === 'recap') void submitWeeklyScore(g.followers, g.outfit);
+    if (a.status !== 'signedIn' || !g || phase !== 'recap') return;
+    void submitScores(g.followers, g.outfit, basePower(g, 'collab'));
+    const pts = g.agencyPts ?? 0;
+    if (g.agency && pts > 0) void agencyContribute(pts).then((r) => { if (r.ok) actRef.current((s) => { s.agencyPts = Math.max(0, (s.agencyPts ?? 0) - Math.min(200, pts)); }); });
   }, [phase, a.status]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+const RANK_WHEN = { day: '어제 일간', week: '지난주 주간', month: '지난달 월간' } as const;
+/** 서버의 내 소속사를 게임에 기억 (팔로워 보너스용) */
+export async function refreshAgency(act: (fn: (s: GameState) => void) => void) {
+  const m = await myAgency();
+  act((s) => { s.agency = m ? { id: m.agency.id, name: m.agency.name, exp: m.agency.exp } : undefined; });
+  return m;
 }

@@ -1902,3 +1902,30 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .place .pl-main { grid-template-columns: 64px 1fr; }
 .hud-mylv img { width: 18px; height: 18px; object-fit: contain; } .pill.gem img { width: 18px; height: 18px; object-fit: contain; }
 img.ml-crown { width: 48px; height: 48px; object-fit: contain; }
+
+/* ===== 5단계: 💎 보석 상점 · 🏆 랭킹 · 🏢 소속사 ===== */
+button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
+.pill .pill-plus { margin-left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ff6f9f; color: #fff; font: 700 11px/14px var(--body, sans-serif); text-align: center; }
+.gemshop, .rankpage, .agency { display: flex; flex-direction: column; gap: 8px; }
+.gs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gs-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 8px; border: 0; border-radius: 14px; background: linear-gradient(#fff, #f3ecff); box-shadow: inset 0 0 0 2px #d9c8ff, 0 2px 0 #c7b4f5; text-align: center; }
+.gs-item.hot { background: linear-gradient(#fff8e6, #ffe3f1); box-shadow: inset 0 0 0 2px #ffc36b, 0 2px 0 #f0a548; }
+.gs-item img { width: 34px; height: 34px; object-fit: contain; }
+.gs-item b { font-size: 12.5px; color: #4b2f7c; } .gs-item small { font-size: 10.5px; color: #7a6f96; line-height: 1.3; }
+.gs-item.sold, .gs-item:disabled { opacity: .55; }
+.gs-price { margin-top: 4px; padding: 3px 12px; border-radius: 99px; background: linear-gradient(#ff9ac0, #ff5f96); color: #fff; font: 13px var(--font); }
+.gs-badge { position: absolute; top: -6px; right: -4px; padding: 1px 7px; border-radius: 99px; background: #ff4f7f; color: #fff; font: 10px/16px var(--body, sans-serif); font-style: normal; }
+.gs-left { color: #b5651d !important; }
+.rank-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.rank-list li { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #eadfff; font-size: 12.5px; }
+.rank-list li.me { background: #fff3c9; box-shadow: inset 0 0 0 2px #ffc36b; }
+.rank-list li em { width: 22px; font: 14px var(--font); font-style: normal; color: #7b55c7; text-align: center; }
+.rank-list li b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-list li span { font: 13px var(--font); color: #e0457b; } .rank-list li span small { color: #9a8fb5; font-size: 10px; }
+.rk-face { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: #efe6ff; flex: none; }
+.ag-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ag-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #eadfff; }
+.ag-list li > div { flex: 1; display: flex; flex-direction: column; } .ag-list li em { font-style: normal; color: #7b55c7; font-size: 11px; } .ag-list li small { color: #7a6f96; font-size: 11px; }
+.agency .ml-hero { grid-template-columns: auto 1fr; }
+.agency .pl-row .input, .agency .pl-panel .input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #d9c8ff; font: 13px var(--body, sans-serif); }
+.agency h4 { margin: 4px 0 0; font: 14px var(--font); color: #5b3d8a; }

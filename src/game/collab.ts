@@ -10,6 +10,7 @@ import { bumpMission } from './realtime';
 import { rand } from './store';
 import { contentDrop, type GearGain } from './gear';
 import { basePower, ensureLoadouts, powerBonus, rivalPower } from './loadout';
+import { addAgencyPoints, powCap } from './agency';
 import type { GameState, PvpMatch, Reward } from './types';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
@@ -45,7 +46,7 @@ export function startCollab(s: GameState, rivalId: string) {
 export function startPvp(s: GameState, m: PvpMatch) {
   if (!canCollab(s)) return false;
   ensureLoadouts(s);
-  const myPow = basePower(s, 'collab'), oppPow = m.opp.pow ?? myPow;
+  const myPow = basePower(s, 'collab'), oppPow = Math.min(m.opp.pow ?? myPow, powCap(m.opp.lv)); // 말이 안 되게 큰 능력치는 레벨 상한으로 자른다
   const [bm, bt] = powerBonus(myPow, oppPow);
   s.collab = { rival: 'pvp', them: [], me: [], pvp: m, bonus: { me: bm, them: bt, myPow, oppPow } };
   goPhase(s, 'collab');
@@ -108,6 +109,7 @@ export function finishCollab(s: GameState): CollabResult | null {
   addXp(s, Math.round(COLLAB.xp * mul));
   s.stamina = clamp(s.stamina - COLLAB.stamina);
   s.mental = clamp(s.mental + (win ? COLLAB.mentalWin : COLLAB.mentalLose));
+  if (win) addAgencyPoints(s, 20); // 🏢 소속사 기여
   if (win) { s.collabWins = (s.collabWins ?? 0) + 1; if (c.pvp) s.pvpWins = (s.pvpWins ?? 0) + 1; else s.rivalWins[c.rival] = (s.rivalWins[c.rival] ?? 0) + 1; }
   // 오늘 방송으로 기록 (출석 도장 · 미션)
   const played = c.me.filter((v) => v >= 0);

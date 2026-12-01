@@ -364,6 +364,10 @@ export interface GameState {
   room?: { clean: number; bonusDay?: number }; // 🏠 내 방 청결
   hospital?: { ivAt?: number }; // 🏥 수액
   shopBuys?: { day: string; n: Record<string, number> }; // 🛒 오늘 산 것
+  agency?: { id: string; name: string; exp: number }; // 🏢 소속사 (서버에서 받은 것)
+  agencyPts?: number; // 서버에 보낼 기여 점수
+  purchases?: { id: string; receipt: string; at: number }[]; // 💎 구매 기록
+  passUntil?: number; passDay?: number; // 🗓️ 보석 패스
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;

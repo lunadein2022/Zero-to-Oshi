@@ -24,6 +24,8 @@ import { stageDaily } from './stage';
 import { energyPenalty, streamDrops } from './gear';
 import { crewFx } from './loadout';
 import { addIncome, settleMonth } from './month';
+import { addAgencyPoints, agencyBonus, streamPoints } from './agency';
+import { passDaily } from './billing';
 import { consumeLifeBuff, lifeDaily, lifeFollowMul, lifeTipMul } from './life2';
 import { afterStreamFans, dailyFans } from './fanmail';
 import { roomDaily, roomStream } from './places';
@@ -708,13 +710,14 @@ export function finishLive(s: GameState): LogEntry | null {
     f.promiseKept = false;
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
-  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
+  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow + agencyBonus(s)));
   // 같은 날 여러 번 방송하면 새 시청자 · 수익 · EXP 가 줄어든다 (시청자 피로)
   const fat = fatigue(s);
   if (newF > 0) newF = Math.round(newF * fat);
   if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
   if (L.challenge) newF = chOk ? Math.round(newF * CHALLENGE.winFollowMul) + CHALLENGE.winFollowAdd : Math.round(newF * CHALLENGE.loseFollowMul);
   s.followers = Math.max(0, s.followers + newF);
+  addAgencyPoints(s, streamPoints(newF)); // 🏢 소속사 기여
   // 재화
   // 채팅에 뜬 후원은 금액 그대로 들어오고, 그 외 수익(구독·광고)은 시청 규모로 계산한다
   const tipsWon = L.chats.slice(0, L.shownChats).reduce((a, c) => a + (c.kind === 'tip' ? c.tip ?? 0 : 0), 0);
@@ -927,6 +930,7 @@ export function rolloverDay(s: GameState, days = 1): { report: string[]; chapter
     s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 장비 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
   }
   for (let i = 0; i < days; i++) { s.day++; stageDaily(s); } // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
+  passDaily(s); // 🗓️ 보석 패스
   lifeDaily(s); // 현생 이벤트: 지난 일정 처리 · 다가오는 일정 · 돌발
   roomDaily(s, days); // 🏠 내 방이 더러워지고, 청결에 따라 멘탈 ±
   dailyFans(s, days - 1); // 오래 쉬다 오면 반가움 편지 · 데뷔 기념일 축하

@@ -31,7 +31,7 @@ const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song:
 // ===================================================================
 // 상단 HUD
 // ===================================================================
-export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () => void; onMyLevel?: () => void }) {
+export function Hud({ g, onProfile, onMyLevel, onGems }: { g: GameState; onProfile: () => void; onMyLevel?: () => void; onGems?: () => void }) {
   const sl = showLevel(g.lv, g.xp); // 방송인 레벨 (화면용)
   return (
     <header className="hud">
@@ -51,7 +51,7 @@ export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () =
       <div className="hud-cur">
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_heart')} alt="" /><b><CountUp value={g.hearts} fmt={short} /></b></span>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_star')} alt="" /><b><CountUp value={g.stars} fmt={short} /></b></span>
-        <span className="pill gem" data-skin="hud_pill" title="보석: 뽑기권이 없을 때 뽑기에 써요"><img src={asset('cur_gem')} alt="" /><b><CountUp value={g.gems ?? 0} fmt={short} /></b></span>
+        <button type="button" className="pill gem" data-skin="hud_pill" title="보석 상점" onClick={onGems}><img src={asset('cur_gem')} alt="" /><b><CountUp value={g.gems ?? 0} fmt={short} /></b><i className="pill-plus">+</i></button>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_ticket')} alt="" /><b>{g.tickets}</b></span>
         <span className="pill" data-skin="hud_pill"><i>🎟️</i><b><CountUp value={g.p} fmt={short} /></b></span>
         <span className={'pill money' + (g.money < 0 ? ' neg' : '')} data-skin="hud_pill"><i>💰</i><b>{short(g.money)}</b></span>

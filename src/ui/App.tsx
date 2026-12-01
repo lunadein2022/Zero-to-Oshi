@@ -35,6 +35,7 @@ import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import { SetupScreen } from './Setup';
 import { MyLevelScreen } from './MyLevel';
 import { TownScreen } from './Town';
+import { AgencyScreen, GemShop, RankScreen } from './Online';
 import { LifeEventModal, MonthReportModal, PhoneSheet } from './Phone';
 import { dueNow } from '../game/life2';
 import { buyEnergy, energyBlock } from '../game/mylevel';
@@ -338,7 +339,7 @@ export default function App() {
       <div className={'screen hub phase-' + s.phase + ' tab-' + tab}>
         <div className="hub-bg" style={{ backgroundImage: `url(${asset(roomBg)})` }} />
         <div className="hub-bg-shade" />
-        <Hud g={s} onProfile={() => setMenu('channel')} onMyLevel={() => setMenu('mylv')} />
+        <Hud g={s} onProfile={() => setMenu('channel')} onMyLevel={() => setMenu('mylv')} onGems={() => setMenu('gemshop')} />
         {tab === 'home' && (
           <>
             <QuestBar g={s} act={act} got={got} />
@@ -387,8 +388,11 @@ export default function App() {
       {side === 'phone' && <PhoneSheet g={s} act={act} toast={toast.show} onOpen={(k) => setSide(k)} onClose={() => setSide(null)} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ town: '🏙️ 동네', mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ gemshop: '💎 보석 상점', rank: '🏆 랭킹', agency: '🏢 소속사', town: '🏙️ 동네', mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'setup' && <SetupScreen g={s} act={act} toast={toast.show} />}
+          {menu === 'gemshop' && <GemShop g={s} act={act} toast={toast.show} />}
+          {menu === 'rank' && <RankScreen g={s} />}
+          {menu === 'agency' && <AgencyScreen g={s} act={act} toast={toast.show} />}
           {menu === 'mylv' && <MyLevelScreen g={s} act={act} toast={toast.show} />}
           {menu === 'town' && <TownScreen g={s} act={act} toast={toast.show} onWorkshop={() => { setMenu(null); setTab('gear'); }} />}
           {menu === 'channel' && <ChannelScreen g={s} onFandom={() => setFandomOpen(true)} />}
