@@ -20,7 +20,7 @@ export const FLICK_GAP = 0.3;
 /** 노트가 그 엄지를 쓰는 마지막 시각 (롱노트는 끝까지) */
 export const noteEnd = (n: ChartNote) => n.at + (n.hold ?? 0);
 /** 곡 정보: 파일 곡이면 file, 합성 곡이면 synth */
-export interface ChartSong { id: string; title: string; bpm: number; duration: number; file?: string; synth?: Song }
+export interface ChartSong { id: string; title: string; bpm: number; duration: number; file?: string; synth?: Song; beats?: number[] }
 export interface Chart { song: ChartSong; variant: number; name: string; notes: ChartNote[] }
 
 function seeded(seed: number) {
@@ -72,7 +72,8 @@ export function makeChart(songIndex: number, variant: number): Chart {
     }
   }
   const notes = playable(raw);
-  return { song: { id: song.id, title: song.title, bpm: song.bpm, duration: RHYTHM.duration, synth: song }, variant: v, name: CHART_NAMES[v], notes };
+  const beats = Array.from({ length: Math.ceil(RHYTHM.duration / (stepSec(song) * 4)) }, (_, i) => Math.round(i * stepSec(song) * 4 * 1000) / 1000);
+  return { song: { id: song.id, title: song.title, bpm: song.bpm, duration: RHYTHM.duration, synth: song, beats }, variant: v, name: CHART_NAMES[v], notes };
 }
 
 /** 두 엄지 규칙을 적용한 노트 */
@@ -114,7 +115,7 @@ export function trackChart(trackIndex: number, variant: number): Chart {
   const raw = tr.charts[VARIANT_KEY[v]].map(([at, lane, drum, hold, flick]) => ({ at, lane, drum: (drum ?? (lane === 0 || lane === 3 ? 0 : 1)) as Drum, hold: hold || 0, flick: (Math.sign(flick || 0) as -1 | 0 | 1) })).filter((n) => n.at <= tr.duration - 0.2).sort((a, b) => a.at - b.at);
   // 0.03초 안에 다른 손 노트가 있으면 같은 순간(동시 누르기)으로 맞춘다. 채보가 실제 소리 시작점에 찍혀 있으니 크게 옮기지 않는다
   for (let i = 1; i < raw.length; i++) if (raw[i].at - raw[i - 1].at < 0.03 && hand(raw[i].lane) !== hand(raw[i - 1].lane)) raw[i].at = raw[i - 1].at;
-  return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };
+  return { song: { id: tr.id, title: tr.title, bpm: tr.bpm, duration: tr.duration, file: tr.file, beats: tr.beats }, variant: v, name: CHART_NAMES[v], notes: playable(raw) };
 }
 /** 사용자 곡 × 3 채보 중 하나 (pick = 0~1 난수). songs: 앞에서부터 몇 곡까지 (방송인 레벨로 열린 곡 수, 없으면 전부) */
 export function randomChart(pick: number, songs = TRACKS.length): Chart {
@@ -123,6 +124,27 @@ export function randomChart(pick: number, songs = TRACKS.length): Chart {
   return trackChart(Math.floor(i / CHART_NAMES.length), i % CHART_NAMES.length);
 }
 
+/** 노트가 박의 어디에 있나: 4 정박 · 8 반 박 · 16 16분 · 0 그 밖 (박자선 위 표시용) */
+export function subdivision(at: number, beats: number[] | undefined): 4 | 8 | 16 | 0 {
+  if (!beats || beats.length < 2) return 0;
+  let i = beats.findIndex((b) => b > at) - 1;
+  if (i < 0) i = at < beats[0] ? -1 : beats.length - 2;
+  if (i < 0 || i >= beats.length - 1) return 0;
+  const f = (at - beats[i]) / (beats[i + 1] - beats[i]);
+  if (f < 0.1 || f > 0.9) return 4;
+  if (f > 0.4 && f < 0.6) return 8;
+  if ((f > 0.15 && f < 0.35) || (f > 0.65 && f < 0.85)) return 16;
+  return 0;
+}
+/**
+ * 누른 순간 어느 노트를 판정하나: 판정 범위 안에서 '가장 먼저 와야 하는' 노트 (리듬 게임의 일반적인 방식).
+ * 다만 먼저 온 노트가 이미 GREAT 범위를 넘겨 늦었고, 다음 노트가 더 가까우면 다음 노트 (늦은 앞 노트에 다음 탭을 빼앗기지 않게)
+ */
+export function pickNote<T extends { at: number }>(cands: T[], now: number): T | undefined {
+  const c = cands.filter((n) => Math.abs(n.at - now) <= RHYTHM.good).sort((a, b) => a.at - b.at);
+  if (c.length > 1 && now - c[0].at > RHYTHM.great && Math.abs(c[1].at - now) < Math.abs(c[0].at - now)) return c[1];
+  return c[0];
+}
 /** 판정 */
 export type Judge = 'perfect' | 'great' | 'good';
 export function judgeOffset(dt: number): Judge | null {

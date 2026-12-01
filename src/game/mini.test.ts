@@ -157,3 +157,24 @@ describe('미니게임 콤보 → 방송 점수', () => {
     expect(comboMul(999)).toBe(comboMul(MATCH.comboMax + 1));
   });
 });
+
+describe('리듬 다듬기', async () => {
+  const { pickNote, subdivision } = await import('./rhythm');
+  it('누르면 판정 범위 안에서 먼저 온 노트를 판정한다 (앞 노트를 건너뛰고 MISS 되지 않게)', () => {
+    const a = { at: 1.0 }, b = { at: 1.12 };
+    expect(pickNote([b, a], 1.07)).toBe(a); // 뒤 노트가 더 가까워도 앞 노트가 먼저
+    expect(pickNote([a, b], 1.0 + RHYTHM.great + 0.02)).toBe(b); // 앞 노트가 이미 많이 늦었고 뒤 노트가 더 가까우면 뒤 노트
+    expect(pickNote([a], 1.0 + RHYTHM.good + 0.01)).toBeUndefined();
+  });
+  it('박 격자: 정박 · 반 박 · 16분 구분, 곡 채보 노트 대부분이 격자 위에 있다', () => {
+    const beats = [0, 0.5, 1, 1.5, 2];
+    expect(subdivision(1.01, beats)).toBe(4);
+    expect(subdivision(1.25, beats)).toBe(8);
+    expect(subdivision(1.12, beats)).toBe(16);
+    for (const c of tracks) {
+      expect(c.song.beats?.length, c.song.title).toBeGreaterThan(20);
+      const on = c.notes.filter((n) => subdivision(n.at, c.song.beats) !== 0).length;
+      expect(on / c.notes.length, `${c.song.title} ${c.name}`).toBeGreaterThan(0.75);
+    }
+  });
+});

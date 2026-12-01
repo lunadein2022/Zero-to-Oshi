@@ -156,11 +156,24 @@ def main():
                 n.append(d)
             return notes
         melody = add_flicks(melody, 0.08); beat = add_flicks(beat, 0.06); mix = add_flicks(mix, 0.08)
-        tempo = float(np.atleast_1d(librosa.beat.beat_track(y=y, sr=SR)[0])[0])
+        tempo, beat_t = librosa.beat.beat_track(y=y, sr=SR, units='time')
+        tempo = float(np.atleast_1d(tempo)[0])
         song['bpm'] = round(tempo)
+        # 박자선: 곡에서 찾은 박 시각(초). 게임이 트랙 위에 한 박마다 가는 선 · 네 박마다 굵은 선을 흘린다 (노트가 몇 박인지 보이게)
+        # 박 찾기는 소리가 가장 센 곳에 박을 찍어, 어택 시작에 찍힌 노트보다 조금 늦다. 노트들이 반 박 격자에서
+        # 평균적으로 얼마나 앞서는지(원형 평균)를 재서 박 전체를 그만큼 당긴다 → 노트가 박자선 · 반 박 선 위에 놓인다
+        beat_t = np.asarray(beat_t, dtype=float)
+        all_t = np.array(sorted(set(n[0] for n in melody + beat + mix)))
+        idx = np.clip(np.searchsorted(beat_t, all_t) - 1, 0, len(beat_t) - 2)
+        half = (beat_t[idx + 1] - beat_t[idx]) / 2
+        ph = ((all_t - beat_t[idx]) % half) / half  # 반 박 안에서 0~1
+        ang = np.angle(np.mean(np.exp(2j * np.pi * ph)))
+        shift = (ang / (2 * np.pi)) * float(np.median(half))  # 음수면 노트가 박보다 앞선다
+        beat_t = beat_t + shift
+        song['beats'] = [round(float(b), 3) for b in beat_t if 0 <= b <= end]
         song.pop('grid', None)
         song['charts'] = {'melody': melody, 'beat': beat, 'mix': mix}
-        print(f"{song['id']:9s} 노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  플릭 m{sum(1 for n in melody if n[4])} b{sum(1 for n in beat if n[4])} x{sum(1 for n in mix if n[4])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
+        print(f"{song['id']:9s} 박 {len(song['beats'])} (보정 {shift * 1000:+.0f}ms)  노트 m{len(melody)} b{len(beat)} x{len(mix)}  롱노트 m{sum(1 for n in melody if n[3])} x{sum(1 for n in mix if n[3])}  플릭 m{sum(1 for n in melody if n[4])} b{sum(1 for n in beat if n[4])} x{sum(1 for n in mix if n[4])}  드럼(킥/스네어/햇) {[sum(1 for n in beat if n[2] == k) for k in range(3)]}")
     data['_안내'] = ('사용자 곡(Suno) 1절쯤을 자른 파일과 채보. 채보는 scripts/songs/build_charts.py 가 재생 파일 그대로를 분석해 만든다: '
                     '실제로 소리가 시작되는 순간(어택)에만 노트를 둔다. 노트는 [초, 레인, 드럼(0 킥 · 1 스네어 · 2 하이햇), 롱노트 누르는 시간(초, 0 이면 탭), 플릭 방향(-1 왼쪽 · 1 오른쪽 · 0 없음)]이고, 두 엄지 규칙은 게임(src/game/rhythm.ts)이 적용한다.')
     json.dump(data, open(JSON, 'w', encoding='utf-8'), ensure_ascii=False)

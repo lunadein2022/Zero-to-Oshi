@@ -424,6 +424,8 @@ export interface Settings {
   rhythmSync?: number;
   /** 리듬 게임 타격음: 반짝(기본, 높고 짧은 '칭') · 드럼(킥 · 스네어 · 하이햇) */
   rhythmSound?: 'spark' | 'drum';
+  /** 리듬 게임 노트 속도: 느림(2초) · 보통(1.6초) · 빠름(1.25초) — 노트가 판정선까지 오는 시간 */
+  rhythmSpeed?: 'slow' | 'normal' | 'fast';
 }
 
 // 등급 · 보너스 종류 (팬카드·코스튬 공용)

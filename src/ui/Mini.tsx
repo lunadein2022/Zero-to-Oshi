@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
 import { emit } from '../core/bus';
 import { loadMeta } from '../game/store';
-import { RHYTHM, judgeOffset, randomChart, rhythmScore, type Chart } from '../game/rhythm';
+import { RHYTHM, judgeOffset, pickNote, randomChart, rhythmScore, subdivision, type Chart } from '../game/rhythm';
 import { PHRASES, PUZZLE, makePuzzle, puzzleScore } from '../game/puzzle';
 import { GOODS, MATCH, adjacent, comboMul, findMove, matchScore, newBoard, nextCombo, play, type Board, type Gem, type Pos } from '../game/match3';
 
@@ -243,6 +243,7 @@ function MiniSession(props: MiniProps): JSX.Element {
           <p>{chart.song.bpm} BPM · {chart.notes.length}노트 · {shownTotal}초{chart.notes.some((n) => n.flick) ? ' · ◀▶ 플릭' : ''}{chart.notes.some((n) => n.hold) ? ' · 롱노트' : ''}</p>
         </div>
         <p className="mg-songcard-how">판정선에 닿을 때 톡! · 길쭉한 노트는 꾹 · 화살표 노트는 누르고 옆으로 쓱</p>
+        <p className="mg-songcard-how small">흐르는 가로선 = 한 박 · 굵은 선 = 마디 · 가운데 흰 줄 노트 = 정박 (판정선이 박마다 두근)</p>
         {loadMeta().settings.rhythmSync === undefined && <small className="mg-sync-hint">소리와 노트가 어긋나 들리면 설정 → 🎧 리듬 싱크 → 자동으로 맞추기</small>}
         <strong className="mg-count" key={countdown}>{countdown}</strong>
       </div>}
@@ -289,45 +290,52 @@ const rankOf = (score: number) => RANKS.find(([, v]) => score >= v)?.[0] ?? 'D';
 /** 랭크 막대 위 위치(%): 랭크 사이를 같은 간격으로 (점수 선은 뒤로 갈수록 촘촘해서 그대로 두면 S · SS 가 붙는다) */
 const RANK_AT = [[0, 0], [25, 19], [45, 38], [70, 57], [90, 76], [97, 95], [100, 100]];
 const barAt = (score: number) => { const i = Math.max(1, RANK_AT.findIndex(([v]) => v >= score)); const [v0, p0] = RANK_AT[i - 1], [v1, p1] = RANK_AT[i]; return p0 + ((Math.min(100, score) - v0) / (v1 - v0 || 1)) * (p1 - p0); };
-function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
+/** 노트가 판정선까지 오는 시간(초): 설정의 노트 속도 */
+const TRAVEL = { slow: 2.0, normal: RHYTHM.travel, fast: 1.25 } as const;
+const LINE = 93; // 트랙 위 판정선 위치(%)
+function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
   const SONG_END = chart.song.duration;
-  const notes = useMemo<Note[]>(() => chart.notes.map((n, id, all) => ({
+  const beats = useMemo(() => chart.song.beats ?? [], [chart]);
+  const notes = useMemo<(Note & { sub: number })[]>(() => chart.notes.map((n, id, all) => ({
     id, lane: n.lane, at: n.at, drum: n.drum ?? LANE_DRUM[n.lane], hold: n.hold ?? 0, flick: n.flick ?? 0, state: 'pending', tail: n.hold ? 'pending' : 'none',
-    chord: all.some((m) => m !== n && Math.abs(m.at - n.at) < 0.001),
+    chord: all.some((m) => m !== n && Math.abs(m.at - n.at) < 0.001), sub: subdivision(n.at, chart.song.beats),
   })), [chart]);
   const total = useMemo(() => notes.length + notes.filter((n) => n.hold).length, [notes]); // 롱노트는 머리 + 꼬리
   const stats = useRef({ perfect: 0, great: 0, good: 0, miss: 0, combo: 0, best: 0 });
   const [combo, setCombo] = useState(0);
   const [judgeShown, setJudgeShown] = useState<Judge | null>(null);
   const [fx, setFx] = useState<HitFx[]>([]);
-  const [flash, setFlash] = useState<number[]>([-9, -9, -9, -9]);
   const [clear, setClear] = useState<Clear | null>(null);
+  const [holdLanes, setHoldLanes] = useState<boolean[]>([false, false, false, false]);
   const holding = useRef<(Note | null)[]>([null, null, null, null]);
   /** 플릭 노트를 누르고 아직 긋지 않은 손가락: 누른 곳(x) · 시각 · 누른 순간의 판정 */
   const flicking = useRef<({ n: Note; x: number; t: number; kind: Hit; dt: number } | null)[]>([null, null, null, null]);
+  const flashAt = useRef<number[]>([-9, -9, -9, -9]);
   const serial = useRef(0);
-  // 판정 시계 = 곡 시계: 첫 박이 실제로 들리는 순간(스피커 지연 포함)부터 잰다. 화면 그리기 주기와 상관없이 누른 순간의 시각을 쓴다
-  const songStart = useRef<number | null>(null);
-  const heard = useRef<(() => number) | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
-  // 소리 지연 보정(설정의 리듬 싱크): 판정 · 노트 위치를 같이 옮긴다. 타격음: 반짝(기본) · 드럼
-  const { sync, drumKit } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, drumKit: st.rhythmSound === 'drum' }; }, []);
-  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 들리고 있었나. 매번 오디오 시계로 다시 잰다 */
-  const songNow = (at = performance.now()) => {
-    if (songStart.current === null) return -1;
-    const start = heard.current ? heard.current() : songStart.current;
-    return Math.min(SONG_END + 1, (at - start) / 1000 - sync);
+  // 설정: 소리 지연 보정(리듬 싱크) · 타격음(반짝/드럼) · 노트 속도
+  const { sync, drumKit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, drumKit: st.rhythmSound === 'drum', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
+  // ===== 곡 시계 =====
+  // 첫 박이 스피커에서 실제로 들리는 시각(오디오 시계)을 기준으로 잰다. 오디오 시계 값은 덩어리로 갱신돼 조금씩 흔들리므로
+  // 매 프레임 부드럽게 따라가게 하고(40ms 넘게 어긋나면 바로 맞춘다), 노트 위치와 판정이 '같은 시계'를 쓴다
+  const songStart = useRef<number | null>(null);
+  const heard = useRef<(() => number) | null>(null);
+  const startEst = useRef<number | null>(null);
+  const syncClock = () => {
+    if (songStart.current === null) return;
+    const h = heard.current ? heard.current() : songStart.current;
+    if (startEst.current === null || Math.abs(h - startEst.current) > 40) startEst.current = h;
+    else startEst.current += (h - startEst.current) * 0.08;
   };
+  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 들리고 있었나 */
+  const songNow = (at = performance.now()) => (startEst.current === null ? -1 : Math.min(SONG_END + 1, (at - startEst.current) / 1000 - sync));
   useEffect(() => {
     if (!active) return;
-    emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t, h) => { songStart.current = t; heard.current = h ?? null; } });
+    emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t, h) => { songStart.current = t; heard.current = h ?? null; startEst.current = null; syncClock(); } });
     return () => emit('song:stop', {});
-  }, [active, chart]);
-  // 노트가 부드럽게 움직이도록 매 프레임 다시 그린다
-  const [, setFrame] = useState(0);
-  useEffect(() => { if (!active) return; let raf = 0; const step = () => { setFrame(f => f + 1); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [active]);
-  // 판정선 위 레인 가운데 화면 좌표 (기울어진 트랙이라 실제 위치를 재서 효과를 그 자리에 띄운다)
+  }, [active, chart]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 판정선 위 레인 가운데 화면 좌표 (기울어진 트랙이라 실제 위치를 재서 효과를 그 자리에 띄운다) · 트랙 높이(px)
   const hwy = useRef<HTMLDivElement>(null);
   const anchors = useRef<(HTMLSpanElement | null)[]>([]);
   const [pos, setPos] = useState<{ x: number[]; y: number; w: number } | null>(null);
@@ -349,7 +357,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     onProgress(rhythmScore(s.perfect, s.great, s.good, total, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · GOOD ${s.good} · MISS ${s.miss} · 최대 ${s.best}콤보`);
   }, [chart, total, onProgress]);
   const burst = (lane: number, kind: HitFx['kind'], now: number, dir = 0) => setFx((old) => [...old.filter((f) => now - f.at < 0.6), { id: ++serial.current, lane, kind, at: now, dir }].slice(-10));
-  /** 타격음. 노트 박자에 곡과 같은 오디오 시계로 울린다 */
+  /** 타격음: 박에 아주 조금(40ms 안) 이르면 박에 맞춰, 더 이르거나 늦으면 바로 울린다 (손을 댄 순간 반응) */
   const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, at: number, drumKind: number, milestone: boolean) => {
     if (drumKit) { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}:${at}`); return; }
     cue('rHit', `${se}:${DRUM_VEL[kind]}:${at}`);
@@ -376,6 +384,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     setJudgeShown({ id: ++serial.current, text: 'MISS' });
     reportSong();
   }, [onEvent, reportSong]);
+  const setHold = (lane: number, n: Note | null) => { holding.current[lane] = n; setHoldLanes(holding.current.map((x) => !!x)); };
   /** 플릭 마무리: 맞는 쪽으로 그으면 누른 순간의 판정 그대로, 반대로 긋거나 안 그으면 GOOD */
   const endFlick = useCallback((lane: number, swiped: number) => {
     const f = flicking.current[lane];
@@ -385,23 +394,22 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     const kind: Hit = ok ? f.kind : 'good';
     f.n.state = kind;
     addHit(kind, lane, songNow(), f.dt, f.n.at, f.n.drum, ok ? 'flick' : 'tap', ok ? f.n.flick : 0);
-  }, [addHit]);
+  }, [addHit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** at: 누른 순간(이벤트 시각). 화면 그리기로 손이 늦게 처리돼도 실제 누른 시각으로 판정한다. x: 누른 곳(플릭용, 키보드는 없음) */
   const tapLane = useCallback((lane: number, at?: number, x?: number) => {
     if (!activeRef.current) return;
     const p = performance.now();
     const now = songNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
     if (now < 0) return;
-    setFlash(f => f.map((v, i) => (i === lane ? now : v)));
-    const n = notes.filter(x => x.lane === lane && x.state === 'pending' && Math.abs(x.at - now) <= RHYTHM.good)
-      .sort((a, b) => Math.abs(a.at - now) - Math.abs(b.at - now))[0];
+    flashAt.current[lane] = now;
+    const n = pickNote(notes.filter((q) => q.lane === lane && q.state === 'pending'), now);
     if (!n) { if (drumKit) cue('drum', `${LANE_DRUM[lane]}:0.35`); else cue('rHit', 'empty:1'); return; } // 빈 곳을 쳐도 작게
     const kind = (judgeOffset(n.at - now) ?? 'good') as Hit;
     if (n.flick && x !== undefined) { n.state = 'flicking'; flicking.current[lane] = { n, x, t: p, kind, dt: n.at - now }; return; } // 긋기를 기다린다
     n.state = kind;
-    if (n.hold) { n.state = 'holding'; holding.current[lane] = n; }
+    if (n.hold) { n.state = 'holding'; setHold(lane, n); }
     addHit(kind, lane, now, n.at - now, n.at, n.drum, n.flick ? 'flick' : 'tap', n.flick);
-  }, [addHit, notes, drumKit]);
+  }, [addHit, notes, drumKit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** 누른 채로 움직였을 때: 플릭 노트면 옆으로 충분히 그었나 */
   const moveLane = useCallback((lane: number, x: number) => {
     const f = flicking.current[lane];
@@ -410,42 +418,59 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     if (Math.abs(x - f.x) >= need) endFlick(lane, x - f.x);
   }, [endFlick, pos]);
   /** 손을 뗐을 때: 롱노트를 너무 일찍 놓으면 꼬리는 MISS, 플릭을 안 긋고 떼면 GOOD */
-  const releaseLane = useCallback((lane: number) => {
+  const releaseLane = useCallback((lane: number, at?: number) => {
     if (flicking.current[lane]) endFlick(lane, 0);
     const n = holding.current[lane];
     if (!n) return;
-    holding.current[lane] = null;
-    const now = songNow();
+    setHold(lane, null);
+    const p = performance.now();
+    const now = songNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
     if (now < n.at + n.hold - HOLD_RELEASE_GRACE) { n.tail = 'miss'; n.state = 'miss'; addMiss(); }
-  }, [addMiss, endFlick]);
+  }, [addMiss, endFlick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ===== 매 프레임: 시계를 맞추고, 지나간 노트 · 끝난 롱노트 · 긋지 않은 플릭을 처리한 뒤 다시 그린다 =====
+  const [, setFrame] = useState(0);
+  const logic = useRef({ addHit, addMiss, endFlick, onFinish });
+  logic.current = { addHit, addMiss, endFlick, onFinish };
+  const clearRef = useRef(false);
   useEffect(() => {
     if (!active) return;
-    const now = songNow();
-    for (const n of notes) {
-      // 지나간 노트는 MISS (롱노트면 꼬리까지)
-      if (n.state === 'pending' && now - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; addMiss(n.hold ? 2 : 1); }
-      // 롱노트를 끝까지 누르면 꼬리 PERFECT
-      if (n.state === 'holding' && now >= n.at + n.hold) {
-        n.state = 'perfect'; n.tail = 'ok'; holding.current[n.lane] = null;
-        addHit('perfect', n.lane, now, 0, n.at + n.hold, 2, 'tail');
+    let raf = 0;
+    const step = () => {
+      syncClock();
+      const t = songNow();
+      const L = logic.current;
+      if (t >= 0) {
+        for (const n of notes) {
+          if (n.at - t > 0.5) break; // 노트는 시간 순서
+          if (n.state === 'pending' && t - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; L.addMiss(n.hold ? 2 : 1); }
+          else if (n.state === 'holding' && t >= n.at + n.hold) {
+            n.state = 'perfect'; n.tail = 'ok'; setHold(n.lane, null);
+            L.addHit('perfect', n.lane, t, 0, n.at + n.hold, 2, 'tail');
+          }
+        }
+        for (let l = 0; l < 4; l++) { const f = flicking.current[l]; if (f && performance.now() - f.t > FLICK_WAIT * 1000) L.endFlick(l, 0); }
       }
-    }
-    // 누르고 긋지 않은 채 시간이 지난 플릭
-    for (let l = 0; l < 4; l++) { const f = flicking.current[l]; if (f && performance.now() - f.t > FLICK_WAIT * 1000) endFlick(l, 0); }
-    // 곡이 끝나면: 가운데 LIVE CLEAR / FULL COMBO / ALL PERFECT 를 잠깐 띄우고 끝낸다
-    if (now >= SONG_END + 0.4 && !clear) {
-      const s = stats.current;
-      const c: Clear = s.miss === 0 && s.great === 0 && s.good === 0 && s.perfect > 0 ? 'ALL PERFECT' : s.miss === 0 && s.perfect + s.great + s.good > 0 ? 'FULL COMBO' : 'LIVE CLEAR';
-      setClear(c);
-      if (c !== 'LIVE CLEAR') cue('rHit', 'star:1');
-      window.setTimeout(onFinish, 1700);
-    }
-  }, [active, elapsed, notes, addHit, addMiss, endFlick, onFinish, SONG_END, clear]);
+      // 곡이 끝나면: 가운데 LIVE CLEAR / FULL COMBO / ALL PERFECT 를 잠깐 띄우고 끝낸다
+      if (t >= SONG_END + 0.4 && !clearRef.current) {
+        clearRef.current = true;
+        const st = stats.current;
+        const c: Clear = st.miss === 0 && st.great === 0 && st.good === 0 && st.perfect > 0 ? 'ALL PERFECT' : st.miss === 0 && st.perfect + st.great + st.good > 0 ? 'FULL COMBO' : 'LIVE CLEAR';
+        setClear(c);
+        if (c !== 'LIVE CLEAR') cue('rHit', 'star:1');
+        window.setTimeout(() => logic.current.onFinish(), 1700);
+      }
+      setFrame((f) => f + 1);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [active, notes, SONG_END]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!active) return;
     const key = (e: KeyboardEvent) => ['a', 's', 'd', 'f'].indexOf(e.key.toLowerCase());
     const down = (e: KeyboardEvent) => { const l = key(e); if (l !== -1 && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); tapLane(l, e.timeStamp); } };
-    const up = (e: KeyboardEvent) => { const l = key(e); if (l !== -1) releaseLane(l); };
+    const up = (e: KeyboardEvent) => { const l = key(e); if (l !== -1) releaseLane(l, e.timeStamp); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, [active, tapLane, releaseLane]);
@@ -456,13 +481,14 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
   shown.current += (score100 * 10000 - shown.current) * 0.22;
   if (Math.abs(score100 * 10000 - shown.current) < 1) shown.current = score100 * 10000;
   const rank = rankOf(score100);
-  // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다
-  const travel = RHYTHM.travel;
-  const LINE = 93; // 트랙 위 판정선 위치(%)
+  // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다. 화면에 들어온 노트 · 박자선만 그린다
   const t = songNow();
   const yOf = (time: number) => LINE - ((time - t) / travel) * LINE;
-  const live = t >= 0 ? notes.filter(n => (n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.good + 0.02) || (n.state === 'holding')
-    || (n.hold > 0 && n.state === 'pending' && n.at - t < travel)) : [];
+  const live = t >= 0 ? notes.filter((n) => (n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.good + 0.02) || n.state === 'holding') : [];
+  let beatNo = -1;
+  const beatLines: { i: number; b: number }[] = [];
+  if (t >= -travel) for (let i = 0; i < beats.length; i++) { const b = beats[i]; if (b <= t) beatNo = i; if (b < t - 0.05) continue; if (b - t > travel) break; beatLines.push({ i, b }); }
+  const now = t;
   return <div className="mg-song-body">
     <div className="mg-song-title">♫ {chart.song.title} <small>{chart.name} 채보 · {chart.song.bpm} BPM · {notes.length}노트</small></div>
     <div className="mg-rank" aria-label={`랭크 ${rank} · 점수 ${Math.round(shown.current)}`}>
@@ -477,8 +503,10 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
     </div>
     <div className="mg-highway" ref={hwy}>
       <div className="mg-track" aria-hidden="true">
-        {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane} ${t - flash[lane] < 0.12 ? 'mg-lane-flash' : ''} ${holding.current[lane] ? 'mg-lane-hold' : ''}`} />)}
+        {[0, 1, 2, 3].map(lane => <div key={lane} className={`mg-lane mg-lane-${lane}${now - flashAt.current[lane] < 0.12 ? ' mg-lane-flash' : ''}${holdLanes[lane] ? ' mg-lane-hold' : ''}`} />)}
+        {beatLines.map(({ i, b }) => <span key={'b' + i} className={'mg-beatline' + (i % 4 === 0 ? ' bar' : '')} style={{ top: `${yOf(b)}%` }} />)}
         <div className="mg-judgement-line" style={{ top: `${LINE}%` }} />
+        {beatNo >= 0 && <div key={'p' + beatNo} className={'mg-beatpulse' + (beatNo % 4 === 0 ? ' bar' : '')} style={{ top: `${LINE}%` }} />}
         <div className="mg-judgement-line mg-jl2" style={{ top: `${LINE + 2.4}%` }} />
         {[0, 1, 2, 3].map(lane => <span key={lane} className="mg-anchor" ref={(el) => { anchors.current[lane] = el; }} style={{ left: `${lane * 25 + 12.5}%`, top: `${LINE}%` }} />)}
         {live.map(n => {
@@ -486,7 +514,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
           const top = Math.max(0, yOf(n.at + n.hold));
           return <span key={n.id}>
             {n.hold > 0 && yOf(head) > 0 && <span className={'mg-ribbon' + (n.state === 'holding' ? ' on' : '')} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${top}%`, height: `${Math.max(0, Math.min(LINE, yOf(head)) - top)}%` }} />}
-            {n.state !== 'holding' && <span className={`mg-note mg-note-${n.lane}${n.chord ? ' mg-note-chord' : ''}${n.hold ? ' mg-note-hold' : ''}${n.flick ? ' mg-note-flick' : ''}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${yOf(n.at)}%` }}>
+            {n.state !== 'holding' && <span className={`mg-note mg-note-${n.lane}${n.chord ? ' mg-note-chord' : ''}${n.hold ? ' mg-note-hold' : ''}${n.flick ? ' mg-note-flick' : ''}${n.sub ? ` mg-sub${n.sub}` : ''}`} style={{ left: `${n.lane * 25 + 12.5}%`, top: `${yOf(n.at)}%` }}>
               {n.flick !== 0 && <i className={`mg-arrow ${n.flick < 0 ? 'l' : 'r'}`} />}
             </span>}
           </span>;
@@ -502,7 +530,7 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
             {SPARKS.slice(0, f.kind === 'good' ? 5 : f.kind === 'great' ? 8 : 12).map((sp, i) => <i key={i} className="mg-spark" style={{ ['--dx' as string]: `${sp.dx + f.dir * 50}px`, ['--dy' as string]: `${sp.dy}px`, animationDelay: `${(i % 3) * 18}ms` } as CSSProperties} />)}
           </span>
         ))}
-        {[0, 1, 2, 3].map(l => holding.current[l] && <span key={'h' + l} className="mg-holdfx" style={{ left: pos.x[l], top: pos.y, ['--lw' as string]: `${pos.w}px` } as CSSProperties}><i /><i /><i /></span>)}
+        {[0, 1, 2, 3].map(l => holdLanes[l] && <span key={'h' + l} className="mg-holdfx" style={{ left: pos.x[l], top: pos.y, ['--lw' as string]: `${pos.w}px` } as CSSProperties}><i /><i /><i /></span>)}
         {judgeShown && <div key={judgeShown.id} className={`mg-judge mg-judge-${judgeShown.text.toLowerCase()}`} style={{ top: pos.y - Math.max(70, pos.w * 0.9) }}>
           {judgeShown.side && <small>{judgeShown.side === 'EARLY' ? 'FAST' : 'SLOW'} {judgeShown.ms}ms</small>}<b>{judgeShown.text}</b>
         </div>}
@@ -513,7 +541,8 @@ function SongStage({ active, elapsed, onProgress, onEvent, chart, onFinish }: St
         {[0, 1, 2, 3].map(lane => <button type="button" key={lane} className={`mg-tap mg-lane-${lane}`} aria-label={`${lane + 1}번 레인`} disabled={!active}
           onPointerDown={event => { event.preventDefault(); try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* 가상 입력 */ } tapLane(lane, event.timeStamp, event.clientX); }}
           onPointerMove={event => moveLane(lane, event.clientX)}
-          onPointerUp={() => releaseLane(lane)} onPointerCancel={() => releaseLane(lane)} onLostPointerCapture={() => releaseLane(lane)}
+          onPointerUp={event => releaseLane(lane, event.timeStamp)} onPointerCancel={() => releaseLane(lane)} onLostPointerCapture={() => releaseLane(lane)}
+          onContextMenu={event => event.preventDefault()}
           onClick={event => { if (event.detail === 0) { tapLane(lane); releaseLane(lane); } }}>
           <span className="mg-lane-key">{['A', 'S', 'D', 'F'][lane]}</span>
         </button>)}

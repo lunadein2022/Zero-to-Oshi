@@ -360,3 +360,21 @@
 .mg-songcard .mg-count { position: relative; font-size: 56px; margin-top: 4px; text-shadow: 0 0 8px #ff7fd0, 0 0 22px #a98bff; }
 .mg-songcard .mg-sync-hint { position: relative; }
 @media (prefers-reduced-motion: reduce) { .mg-lasers i, .mg-songcard-band, .mg-clear b, .mg-clear i, .mg-arrow::before, .mg-arrow::after, .mg-streak { animation-duration: .01s; animation-iteration-count: 1; } }
+
+/* =====================================================================
+   리듬 다듬기: 터치가 스크롤로 빠지지 않게 · 박자선 · 판정선 고동 · 정박 표시
+   ===================================================================== */
+/* 레인을 누른 손가락이 조금 미끄러져도 브라우저가 스크롤/확대로 가져가지 않게 (롱노트 · 플릭이 끊기던 원인) */
+.mg-song .mg-highway, .mg-song .mg-tapzones, .mg-song .mg-tap { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* 박자선: 한 박마다 가는 선, 마디(네 박)마다 굵은 선 */
+.mg-beatline { position: absolute; left: 0; right: 0; height: .35%; transform: translateY(-50%); background: rgba(255, 255, 255, .16); pointer-events: none; }
+.mg-beatline.bar { height: .7%; background: linear-gradient(90deg, rgba(255, 143, 208, .15), rgba(255, 255, 255, .55) 50%, rgba(169, 139, 255, .15)); box-shadow: 0 0 8px rgba(255, 170, 230, .45); }
+/* 판정선: 박마다 한 번 고동 (마디 첫 박은 크게). 투명도만 바뀌는 가벼운 덧칠 */
+.mg-beatpulse { position: absolute; left: 0; right: 0; height: 4%; transform: translateY(-50%); pointer-events: none; background: linear-gradient(transparent, rgba(255, 255, 255, .55) 50%, transparent); opacity: 0; animation: mg-beatpulse .22s ease-out; }
+.mg-beatpulse.bar { height: 7%; background: linear-gradient(transparent, rgba(255, 190, 235, .85) 50%, transparent); }
+@keyframes mg-beatpulse { from { opacity: 1; } to { opacity: 0; } }
+/* 정박 노트: 가운데 하얀 줄 (박자선 위에 딱 얹힌 노트) · 16분 노트는 살짝 작게 */
+.mg-song .mg-note.mg-sub4::after { content: ''; position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 6px #fff; border-radius: 2px; }
+.mg-song .mg-note.mg-sub16 { width: 18%; }
+@media (prefers-reduced-motion: reduce) { .mg-beatpulse { display: none; } }
+.mg-songcard-how.small { margin-top: 2px; font-size: 11.5px; opacity: .9; }

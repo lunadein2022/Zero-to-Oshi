@@ -303,6 +303,8 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
 // 박자 맞추기: 노트보다 조금 일찍 쳤으면 그 노트의 정확한 박자에, 곡과 같은 오디오 시계로 울린다(곡 시작 시각 + 노트 시각).
 // 늦게 쳤으면 바로 울린다. 그래서 타격음이 곡 리듬에 붙어서 들린다.
 let songT0: number | null = null; // 지금 연주 중인 곡이 시작된 오디오 시각
+/** 타격음을 박에 붙이는 범위(초): 박보다 이만큼 안으로 일찍 치면 박에 맞춰 울리고, 더 일찍 치면 바로 울린다 (누른 순간의 반응이 먼저) */
+const SNAP = 0.04;
 function noiseAt(c: BaseAudioContext, dest: AudioNode, when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 0.7, atk = 0.0005) {
   const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -324,7 +326,7 @@ export function drum(kind: number, vel = 1, songAt?: number) {
   if (!c || !master) return;
   const now = c.currentTime;
   let when = now;
-  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < 0.25) when = t; }
+  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < SNAP) when = t; }
   drumAt(c, kind, vel, when);
 }
 function drumAt(c: AudioContext, kind: number, vel: number, when: number) {
@@ -374,7 +376,7 @@ export function hitSe(type: HitSe, vel = 1, songAt?: number) {
   if (!c || !master) return;
   const now = c.currentTime;
   let when = now;
-  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < 0.25) when = t; }
+  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < SNAP) when = t; }
   const bus = drums ?? master;
   const out = c.createGain();
   out.gain.value = type === 'empty' ? 0.3 : Math.max(0.35, Math.min(1, vel));

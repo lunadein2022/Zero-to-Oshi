@@ -185,6 +185,14 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
           ))}
         </div>
       </div>
+      <div className="toggle seg-pick">
+        <span>🎼 노트 속도</span>
+        <div className="seg">
+          {([['slow', '느림'], ['normal', '보통'], ['fast', '빠름']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={(s.rhythmSpeed ?? 'normal') === k ? 'on' : ''} onClick={() => set({ rhythmSpeed: k })}>{l}</button>
+          ))}
+        </div>
+      </div>
       {calib && <SyncCalibrate onDone={(ms) => { setCalib(false); if (ms !== null) set({ rhythmSync: ms }); }} />}
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
