@@ -107,14 +107,14 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
 const TRASH_N = 12;
 function RoomTrash({ g, act, onSay }: { g: GameState; act: Act; onSay: (t: string) => void }) {
   const n = trashCount(g);
-  if (!n) return roomMood(g) === 'shiny' ? <div className="room-shine" aria-hidden>✨</div> : null;
+  if (!n) return roomMood(g) === 'shiny' ? <div className="room-shine" aria-hidden>{[0, 3, 5].map((k, i) => <img key={k} src={asset(`sparkle_${k}`)} alt="" className={'sp sp' + i} />)}</div> : null;
   return <div className={'room-trash m-' + roomMood(g)}>
     {Array.from({ length: Math.min(n, 13) }, (_, i) => {
       const x = (i * 37 + 11) % 86, y = 62 + ((i * 53) % 30);
       return <button key={i} type="button" className="trash" style={{ left: `${x + 4}%`, top: `${y}%`, animationDelay: `${i * 0.12}s` }} aria-label="치우기"
         onPointerDown={(e) => { e.stopPropagation(); let r: { done: boolean; hearts: number } | null = null; act((s) => { r = tidy(s); }); const res = r as { done: boolean; hearts: number } | null; cue('pop'); if (res?.done) { cue('bonus'); onSay(`반짝반짝! 💖+${res.hearts}`); } }}><img src={asset(`trash_${(i * 5) % TRASH_N}`)} alt="" draggable={false} /></button>;
     })}
-    {roomMood(g) === 'filthy' && <div className="room-dust" aria-hidden />}
+    {(roomMood(g) === 'filthy' || roomMood(g) === 'messy') && <img className={'room-dust m-' + roomMood(g)} src={asset('room_dust')} alt="" aria-hidden />}
   </div>;
 }
 export type SideKey = 'phone' | 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
@@ -192,7 +192,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
   const m2 = g.flags.includes('model2');
   return (
     <div className="tap-host" ref={host} data-tut="char">
-      <Avatar frame="bust" outfit={g.outfit} expr={face?.expr ?? (roomMood(g) === 'messy' || roomMood(g) === 'filthy' ? 'sad' : idleExpr) ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className={'hub-avatar' + (roomMood(g) === 'filthy' ? ' grubby' : '')} model2={m2}
+      <Avatar frame="bust" outfit={g.outfit} expr={face?.expr ?? (roomMood(g) === 'filthy' ? 'neutral' : roomMood(g) === 'messy' ? 'sad' : idleExpr) ?? 'neutral'} pose={face?.pose ?? null} reduce={reduce} className="hub-avatar" sheet={roomMood(g) === 'filthy' ? `tired/${g.outfit}.webp` : undefined} model2={m2}
         motion={face?.motion ?? ''} onTap={tap} />
       {say && <div className="bubble tap-say" key={say}>{say}</div>}
       <RoomTrash g={g} act={act} onSay={(t) => { setSay(t); clearTimeout(sayTimer.current); sayTimer.current = window.setTimeout(() => setSay(null), 1800); }} />

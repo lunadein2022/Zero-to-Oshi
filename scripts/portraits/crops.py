@@ -1,6 +1,6 @@
 # 캐릭터 그림(public/assets/portraits)마다 머리 꼭대기 · 발끝 · 얼굴 가운데를 재서 src/data/portraitCrops.json 에 쓴다.
 # 게임은 이 값으로 세 구도(얼굴 위주 face · 허리까지 상반신 bust · 허벅지까지 thigh)를 잘라 보여 준다 (src/ui/common.tsx Portrait).
-# 두 표정이 한 장에 있는 그림(<캐릭터>.png · cbt/*.webp)은 왼쪽(#0) · 오른쪽(#1)을 따로 잰다.
+# 두 표정이 한 장에 있는 그림(<캐릭터>.png · cbt/*.webp · tired/*.webp 꾀죄죄)은 왼쪽(#0) · 오른쪽(#1)을 따로 잰다.
 # 실행: python scripts/portraits/crops.py  (그림을 바꾸거나 더하면 다시)
 import json, os, sys
 import numpy as np
@@ -27,7 +27,7 @@ def measure(a):
     return {'w': w, 'h': h, 'top': round(top / h, 4), 'bottom': round(bot / h, 4), 'headX': round(head / w, 4), 'bodyX': round(body / w, 4)}
 
 out = {}
-for name in sorted(os.listdir(DIR)) + ['cbt/' + n for n in sorted(os.listdir(os.path.join(DIR, 'cbt')))]:
+for name in sorted(os.listdir(DIR)) + [f'{sub}/{n}' for sub in ('cbt', 'tired') for n in sorted(os.listdir(os.path.join(DIR, sub)))]:
     p = os.path.join(DIR, name)
     if os.path.isdir(p) or not name.lower().endswith(('.png', '.webp')): continue
     im = Image.open(p).convert('RGBA')

@@ -182,20 +182,22 @@ export function ReactionPortrait({ char, sheet, alternate = false, thumb = false
   return <Portrait char={char} sheet={sheet} reaction alternate={alternate} frame={frame} className={thumb ? 'cthumb' : 'reaction-portrait'} locked={locked} />;
 }
 
-export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, onTap, previewHanbok, frame = 'thigh' }: {
+export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, onTap, previewHanbok, frame = 'thigh', sheet }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
   previewHanbok?: boolean;
+  /** 두 표정 그림을 바꿔 끼우기 (예: tired/<캐릭터>.webp 꾀죄죄) */
+  sheet?: string;
   /** 구도: 얼굴 위주 · 허리까지 상반신 · 허벅지까지 (기본) */
   frame?: Frame;
   onTap?: (e: React.PointerEvent) => void;
 }) {
   const show = pose ?? expr;
-  const reaction = !previewHanbok && LOOKS[outfit] === 'reaction';
+  const reaction = !previewHanbok && (!!sheet || LOOKS[outfit] === 'reaction');
   return (
     <div className={'avatar full-portrait ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
         {previewHanbok ? <WearFigure outfit={outfit} body={`wear/${outfit}_body_5`} hair={`wear/${outfit}_hair_5`} pin={`wear/${outfit}_pin_5`} /> :
-          <Portrait char={outfit} sheet={reaction ? LOOKS['sheet_' + outfit] : undefined} reaction={reaction} frame={frame} className="reaction-portrait"
+          <Portrait char={outfit} sheet={sheet ?? (reaction ? LOOKS['sheet_' + outfit] : undefined)} reaction={reaction} frame={frame} className="reaction-portrait"
             alternate={reaction && ['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} />}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
