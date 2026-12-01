@@ -5,6 +5,13 @@ export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '3.41', date: '2026-12-01',
+    notes: [
+      '🎵 리듬 타격음이 노래 박에 딱 맞게 들려요: 치는 동안 다가오는 노트의 타격음을 노래와 같은 시계로 미리 걸어 둬서, 폰의 소리 지연만큼 늦게 들리던 문제를 없앴어요',
+      '⏱️ 설정 → 타격음 타이밍: 🎵 박에 맞춰(기본) · 👆 누를 때',
+    ],
+  },
+  {
     version: '3.40', date: '2026-12-01',
     notes: [
       '🎼 리듬 채보를 다시 만들었어요: 박자선이 고르게 흐르고, 노트가 박자선 · 반 박 위에 정확히 놓여요 (셔플 곡은 셋잇단 격자)',
