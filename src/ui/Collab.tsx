@@ -5,7 +5,7 @@ import { COLLAB, RIVAL_BY_ID } from '../data/rivals';
 import { TOPIC_LABEL } from '../game/data';
 import { beginRound, quitCollab, recordRound, rivalsFor, startCollab, type CollabResult } from '../game/collab';
 import type { GameState, Topic } from '../game/types';
-import { portraitUrl, Avatar, Modal, RewardRow, Sheet, asset } from './common';
+import { Portrait, Avatar, Modal, RewardRow, Sheet, asset } from './common';
 import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 import { cue, voice } from './cue';
@@ -24,7 +24,7 @@ export function CollabPick({ g, act, onClose }: { g: GameState; act: Act; onClos
           const wins = g.rivalWins?.[r.id] ?? 0;
           return (
             <button key={r.id} className="rival" style={{ ['--rc' as string]: c.color }} data-sfx="live" onClick={() => { act((s) => { startCollab(s, r.id); }); onClose(); }}>
-              <span className="rv-face" style={{ backgroundImage: `url(${portraitUrl(r.char)})` }} />
+              <span className="rv-face"><Portrait char={r.char} frame="face" /></span>
               <div className="rv-info">
                 <b>{c.name} <small>{c.title}</small></b>
                 <span className="rv-stars">{stars(r.rating)}</span>
@@ -75,9 +75,9 @@ export function CollabScreen({ g, act, reduce, onFinish }: { g: GameState; act: 
         {round === 0 && !c.playing && <button className="btn small ghost" onClick={() => act((s) => quitCollab(s))}>그만두기</button>}
       </div>
       <div className="cb-stage">
-        <div className="cb-side"><Avatar outfit={g.outfit} expr={last && last.me > last.them ? 'happy' : last ? 'sad' : 'neutral'} reduce={reduce} className="cb-avatar" model2={g.flags.includes('model2')} /><b>{g.name}</b></div>
+        <div className="cb-side"><Avatar frame="bust" outfit={g.outfit} expr={last && last.me > last.them ? 'happy' : last ? 'sad' : 'neutral'} reduce={reduce} className="cb-avatar" model2={g.flags.includes('model2')} /><b>{g.name}</b></div>
         <div className="cb-vs">VS</div>
-        <div className="cb-side"><Avatar outfit={r.char} expr={last && last.them >= last.me ? 'happy' : last ? 'sad' : 'neutral'} reduce={reduce} className="cb-avatar" /><b>{rc.name}</b></div>
+        <div className="cb-side"><Avatar frame="bust" outfit={r.char} expr={last && last.them >= last.me ? 'happy' : last ? 'sad' : 'neutral'} reduce={reduce} className="cb-avatar" /><b>{rc.name}</b></div>
       </div>
       <div className="cb-rounds">
         {COLLAB.rounds.map((t, i) => {

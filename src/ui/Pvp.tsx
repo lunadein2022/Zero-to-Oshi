@@ -10,7 +10,7 @@ import * as net from '../net/session';
 import { emotesOpen } from '../game/level';
 import { EMOTES } from '../data/emotes'; // 방송인 레벨에 따라 앞에서부터 열린다
 import type { Status } from '../net/transport';
-import { portraitUrl, Avatar, Sheet, asset } from './common';
+import { Portrait, Avatar, Sheet, asset } from './common';
 import { cue, voice } from './cue';
 import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
@@ -75,7 +75,7 @@ export function PvpLobby({ g, act, onClose, onNpc }: { g: GameState; act: Act; o
         {peers.length === 0 && status === 'online' && <p className="muted">지금은 다른 접속자가 없어요.</p>}
         {peers.map(({ p, queue: q }) => (
           <div key={p.id} className="pvp-peer">
-            <span className="rv-face" style={{ backgroundImage: `url(${portraitUrl(outfitOf(p.char))})` }} />
+            <span className="rv-face"><Portrait char={outfitOf(p.char)} frame="face" /></span>
             <div><b>{p.name}{p.title && <i className="pvp-title">🏅 {p.title}</i>}</b><small>Lv.{p.lv} · 팔로워 {short(p.followers)}{q ? ' · 매칭 중' : ''}</small></div>
             <button className="btn small" disabled={!ok} onClick={() => { lb?.invite(p.id); setMsg(`${p.name} 님에게 도전 신청을 보냈어요`); }}>도전</button>
           </div>
@@ -164,12 +164,12 @@ export function PvpScreen({ g, act, reduce, onFinish }: { g: GameState; act: Act
       <div className="cb-stage">
         <div className="cb-side">
           {emote?.mine && <span className="pvp-bubble" key={emote.id}>{emote.text}</span>}
-          <Avatar outfit={g.outfit} expr={last ? (last.me > last.them ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" model2={g.flags.includes('model2')} /><b>{g.name}</b>
+          <Avatar frame="bust" outfit={g.outfit} expr={last ? (last.me > last.them ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" model2={g.flags.includes('model2')} /><b>{g.name}</b>
         </div>
         <div className="cb-vs">VS</div>
         <div className="cb-side">
           {emote && !emote.mine && <span className="pvp-bubble" key={emote.id}>{emote.text}</span>}
-          <Avatar outfit={outfitOf(m.opp.char)} expr={gone ? 'sad' : last ? (last.them >= last.me ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" />
+          <Avatar frame="bust" outfit={outfitOf(m.opp.char)} expr={gone ? 'sad' : last ? (last.them >= last.me ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" />
           <b>{m.opp.name} <small>Lv.{m.opp.lv}{gone ? ' · 연결 끊김' : oppReady ? ' · 준비 완료' : ''}</small></b>
         </div>
       </div>

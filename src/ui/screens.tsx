@@ -89,7 +89,7 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
   return (
     <div className="channel">
       <div className="ch-card" style={{ backgroundImage: `url(${asset('bg_studio')})` }}>
-        <Avatar outfit={g.outfit} expr="wink" className="ch-avatar" model2={g.flags.includes('model2')} />
+        <Avatar frame="bust" outfit={g.outfit} expr="wink" className="ch-avatar" model2={g.flags.includes('model2')} />
         <div className="ch-info">
           <b className="ch-name">{g.name}</b>
           <span className="ch-tier">{tierName(g.lv)}</span>

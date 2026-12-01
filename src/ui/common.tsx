@@ -1,4 +1,5 @@
 import './portraits.css';
+import portraitCrops from '../data/portraitCrops.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SKILL_LABEL } from '../game/data';
 import type { Expr, Outfit, Pose, Reward, StatDelta } from '../game/types';
@@ -140,34 +141,52 @@ export function WearFigure({ outfit, body, hair, pin, thumbnail }: {
 export const portraitUrl = (char: string, paired = false) =>
   `${import.meta.env.BASE_URL}assets/portraits/${char}${paired ? '' : '-base'}.png`;
 
-// The two reactions share one sheet. Its native half-width determines the viewport.
-/** 신의상 두 표정 그림 주소: sheet(assets/portraits/ 아래 경로)가 있으면 그것, 없으면 캐릭터 기본 신의상 */
-export const sheetUrl = (char: string, sheet?: string) => (sheet ? `${import.meta.env.BASE_URL}assets/portraits/${sheet}` : portraitUrl(char, true));
-export function ReactionPortrait({ char, sheet, alternate = false, thumb = false, locked = false }: {
-  char: string; sheet?: string; alternate?: boolean; thumb?: boolean; locked?: boolean;
+// ===== 캐릭터 구도: 얼굴 위주(face) · 허리까지 상반신(bust) · 허벅지까지(thigh) =====
+// 그림마다 머리 꼭대기 · 발끝 · 얼굴 가운데를 미리 재 둔 값(src/data/portraitCrops.json, scripts/portraits/crops.py)으로 자른다.
+// 두 표정이 한 장인 그림은 왼쪽(평소) · 오른쪽(웃음) 반쪽을 따로 쓴다.
+export type Frame = 'face' | 'bust' | 'thigh';
+/** 구도별: 위에서부터 키의 몇 %까지 · 가로/세로 비 · 가로 가운데 기준 */
+const FRAME: Record<Frame, { h: number; aspect: number; x: 'head' | 'mix' | 'body' }> = {
+  face: { h: 0.25, aspect: 0.95, x: 'head' },
+  bust: { h: 0.47, aspect: 0.78, x: 'mix' },
+  thigh: { h: 0.72, aspect: 0.6, x: 'body' },
+};
+type Crop = { w: number; h: number; top: number; bottom: number; headX: number; bodyX: number };
+const CROPS = portraitCrops as Record<string, Crop>;
+/** 그림 주소와 구도 키: 기본 전신(-base) · 신의상(두 표정, 반쪽 0/1) */
+export function portraitSrc(char: string, opts: { sheet?: string; reaction?: boolean; alternate?: boolean } = {}) {
+  const paired = !!(opts.sheet || opts.reaction);
+  const file = opts.sheet ?? (paired ? `${char}.png` : `${char}-base.png`);
+  return { url: `${import.meta.env.BASE_URL}assets/portraits/${file}`, key: paired ? `${file}#${opts.alternate ? 1 : 0}` : file, half: paired ? (opts.alternate ? 1 : 0) : -1 };
+}
+export function Portrait({ char, sheet, reaction, alternate = false, frame = 'thigh', className, locked }: {
+  char: string; sheet?: string; reaction?: boolean; alternate?: boolean; frame?: Frame; className?: string; locked?: boolean;
 }) {
-  const url = sheetUrl(char, sheet);
-  const [size, setSize] = useState<[number, number] | null>(null);
-  useEffect(() => {
-    let active = true;
-    const img = new Image();
-    setSize(null);
-    img.onload = () => { if (active) setSize([img.naturalWidth / 2, img.naturalHeight]); };
-    img.src = url;
-    return () => { active = false; img.onload = null; };
-  }, [url]);
-  return <svg className={thumb ? 'cthumb' : 'reaction-portrait'} aria-hidden="true"
-    style={{ filter: locked ? 'brightness(0)' : undefined }} viewBox={size ? `0 0 ${size[0]} ${size[1]}` : undefined}
-    preserveAspectRatio="xMidYMax meet">
-    {size && <svg width={size[0]} height={size[1]} overflow="hidden">
-      <image href={url} x={alternate ? -size[0] : 0} width={size[0] * 2} height={size[1]} />
-    </svg>}
+  const { url, key, half } = portraitSrc(char, { sheet, reaction, alternate });
+  const c = CROPS[key];
+  const style = locked ? { filter: 'brightness(0)' } : undefined;
+  if (!c) return <img className={className} src={url} alt="" draggable={false} style={style} />; // 아직 재지 않은 그림은 통째로
+  const f = FRAME[frame], H = (c.bottom - c.top) * c.h, top = c.top * c.h;
+  const ch = (f.h + 0.015) * H, cw = ch * f.aspect;
+  const cx = (f.x === 'head' ? c.headX : f.x === 'body' ? c.bodyX : (c.headX + c.bodyX) / 2) * c.w;
+  return <svg className={className} viewBox={`${cx - cw / 2} ${top - 0.015 * H} ${cw} ${ch}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" style={style}>
+    <svg width={c.w} height={c.h} overflow="hidden">
+      <image href={url} x={half > 0 ? -c.w : 0} width={half >= 0 ? c.w * 2 : c.w} height={c.h} />
+    </svg>
   </svg>;
 }
+/** 신의상 썸네일 (뽑기 · 옷장 · 성장): 허벅지까지 */
+export function ReactionPortrait({ char, sheet, alternate = false, thumb = false, locked = false, frame = 'thigh' }: {
+  char: string; sheet?: string; alternate?: boolean; thumb?: boolean; locked?: boolean; frame?: Frame;
+}) {
+  return <Portrait char={char} sheet={sheet} reaction alternate={alternate} frame={frame} className={thumb ? 'cthumb' : 'reaction-portrait'} locked={locked} />;
+}
 
-export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, onTap, previewHanbok }: {
+export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, onTap, previewHanbok, frame = 'thigh' }: {
   outfit: Outfit; expr: Expr; pose?: Pose | null; talking?: boolean; reduce?: boolean; className?: string; model2?: boolean; motion?: string;
   previewHanbok?: boolean;
+  /** 구도: 얼굴 위주 · 허리까지 상반신 · 허벅지까지 (기본) */
+  frame?: Frame;
   onTap?: (e: React.PointerEvent) => void;
 }) {
   const show = pose ?? expr;
@@ -176,8 +195,8 @@ export function Avatar({ outfit, expr, pose, reduce, className, model2, motion, 
     <div className={'avatar full-portrait ' + (className ?? '') + (reduce ? '' : ' breathe') + (model2 ? ' model2' : '')} onPointerDown={onTap}>
       <div className={'avatar-motion ' + (reduce ? '' : motion ?? '')}>
         {previewHanbok ? <WearFigure outfit={outfit} body={`wear/${outfit}_body_5`} hair={`wear/${outfit}_hair_5`} pin={`wear/${outfit}_pin_5`} /> :
-          reaction ? <ReactionPortrait char={outfit} sheet={LOOKS['sheet_' + outfit]} alternate={['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} /> :
-          <img className="on" src={portraitUrl(outfit)} alt="" draggable={false} />}
+          <Portrait char={outfit} sheet={reaction ? LOOKS['sheet_' + outfit] : undefined} reaction={reaction} frame={frame} className="reaction-portrait"
+            alternate={reaction && ['shy','panic','pout','sad','heart','happy','laugh','aegyo'].includes(show)} />}
       </div>
       {!reduce && expr === 'heart' && <span className="emote e-heart">💖</span>}
       {!reduce && (expr === 'happy' || expr === 'laugh') && !pose && <span className="emote e-spark">✨</span>}

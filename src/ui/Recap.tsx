@@ -28,7 +28,7 @@ export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce
   return createPortal(
     <div className={'lr' + (room ? ' lr-b' : '')} style={{ ...broadcastVars, ['--bg' as string]: `url("${absUrl(land(room ? 'stage.webp' : 'concert.webp'))}")` }} role="dialog" aria-label="오늘의 방송 결산">
       {!reduce && (log.grade === 'S' || log.grade === 'A') && <Confetti n={24} />}
-      {<Avatar outfit={log.outfit} expr={log.grade === 'C' ? 'sad' : 'happy'} pose={log.grade === 'S' ? 'cheer' : null} className="portrait" reduce={reduce} />}
+      {<Avatar frame="bust" outfit={log.outfit} expr={log.grade === 'C' ? 'sad' : 'happy'} pose={log.grade === 'S' ? 'cheer' : null} className="portrait" reduce={reduce} />}
       <article>
         <small className="kicker">{ch.name.toUpperCase()}　/　AFTER LIVE · D{log.day}</small>
         <h1>오늘의 방송 결산</h1>

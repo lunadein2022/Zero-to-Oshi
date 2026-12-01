@@ -291,7 +291,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
   useEffect(() => { const d = L.score - lastScore.current; lastScore.current = L.score; if (d > 0) setGain(d); }, [L.score]);
   const badge = (c: ChatLine) => chatBadge(g, c);
   const lines = L.chats.slice(0, L.shownChats);
-  const avatar = (cls: string) => <Avatar outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
+  const avatar = (cls: string) => <Avatar frame="bust" outfit={g.outfit} expr={expr} pose={pose} talking={talking} reduce={reduce} className={cls} model2={g.flags.includes('model2')} motion={rxOn ? rx.motion : pose === 'sing' ? 'm-sing' : ''} />;
 
   // 세로 앱 틀(.app) 밖, 화면 전체에 그린다
   return createPortal(

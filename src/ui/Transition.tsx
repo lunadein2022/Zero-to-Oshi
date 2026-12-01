@@ -24,13 +24,13 @@ export function OnAirTransition({ outfit, fromBg, toBg, idol, arena, reduce, mod
   return createPortal(
     <div className={'onair-tr' + (arena ? ' arena' : '')} onClick={finish} role="presentation" aria-label="방송 켜는 중">
       <div className="tr-day" style={{ backgroundImage: `url(${fromBg})` }}>
-        <Avatar outfit={outfit} expr="happy" reduce className="tr-actor" model2={model2} />
+        <Avatar frame="bust" outfit={outfit} expr="happy" reduce className="tr-actor" model2={model2} />
       </div>
       <div className="tr-night" style={{ backgroundImage: `url(${toBg})` }}>
         {arena && <div className="tr-arena" aria-hidden>{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</div>}
         {idol
           ? <div className="tr-actor"><img src={land('luna-idol.webp')} alt="" /></div>
-          : <Avatar outfit={outfit} expr="happy" pose="cheer" reduce className="tr-actor" model2={model2} />}
+          : <Avatar frame="bust" outfit={outfit} expr="happy" pose="cheer" reduce className="tr-actor" model2={model2} />}
       </div>
       <img className="tr-charm" src={land('keychain.svg')} alt="" />
       <div className="tr-wash" />

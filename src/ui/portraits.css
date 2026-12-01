@@ -1,6 +1,10 @@
 .avatar-motion .reaction-portrait { width:100%; height:100%; display:block; pointer-events:none; }
 .hub .tap-host:has(.full-portrait) { overflow:hidden; }
 .hub .tap-host .full-portrait { position:absolute; inset:0; margin:auto; width:100%; height:100%; max-width:none; }
-.hub .tap-host .full-portrait .avatar-motion { width:140%; height:155%; left:-20%; }
-.hub .tap-host .full-portrait .avatar-motion > img { object-position:center top; }
 .wardrobe-stage .full-portrait .avatar-motion { mask-image:none; -webkit-mask-image:none; }
+/* 캐릭터 구도 (Portrait: 얼굴 위주 · 허리까지 · 허벅지까지). 상자를 꽉 채우고 넘치는 쪽은 자른다 */
+.hp-face, .rv-face { overflow: hidden; }
+.hp-face > svg, .rv-face > svg { display: block; width: 100%; height: 100%; }
+.clip-thumb .clip-face { position: absolute; left: 50%; bottom: 0; height: 100%; width: 70%; transform: translateX(-50%); }
+.rank-list li .rank-face { width: 26px; height: 26px; border-radius: 50%; background: #f2ebff; flex: none; }
+.gtile.model .tile-face { width: 56px; height: 56px; border-radius: 12px; background: #e6eeff; }

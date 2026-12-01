@@ -206,7 +206,7 @@ export function Debut({ onStart, onBack, reduce }: {
       {step === 1 && (
         <>
           <div className="roll-stage">
-            <Avatar outfit={c.id} expr={rolling.length ? 'panic' : react.expr} pose={rolling.length ? null : react.pose} className="roll-avatar" reduce={reduce} motion={rolling.length ? 'm-shake' : 'm-jump'} />
+            <Avatar frame="bust" outfit={c.id} expr={rolling.length ? 'panic' : react.expr} pose={rolling.length ? null : react.pose} className="roll-avatar" reduce={reduce} motion={rolling.length ? 'm-shake' : 'm-jump'} />
             {per && !rolling.length && <div className="bubble roll-bubble" key={per.id + prof?.lore}>{per.openers[0]}</div>}
           </div>
           <div className="roll-card" data-skin="panel">
@@ -236,7 +236,7 @@ export function Debut({ onStart, onBack, reduce }: {
       {step === 2 && prof && per && (
         <>
           <div className="roll-stage">
-            <Avatar outfit={c.id} expr="wink" pose={null} className="roll-avatar" reduce={reduce} motion="m-bounce" />
+            <Avatar frame="bust" outfit={c.id} expr="wink" pose={null} className="roll-avatar" reduce={reduce} motion="m-bounce" />
           </div>
           <div className="profile-card" data-skin="panel" style={{ ['--pc' as string]: per.color }}>
             <div className="pf-title">PROFILE</div>

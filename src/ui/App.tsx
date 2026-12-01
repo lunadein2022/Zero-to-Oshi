@@ -352,7 +352,7 @@ export default function App() {
             </div>
           </>
         )}
-        {tab !== 'home' && <div className="ls-side-avatar" aria-hidden><Avatar outfit={s.outfit} expr="happy" reduce={reduce} model2={s.flags.includes('model2')} /></div>}
+        {tab !== 'home' && <div className="ls-side-avatar" aria-hidden><Avatar frame="bust" outfit={s.outfit} expr="happy" reduce={reduce} model2={s.flags.includes('model2')} /></div>}
         {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
         {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} onGear={() => setTab('gear')} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
