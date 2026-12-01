@@ -5,7 +5,7 @@ import { GEAR, GEAR_FX } from '../data/gear';
 import { RULES } from '../data/rules';
 import { lessonBonus, lessonQuality, migrateLessons } from './lesson';
 import { clubBonus, levelGifts } from './stage';
-import { ltdBonus, migrateGear } from './gear';
+import { addPiece, gearBonus, migrateGear, newPiece } from './gear';
 import { BALANCE } from '../data/balance';
 import { persona } from './persona';
 import { rand } from './store';
@@ -140,7 +140,7 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('cos', L, cosBonus(s, k) * m);
     add('set', L, setBonus(s, k) * m);
     add('club', L, clubBonus(s, k) * m);
-    add('gear', L, ltdBonus(s, k) * m); // 시즌 한정 장비 보너스
+    add('gear', L, gearBonus(s, k) * m); // 장비 업글 줄 보너스
     add('lesson', L, lessonBonus(s, k) * m); // 기본기 레슨
   }
   add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
@@ -182,7 +182,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + ltdBonus(s, kind) + lessonBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -606,6 +606,7 @@ export function initV3(s: GameState) {
   s.missions = [];
 }
 export function welcomeGifts(s: GameState) {
+  if (!(s.gearBag ?? []).length) addPiece(s, newPiece(s, 'mic', 0)); // 첫 장비: 업글 전 마이크 (튜토리얼)
   sendMail(s, 'welcome', '데뷔 축하 선물', '운영팀', { tickets: 10, stars: 500, hearts: 500 });
   sendMail(s, 'starter', '새싹 응원 패키지', '운영팀', { p: 6, hearts: 300 });
 }

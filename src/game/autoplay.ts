@@ -14,8 +14,7 @@ import {
   regulars, resolveCard, resolveNoticeChoice, startLive, streamCost, weeklyCost,
 } from './engine';
 import { canCrewUp, claimAll, claimMail, claimQuest, crewUp, memberBonus, pull, rollDice, tapChar } from './progress';
-import { LTD_BY_ID, breakGear, buyLtd, canBreak, canBuyLtd, canUpLtd, equipGear, gearPull, gearPullCost, gradeOf, itemPower, ltdPower, ltdUpCost, upLtd } from './gear';
-import { seasonLimited } from '../data/gearItems';
+import { equipPiece, lineFull, pieceDone, pieceScore, scrapPiece, tapCost, tapLine } from './gear';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
 import { LESSONS, canStart, lessonMoney, slotFree, startLesson, tickLessons } from './lesson';
@@ -58,20 +57,26 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     const owned = Object.keys(s.cards).sort((a, b) => (RANK[CARD_DEF[b].r] - RANK[CARD_DEF[a].r]) || s.cards[b].lv - s.cards[a].lv);
     s.squad = [owned[0] ?? null, owned[1] ?? null, owned[2] ?? null];
     buyModel(s);
-    // 장비: P 로 뽑기 (동료 강화 몫은 남기고), 별이 다 차면 용돈(생활비 몇 주치는 남기고) · 뽑기권으로 한계돌파, 시즌 한정은 스타로
+    // 동료 강화
     for (let k = 0; k < 20; k++) {
       const cr = CREW.find((c) => canCrewUp(s, c.id));
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
       if (cr) crewUp(s, cr.id); else break;
     }
-    if (!(s.chapter >= 4 && !s.items.includes('model2'))) while (s.p >= gearPullCost(10) + 300 && gearPull(s, 10));
-    for (const slot of Object.keys(s.gearInv ?? {})) {
-      if (canBreak(s, slot, 'money') && s.money - gradeOf(s.gearInv![slot].grade).breakMoney > weeklyCost(s) * 4) breakGear(s, slot, 'money');
-      else if (canBreak(s, slot, 'tickets') && s.tickets >= 20) breakGear(s, slot, 'tickets');
+    // 장비 업글: 업글 전 장비를 끝까지 깎는다 (확률이 높으면 좋은 줄, 낮으면 나쁜 줄). 용돈은 생활비 몇 주치를 남기고. 칸마다 점수 높은 것을 장착, 남는 건 분해
+    if (!careless) for (const p of [...(s.gearBag ?? [])]) {
+      for (let k = 0; k < 40 && !pieceDone(p); k++) {
+        if (s.money - tapCost(p).money < weeklyCost(s) * 4 || s.p < tapCost(p).p) break;
+        const open = [0, 1, 2].filter((i) => !lineFull(p, i));
+        const line = p.chance >= 55 ? (open.find((i) => i < 2) ?? 2) : open.includes(2) ? 2 : open[0];
+        tapLine(s, p.id, line);
+      }
     }
-    for (const d of seasonLimited(new Date(2026, (s.day / 30) | 0, 1))) if (canBuyLtd(s, d, new Date(2026, (s.day / 30) | 0, 1)) && s.stars - d.price > 3000) buyLtd(s, d.id, new Date(2026, (s.day / 30) | 0, 1));
-    for (const id of Object.keys(s.gearLtd ?? {})) { if (canUpLtd(s, id) && s.money - ltdUpCost(s.gearLtd![id].lv).money > weeklyCost(s) * 4) upLtd(s, id); }
-    for (const id of Object.keys(s.gearLtd ?? {})) { const slot = LTD_BY_ID[id].slot; equipGear(s, slot, ltdPower(s.gearLtd![id].lv) >= itemPower(s.gearInv?.[slot]) ? id : 'main'); }
+    for (const slot of Object.keys(s.gearEquip ?? {}).concat((s.gearBag ?? []).map((p) => p.slot))) {
+      const best = (s.gearBag ?? []).filter((p) => p.slot === slot && pieceDone(p)).sort((a, b) => pieceScore(b) - pieceScore(a))[0];
+      if (best) equipPiece(s, best.id);
+    }
+    for (const p of [...(s.gearBag ?? [])]) if (pieceDone(p) && s.gearEquip?.[p.slot] !== p.id) scrapPiece(s, p.id);
     // 레슨 맵: 빈 레슨실이 있으면 가장 싼 레슨부터 (생활비 몇 주치는 남긴다)
     tickLessons(s, now());
     while (slotFree(s)) {

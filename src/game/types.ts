@@ -154,7 +154,7 @@ export interface LiveState {
 export interface LogEntry {
   /** 결산의 '내가 키운 힘' (장비 · 응원단 · 꾸미기 · 세트 · 동료가 보탠 %) */
   boosts?: { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesson' | 'club'; label: string; pct: number }[];
-  drops?: { slot: string; grade: number; kind: string; lv?: number; stars?: number }[]; // 방송 뒤 드랍된 장비
+  drops?: { slot: string; grade: number; id: string }[]; // 방송 뒤 드랍된 업글 전 장비
   day: number;
   chapter: number;
   topic: Topic | null; // null = 휴방
@@ -337,11 +337,14 @@ export interface GameState {
   tut: number; // 튜토리얼 단계 (99 = 끝)
   pulls: number; // 누적 뽑기
   shards?: number; // 💠 한계돌파석 (콘서트 · 굿즈 · 랭킹 보상 → 한정 장비 강화)
-  gearInv?: Record<string, GearItem>; // 칸마다 본 장비 (src/game/gear.ts)
-  gearLtd?: Record<string, { lv: number }>; // 가진 시즌 한정 장비
-  gearEquip?: Record<string, string>; // 칸마다 장착: 'main' 또는 한정 장비 id
-  gearSeen?: string[]; // 장비 도감: '칸:등급' · 'ltd:id'
-  gearPulls?: number;
+  gearBag?: GearPiece[]; // 가진 장비 (업글 전 · 중 · 끝) — src/game/gear.ts
+  gearEquip?: Record<string, string>; // 칸마다 장착한 장비 id
+  gearBest?: Record<string, number[]>; // 칸:등급 별 최고 업글 결과 [좋은 줄, 좋은 줄, 나쁜 줄]
+  gearSerial?: number;
+  gearInv?: Record<string, GearItem>; // (예전) 등급 · 레벨 · 별 장비 → gearBag 으로 옮긴다
+  gearLtd?: Record<string, { lv: number }>; // (예전) 시즌 한정
+  gearPulls?: number; // (예전)
+  gearSeen?: string[]; // (예전)
   stage?: StageState;
   // ===== 실제 시간 =====
   energyAt?: number; // ⚡ 에너지를 마지막으로 계산한 실제 시각(ms)
@@ -349,8 +352,10 @@ export interface GameState {
   cool?: Record<string, number>; // 활동마다 다시 할 수 있는 실제 시각(ms)
   streamSec?: number; // 누적 방송 시간(초)
 }
-/** 장비 아이템: grade 0 일반 ~ 4 전설, lv 1~10, frags 별 조각, stars 0~5 */
+/** (예전) 등급 장비 */
 export interface GearItem { grade: number; lv: number; frags: number; stars: number }
+/** 장비 업글: good 좋은 줄 2개(GOOD 번호) · bad 나쁜 줄(BAD 번호) · marks 줄마다 1 성공 / 0 실패 · chance 다음 성공 확률(%) */
+export interface GearPiece { id: string; slot: string; grade: number; good: [number, number]; bad: number; marks: number[][]; chance: number; spentP: number }
 /** 무대 콘텐츠 기록 (src/game/stage.ts) */
 export interface StageState {
   concertDay?: number; // 마지막 콘서트 일차

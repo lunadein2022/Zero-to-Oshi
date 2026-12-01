@@ -1540,3 +1540,78 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .etile .pt-cool { font-size: 10px; }
 .stream-time { margin: 4px 0; font-size: 13px; } .stream-time b { color: #7f5cff; }
 .hub-fatigue { font-size: 11px; color: #c0569a; }
+
+/* ===== 장비 업글 (돌깎기 방식): 줄 · 칸 · 확률 · 성공 연출 (src/ui/Pages.tsx UpgradeBoard) ===== */
+.up-detail { flex-direction: column; align-items: stretch; gap: 6px; }
+.up-bag b small { font-weight: 400; font-size: 11px; color: var(--ink2, #7a6f96); margin-left: 4px; }
+.up-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.up-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9px; background: #fff; border: 2px solid color-mix(in srgb, var(--gc) 50%, #fff); font-size: 11.5px; }
+.up-chip em { font: 10px 'Bagel Fat One', var(--font); font-style: normal; color: var(--gc); }
+.up-chip.on { border-color: var(--gc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gc) 30%, #fff); }
+.up-chip.eq::after { content: '장착'; padding: 0 4px; border-radius: 5px; background: #ff6fb0; color: #fff; font-size: 9.5px; }
+.up-board { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 14px; background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--gc) 8%, #fff)); border: 2px solid color-mix(in srgb, var(--gc) 45%, #fff); }
+.up-head { display: flex; align-items: center; gap: 8px; }
+.up-head img { width: 40px; height: 40px; object-fit: contain; }
+.up-head > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.up-head > div:nth-child(2) b { color: var(--gc); }
+.up-head small { font-size: 11px; color: var(--ink2, #7a6f96); }
+.up-chance { text-align: center; padding: 2px 10px; border-radius: 12px; background: #fff; border: 2px solid currentColor; }
+.up-chance small { display: block; font-size: 9.5px; color: var(--ink2, #7a6f96); }
+.up-chance b { display: block; font: 22px/1.05 'Bagel Fat One', var(--font); animation: up-pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+.up-chance.hi { color: #2bb673; } .up-chance.mid { color: #e9a21b; } .up-chance.lo { color: #e3456b; }
+@keyframes up-pop { from { transform: scale(1.6); } to { transform: scale(1); } }
+.up-line { display: grid; grid-template-columns: 116px 1fr 28px 54px; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 10px; background: #fff; }
+.up-line.good { box-shadow: inset 3px 0 0 #6fc8ff; } .up-line.bad { box-shadow: inset 3px 0 0 #ff6f8a; background: #fff7f8; }
+.up-name { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; } .up-name small { font-weight: 400; font-size: 10px; color: var(--ink2, #7a6f96); }
+.up-cells { display: flex; gap: 3px; flex-wrap: wrap; }
+.up-cells i { position: relative; width: 18px; height: 18px; display: grid; place-items: center; font-style: normal; font-size: 13px; color: #cfc8de; }
+.up-line.good .up-cells i.ok { color: #3fa9ff; text-shadow: 0 0 6px #8fd3ff, 0 0 12px #b6e4ff; }
+.up-line.bad .up-cells i.ok { color: #e3456b; text-shadow: 0 0 4px #ff9fb2; }
+.up-cells i.no { color: #a39cb5; }
+.up-cells i.new { animation: up-cell .5s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes up-cell { 0% { transform: scale(2.4) rotate(-20deg); opacity: 0; } 60% { transform: scale(.85); opacity: 1; } 100% { transform: scale(1); } }
+.up-line.good .up-cells i.ok.new { animation: up-cell .5s cubic-bezier(.2, 1.8, .4, 1), up-glow 1s ease-out; }
+@keyframes up-glow { 0% { filter: drop-shadow(0 0 0 #fff); } 30% { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px #6fc8ff); } 100% { filter: none; } }
+.up-cells i .burst { position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(120, 200, 255, .6) 40%, transparent 70%); animation: up-burst .55s ease-out forwards; pointer-events: none; }
+@keyframes up-burst { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+.up-cells i .spk { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #6fc8ff, 0 0 10px #ffd36f; animation: up-spk .6s ease-out forwards; pointer-events: none; }
+.up-cells i .spk.s1 { --x: -22px; --y: -18px; } .up-cells i .spk.s2 { --x: 20px; --y: -20px; } .up-cells i .spk.s3 { --x: 2px; --y: 22px; }
+@keyframes up-spk { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.2); opacity: 0; } }
+.up-line.hit.good { animation: up-row-hit .5s ease-out; } .up-line.fail { animation: up-shake .35s; }
+@keyframes up-row-hit { 0% { background: #e6f6ff; box-shadow: inset 3px 0 0 #6fc8ff, 0 0 0 2px #9fdcff, 0 0 18px #9fdcff; } 100% { background: #fff; } }
+@keyframes up-shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+.up-sum { font: 18px 'Bagel Fat One', var(--font); text-align: center; color: #3fa9ff; } .up-line.bad .up-sum { color: #e3456b; }
+.up-go { padding: 4px 6px; } .up-go.bad { background: #ffe3e9; color: #c2304f; }
+.up-streak { position: absolute; right: 10px; top: 52px; font: 16px 'Bagel Fat One', var(--font); color: #ff7a2f; text-shadow: 0 0 8px #ffd36f, 0 1px 0 #fff; animation: up-pop .4s cubic-bezier(.2, 1.6, .4, 1); pointer-events: none; }
+.up-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.up-final { font: 20px 'Bagel Fat One', var(--font); color: #7f5cff; }
+.up-final.t-jackpot { background: linear-gradient(90deg, #ff6fb0, #ffcf3f, #6fd3ff, #b88cff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 6px rgba(255, 200, 80, .7)); }
+.up-final.t-great { color: #ff4fa0; }
+/* 업글 완료 연출 */
+.up-show { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(30, 16, 60, .55); backdrop-filter: blur(3px); animation: up-fade .25s; }
+@keyframes up-fade { from { opacity: 0; } }
+.up-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, rgba(255, 230, 140, .0) 0deg 8deg, rgba(255, 230, 140, .35) 8deg 12deg); animation: up-spin 10s linear infinite; }
+.up-show.t-great .up-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 160, 210, .0) 0deg 9deg, rgba(255, 160, 210, .3) 9deg 12deg); }
+@keyframes up-spin { to { transform: rotate(360deg); } }
+.up-show-card { position: relative; min-width: 280px; padding: 18px 26px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 10px 40px rgba(80, 40, 160, .45); animation: up-card .55s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes up-card { from { transform: scale(.4) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.up-show-card small { color: var(--ink2, #7a6f96); }
+.up-show-card h2 { margin: 4px 0 8px; font: 28px 'Bagel Fat One', var(--font); color: #7f5cff; }
+.up-show.t-jackpot .up-show-card { box-shadow: 0 0 0 4px #ffd36f, 0 0 40px rgba(255, 210, 90, .9), 0 10px 40px rgba(80, 40, 160, .45); }
+.up-show.t-jackpot h2 { font-size: 32px; background: linear-gradient(90deg, #ff6fb0, #ffcf3f, #6fd3ff, #b88cff, #ff6fb0); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: up-rainbow 1.6s linear infinite; filter: drop-shadow(0 2px 0 #fff); }
+@keyframes up-rainbow { to { background-position: 200% 0; } }
+.up-show.t-great h2 { color: #ff4fa0; }
+.up-show-num { display: flex; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.up-show-num b { font: 44px/1 'Bagel Fat One', var(--font); color: #3fa9ff; text-shadow: 0 0 10px #9fdcff; animation: up-stamp .45s cubic-bezier(.2, 1.8, .4, 1) both; }
+.up-show-num b.bad { color: #e3456b; text-shadow: none; font-size: 32px; align-self: flex-end; }
+.up-show.t-jackpot .up-show-num b:not(.bad) { color: #ffb31a; text-shadow: 0 0 12px #ffe08a, 0 0 24px #ffcf3f; }
+@keyframes up-stamp { from { transform: scale(3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.up-best { margin: 0 0 8px; font-weight: 700; color: #ff8a00; animation: up-pop .5s .9s both; }
+@media (prefers-reduced-motion: reduce) { .up-rays, .up-show-card, .up-show-num b, .up-cells i, .up-line { animation: none !important; } }
+/* 장비 업글: 칸은 한 줄 띠로 작게, 업글 판이 화면 안에 들어오게 */
+.gear-page .up-strip { display: flex; grid-template-columns: none; gap: 5px; overflow-x: auto; padding-bottom: 3px; flex: none; }
+.gear-page .up-strip .gtile { flex: none; width: 82px; min-height: 0; padding: 4px 3px; }
+.gear-page .up-strip .gtile img { width: 30px; height: 30px; }
+.gear-page .up-strip .gtile b { font-size: 11px; }
+.gear-page .up-strip .gtile .glv { font-size: 9.5px; }
+.gear-page .up-detail { flex: 1; min-height: 0; overflow-y: auto; }

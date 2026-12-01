@@ -21,7 +21,7 @@ import { fanGrowth, tipRanking } from './recap';
 import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
 import { levelSnap } from './level';
 import { fanLetter, stageDaily } from './stage';
-import { streamDrops } from './gear';
+import { energyPenalty, streamDrops } from './gear';
 import { lessonQuality } from './lesson';
 import { forcePhase, goPhase } from './fsm';
 import { now } from './clock';
@@ -227,7 +227,7 @@ function startCool(s: GameState, id: string, mins: number | undefined, at = now(
   s.cool = { ...(s.cool ?? {}), [id]: at + mins * 60_000 };
 }
 /** 방송 한 번에 드는 ⚡ */
-export const streamCost = (s: GameState, topic: Topic) => Math.round(BALANCE.live.stamina[topic] * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina));
+export const streamCost = (s: GameState, topic: Topic) => Math.round(BALANCE.live.stamina[topic] * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina) * (1 + energyPenalty(s)));
 export const canDayAction = (s: GameState, id: string, at = now()) => {
   const a = availableDayActions(s).find((x) => x.id === id);
   return !!a && coolLeft(s, id, at) === 0 && s.stamina >= energyCost(a);

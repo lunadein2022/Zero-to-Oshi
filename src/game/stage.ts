@@ -10,6 +10,8 @@ import {
 } from '../data/stage';
 import { myLevel } from './level';
 import { fanLv, memberBonus, sendMail } from './progress';
+import { giftPiece, type GearGain } from './gear';
+import { CONCERT_GEAR } from '../data/gearItems';
 import { gainTrack } from './recap';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity, Reward, StageState } from './types';
@@ -124,7 +126,7 @@ export function startConcert(s: GameState, venueId: string, team: string[]): Con
   return concertPlan(s, v.id, t);
 }
 export const cancelConcert = (s: GameState) => { stage(s).pending = null; };
-export interface ConcertResult { plan: ConcertPlan; score: number; encore: boolean; reward: Reward; newFans: number; club: number }
+export interface ConcertResult { plan: ConcertPlan; score: number; encore: boolean; reward: Reward; newFans: number; club: number; gear: GearGain }
 /** 공연 끝: 리듬 게임 점수(0~100) → 정산서는 우편으로, 새 팔로워 · 팬클럽 EXP 는 바로 */
 export function finishConcert(s: GameState, score: number): ConcertResult | null {
   const st = stage(s);
@@ -154,7 +156,8 @@ export function finishConcert(s: GameState, score: number): ConcertResult | null
   st.concertDay = s.day;
   st.concerts = [...(st.concerts ?? []), { day: s.day, venue: v.id, sold: plan.sold, score: Math.round(score), won: plan.won }].slice(-30);
   sendMail(s, `concert_${s.day}`, `${v.icon} ${v.name} 공연 정산서`, '공연 기획사', reward);
-  return { plan, score, encore, reward, newFans, club };
+  const gear = giftPiece(s, CONCERT_GEAR[tier - 1] ?? 1); // 공연 선물: 업글 전 장비 (큰 공연장일수록 높은 등급)
+  return { plan, score, encore, reward, newFans, club, gear };
 }
 
 // =====================================================================

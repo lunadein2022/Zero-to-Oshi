@@ -1,5 +1,5 @@
 import { GEAR } from '../data/gear';
-import { LTD_BY_ID, equipped, gearName, gradeOf } from '../game/gear';
+import { equippedIn, gearName, gradeOf, pieceDone, resultOf, resultTier } from '../game/gear';
 import { lessonLv } from '../game/lesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FINALE_CORNERS } from '../game/cards';
@@ -409,23 +409,21 @@ function Backup() {
   );
 }
 
-/** 내 정보: 장착한 장비 칸 (방송 · 현생) */
+/** 내 정보: 장착한 장비 칸 (방송 · 현생) · 업글 결과 */
 function EquipSlots({ g }: { g: GameState }) {
   return (
     <div className="equip-slots" aria-label="장착 장비">
-      <small>장착 장비</small>
+      <small>장착 장비 · 업글 결과 (좋은 줄 · 좋은 줄 · 나쁜 줄)</small>
       <div>
         {GEAR.map((d) => {
-          const it = g.gearInv?.[d.id];
-          const e = equipped(g, d.id);
+          const p = equippedIn(g, d.id);
           const lock = d.ch > g.chapter;
-          const ltd = e !== 'main' ? LTD_BY_ID[e] : null;
-          const col = ltd ? '#ff6fd8' : it ? gradeOf(it.grade).color : '#d9d4e6';
+          const col = p ? gradeOf(p.grade).color : '#d9d4e6';
           return (
-            <span key={d.id} className={'eslot' + (lock ? ' locked' : '') + (ltd ? ' ltd' : '')} style={{ ['--gc' as string]: col }} title={ltd ? ltd.name : it ? gearName(d.id, it.grade) : d.name}>
+            <span key={d.id} className={'eslot' + (lock ? ' locked' : '') + (p && pieceDone(p) && resultTier(p) === 'jackpot' ? ' ltd' : '')} style={{ ['--gc' as string]: col }} title={p ? gearName(d.id, p.grade) : d.name}>
               <img src={asset(d.icon)} alt="" />
-              <em>{lock ? '🔒' : ltd ? ltd.icon : it ? gradeOf(it.grade).id : '—'}</em>
-              <small>{lock ? `${d.ch}장` : ltd ? `Lv.${g.gearLtd![e].lv}` : it ? `Lv.${it.lv}${it.stars ? ` ★${it.stars}` : ''}` : '빈 칸'}</small>
+              <em>{lock ? '🔒' : p ? gradeOf(p.grade).id : '—'}</em>
+              <small>{lock ? `${d.ch}장` : p ? resultOf(p).join('·') : '빈 칸'}</small>
             </span>
           );
         })}

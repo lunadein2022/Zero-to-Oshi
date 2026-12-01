@@ -19,7 +19,7 @@ import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { RULES } from '../data/rules';
 import { canDice, canPull, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
-import { canBreak, canGearPull } from '../game/gear';
+import { canTap, lineFull, pieceDone } from '../game/gear';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
 import type { GameState, Meta, Reward } from '../game/types';
 import { AVATAR_FRAMES, Avatar, avatarFile, setLooks, Modal, Sheet, asset, useToast } from './common';
@@ -58,8 +58,8 @@ const TUT: { target: string; text: string }[] = [
   { target: 'side-mail', text: '데뷔 축하 선물이 우편함에 도착했어요! 열어 볼까요?' },
   { target: 'tab-cards', text: '받은 🎫뽑기권으로 팬카드를 뽑아요. 시청자들이 응원단이 돼 줘요!' },
   { target: 'pull1', text: '1회 뽑기를 눌러요! (10회 뽑기는 SR 이상 확정)' },
-  { target: 'tab-gear', text: '이제 방송 장비를 모아 볼까요? 장비는 방송이 끝나면 떨어지고, 🎟️포인트로 뽑을 수도 있어요.' },
-  { target: 'gear-up', text: '첫 장비 뽑기는 무료! 같은 장비가 겹치면 레벨이 오르고, 별 5개를 모으면 한계돌파로 다음 등급이 돼요.' },
+  { target: 'tab-gear', text: '방송 장비를 업글해 볼까요? 장비는 방송이 끝나면 떨어지고, 업글하면 강해져요.' },
+  { target: 'gear-up', text: '줄을 골라 업글! ◆ 성공하면 확률이 10% 내려가고, ✕ 실패하면 10% 올라가요. 확률이 낮을 땐 빨간 줄(나쁜 효과)에 쓰는 게 요령!' },
   { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
   { target: 'char', text: '매일 아침엔 주사위가 저절로 떠요. 톡 눌러 굴리면 보너스! 6이 나오면 EXP 2배!' },
   { target: 'phase', text: '현생 활동은 실제 시간으로 쿨타임이 있어요. 하나 해 볼까요? (⚡ 에너지는 8시간이면 가득 차요)' },
@@ -328,7 +328,7 @@ export default function App() {
     && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
     && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'day' || s.phase === 'studio');
   const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
-  const badges = { gear: canGearPull(s, 1) || Object.keys(s.gearInv ?? {}).some((slot) => canBreak(s, slot, 'money') || canBreak(s, slot, 'tickets')), cards: canPull(s, 1) };
+  const badges = { gear: (s.gearBag ?? []).some((p) => !pieceDone(p) && canTap(s, p.id, [0, 1, 2].find((i) => !lineFull(p, i)) ?? 0)), cards: canPull(s, 1) };
 
   return (
     <div className="app">

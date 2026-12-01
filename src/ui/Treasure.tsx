@@ -1,7 +1,7 @@
 // 보물창고: 모은 것들을 종류별로 (팬카드 · 세트 · 꾸미기 · 칭호 · 재화 · 아이템)
 // 추억 도감(팬 사연 · 클립 · 일지)과는 따로: 도감은 '있었던 일', 보물창고는 '가진 것'
 import { GEAR } from '../data/gear';
-import { GRADES, LIMITED } from '../data/gearItems';
+import { GRADES } from '../data/gearItems';
 import { gearName } from '../game/gear';
 import { useState } from 'react';
 import { ALBUM_MILESTONES, CARD_SETS } from '../data/collection';
@@ -25,7 +25,7 @@ export function TreasureScreen({ g, act, got }: { g: GameState; act: Act; got: (
   const tabs: [Tab, string, string, number][] = [
     ['card', '🎴 팬카드', `${cards}/${CARD_IDS.length}`, 0],
     ['set', '🃏 세트', `${CARD_SETS.filter((x) => setProgress(g, x.id).claimed).length}/${CARD_SETS.length}`, claimable],
-    ['gear', '🎙️ 장비', `${(g.gearSeen ?? []).length}/${GEAR.length * GRADES.length + LIMITED.length}`, 0],
+    ['gear', '🎙️ 장비', `${Object.keys(g.gearBest ?? {}).length}/${GEAR.length * GRADES.length}`, 0],
     ['cos', '👗 꾸미기', `${cos}/${COS.length}`, 0],
     ['title', '🏅 칭호', `${titles.filter((t) => t.got).length}/${titles.length}`, 0],
     ['item', '🎒 재화', '', 0],
@@ -213,27 +213,21 @@ function TitleTab({ g, act }: { g: GameState; act: Act }) {
   );
 }
 
-/** 장비 도감: 칸 × 등급 (한 번이라도 얻으면 열림) + 시즌 한정 */
+/** 장비 도감: 칸 × 등급 최고 업글 기록 (좋은 줄 · 좋은 줄 · 나쁜 줄) */
 function GearBook({ g }: { g: GameState }) {
-  const seen = new Set(g.gearSeen ?? []);
+  const best = g.gearBest ?? {};
   return (
     <div className="gear-book">
-      <p className="count">모은 장비 {seen.size}/{GEAR.length * GRADES.length + LIMITED.length} · 방송 드랍 · 장비 뽑기 · 한계돌파 · 시즌 한정</p>
+      <p className="count">업글 기록 {Object.keys(best).length}/{GEAR.length * GRADES.length} · 칸 × 등급마다 가장 잘 깎은 결과</p>
       <table>
         <thead><tr><th />{GRADES.map((G) => <th key={G.id} style={{ color: G.color }}>{G.name}</th>)}</tr></thead>
         <tbody>{GEAR.map((d) => (
           <tr key={d.id}>
             <th><img src={asset(d.icon)} alt="" />{d.name}</th>
-            {GRADES.map((G, i) => { const on = seen.has(`${d.id}:${i}`); return <td key={G.id} className={on ? 'on' : ''} style={{ ['--gc' as string]: G.color }}>{on ? gearName(d.id, i) : '???'}</td>; })}
+            {GRADES.map((G, i) => { const r = best[`${d.id}:${i}`]; return <td key={G.id} className={r ? 'on' : ''} style={{ ['--gc' as string]: G.color }} title={gearName(d.id, i)}>{r ? r.join(' · ') : '—'}</td>; })}
           </tr>
         ))}</tbody>
       </table>
-      <p className="count">💎 시즌 한정</p>
-      <div className="ltd-grid">{LIMITED.map((x) => { const on = seen.has(`ltd:${x.id}`); return (
-        <div key={x.id} className={'ltd-card mini' + (on ? '' : ' locked')}>
-          <div className="ltd-art"><img src={asset(GEAR.find((d) => d.id === x.slot)!.icon)} alt="" /><span>{x.icon}</span></div>
-          <b>{on ? x.name : '???'}</b>
-        </div>); })}</div>
     </div>
   );
 }
