@@ -1670,3 +1670,5 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .gh-got span { position: relative; padding: 2px 4px; border: 2px solid; border-radius: 8px; font-size: 14px; background: #fff; }
 .gh-got i { font-size: 8px; font-style: normal; margin-left: 2px; color: #7b6ca3; }
 .gh-got em { position: absolute; top: -7px; right: -4px; font-size: 8px; font-style: normal; background: #ff5a8a; color: #fff; padding: 0 3px; border-radius: 4px; }
+/* 새 버전 알림 (src/ui/UpdateBanner.tsx) */
+.update-banner { position: fixed; z-index: 9000; top: calc(6px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 8px 16px; border: 0; border-radius: 99px; background: linear-gradient(135deg, #7b4dff, #ff5fa8); color: #fff; font: 14px var(--font); box-shadow: 0 6px 18px rgba(120, 60, 200, .35); white-space: nowrap; }

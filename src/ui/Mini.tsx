@@ -534,7 +534,10 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const shown = useRef(0);
   shown.current += (score100 * 10000 - shown.current) * 0.22;
   if (Math.abs(score100 * 10000 - shown.current) < 1) shown.current = score100 * 10000;
-  const rank = rankOf(score100);
+  // 랭크는 '지금까지 친 노트' 기준 (예전엔 곡 전체 대비 쌓인 점수라, 다 PERFECT 로 쳐도 곡 초반엔 D 로 보였다)
+  const judged = st.perfect + st.great + st.good + st.miss;
+  const pace = judged ? rhythmScore(st.perfect, st.great, st.good, judged, Math.min(st.best, judged)) : 0;
+  const rank = judged ? rankOf(pace) : '—';
   // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다. 화면에 들어온 노트 · 박자선만 그린다
   const t = songNow();
   const yOf = (time: number) => LINE - ((time - t) / travel) * LINE;
@@ -549,8 +552,8 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
       <div className={`mg-rank-badge mg-rank-${rank.toLowerCase()}`}><small>RANK</small><b key={rank}>{rank}</b></div>
       <div className="mg-rank-main">
         <div className="mg-rank-bar">
-          <span style={{ width: `${barAt(score100)}%` }} />
-          {RANKS.map(([r, v]) => <i key={r} style={{ left: `${barAt(v)}%` }} className={score100 >= v ? 'on' : ''}><em>{r}</em></i>)}
+          <span style={{ width: `${barAt(pace)}%` }} />
+          {RANKS.map(([r, v]) => <i key={r} style={{ left: `${barAt(v)}%` }} className={judged && pace >= v ? 'on' : ''}><em>{r}</em></i>)}
         </div>
         <strong>{Math.round(shown.current).toString().padStart(7, '0')}</strong><small>LIVE SCORE</small>
       </div>

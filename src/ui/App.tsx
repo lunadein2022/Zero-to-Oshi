@@ -45,6 +45,7 @@ import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionShe
 import { applySkin } from './skin';
 import { cue, voice } from './cue';
 import { CloudConflict, useServerBridge } from './Account';
+import { UpdateBanner } from './UpdateBanner';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
@@ -430,6 +431,7 @@ export default function App() {
       {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
       <CloudConflict />
+      <UpdateBanner hidden={s.phase === 'live'} />
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
       {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); if (attendAfter.current) setSide('attend'); }} />}
       {lvup && !cutin && <LevelUp lv={lvup.lv} from={lvup.from} tier={lvup.tier} onDone={() => setLvup(null)} />}
