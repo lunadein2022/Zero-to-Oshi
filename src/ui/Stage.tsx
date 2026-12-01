@@ -13,6 +13,7 @@ import {
 } from '../game/stage';
 import type { GameState } from '../game/types';
 import { MiniGame } from './Mini';
+import { gradeOf } from '../game/gear';
 import { Portrait, Modal, RewardRow, asset, short, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
@@ -166,7 +167,7 @@ function MeetTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string)
   };
   return (
     <div className="meet-tab" data-skin="panel">
-      <p>응원단과 단골 팬 최대 {FANMEET.invite}명을 초대해요. 팬마다 💜애청 EXP +{FANMEET.fanExp} · 친밀도 ♥+1, 팬클럽 EXP +{FANMEET.clubExp}+. 다녀간 팬들의 편지가 우편으로 와요.</p>
+      <p>응원단과 단골 팬 최대 {FANMEET.invite}명을 초대해요. 💠 한계돌파석과 팬미팅 쪽 장비도 받아요. 팬마다 💜애청 EXP +{FANMEET.fanExp} · 친밀도 ♥+1, 팬클럽 EXP +{FANMEET.clubExp}+. 다녀간 팬들의 편지가 우편으로 와요.</p>
       <div className="meet-guests">{guests.map((id) => <span key={id} className="meet-guest"><img src={asset('fan_' + id)} alt="" /><small>{FAN_BY_ID[id].name} 💜{fanLv(g, id)}</small></span>)}</div>
       <button className={'btn primary big' + (canFanMeet(g) ? ' pulse' : '')} data-skin="btn_primary" onClick={go}>
         {wait ? `🎪 다음 팬미팅까지 ${wait}일` : `🎪 팬미팅 열기 · ${won(cost)} · ⚡−${FANMEET.stamina}`}
@@ -175,6 +176,7 @@ function MeetTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string)
           <h2>🎪 팬미팅 대성공!</h2>
           <p>팬클럽 Lv.{res.club.before}{res.club.lv > res.club.before ? ` → Lv.${res.club.lv} ⬆️` : ''}</p>
           <div className="meet-guests">{res.guests.map((x) => <span key={x.id} className="meet-guest"><img src={asset('fan_' + x.id)} alt="" /><small>{x.name}{x.lvUp ? ' 💜⬆️' : ''} ♥{x.rel}</small></span>)}</div>
+          <p>💠 한계돌파석 +{res.shards}{res.gear ? ` · 🎁 장비 T${res.gear.tier} ${gradeOf(res.gear.grade).name} (팬미팅 쪽 성향)` : ''}</p>
           <p className="muted">팬들의 편지가 📮 우편함에 도착했어요</p>
           <button className="btn primary" data-skin="btn_primary" onClick={() => setRes(null)}>확인</button>
       </Modal>}

@@ -14,7 +14,7 @@ import {
   regulars, resolveCard, resolveNoticeChoice, startLive, streamCost, weeklyCost,
 } from './engine';
 import { canCrewUp, claimAll, claimMail, claimQuest, crewUp, memberBonus, pull, rollDice, tapChar } from './progress';
-import { equipPiece, lineFull, pieceDone, pieceScore, scrapPiece, tapCost, tapLine } from './gear';
+import { equipPiece, feedPiece, inheritBlock, inheritCost, inheritPiece, levelWithExp, lineFull, pieceDone, pieceScore, pieceStar, tapCost, tapLine, wsNext, wsTick, wsUpBlock, wsUpStart } from './gear';
 import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
 import { LESSONS, canStart, lessonMoney, slotFree, startLesson, tickLessons } from './lesson';
@@ -63,20 +63,35 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
       if (cr) crewUp(s, cr.id); else break;
     }
-    // 장비 업글: 업글 전 장비를 끝까지 깎는다 (확률이 높으면 좋은 줄, 낮으면 나쁜 줄). 용돈은 생활비 몇 주치를 남기고. 칸마다 점수 높은 것을 장착, 남는 건 분해
-    if (!careless) for (const p of [...(s.gearBag ?? [])]) {
+    // 🔧 공방: 생활비 몇 주치를 남기고 레벨업 (시간은 봇 시계로 흐른다)
+    wsTick(s, now());
+    if (!careless && !wsUpBlock(s) && s.money - (wsNext(s)?.money ?? 0) > weeklyCost(s) * 6) wsUpStart(s, now());
+    // 장비 업글(돌깎기): 쿠폰 · 용돈이 있으면 장착 장비부터 끝까지 깎는다 (확률이 높으면 좋은 줄, 낮으면 나쁜 줄)
+    const equipped = () => new Set(Object.values(s.gearEquip ?? {}));
+    if (!careless) for (const p of [...(s.gearBag ?? [])].sort((a, b) => Number(equipped().has(b.id)) - Number(equipped().has(a.id)))) {
       for (let k = 0; k < 40 && !pieceDone(p); k++) {
-        if (s.money - tapCost(p).money < weeklyCost(s) * 4 || s.p < tapCost(p).p) break;
+        if (s.money - tapCost(s, p).money < weeklyCost(s) * 4) break;
         const open = [0, 1, 2].filter((i) => !lineFull(p, i));
         const line = p.chance >= 55 ? (open.find((i) => i < 2) ?? 2) : open.includes(2) ? 2 : open[0];
-        tapLine(s, p.id, line);
+        if (!tapLine(s, p.id, line)) break;
       }
     }
-    for (const slot of Object.keys(s.gearEquip ?? {}).concat((s.gearBag ?? []).map((p) => p.slot))) {
-      const best = (s.gearBag ?? []).filter((p) => p.slot === slot && pieceDone(p)).sort((a, b) => pieceScore(b) - pieceScore(a))[0];
-      if (best) equipPiece(s, best.id);
+    // 칸마다 점수 높은 것을 장착. 세대가 오른 새 장비로 바꿀 때 계승할 수 있으면 계승
+    for (const slot of new Set(Object.keys(s.gearEquip ?? {}).concat((s.gearBag ?? []).map((p) => p.slot)))) {
+      const best = (s.gearBag ?? []).filter((p) => p.slot === slot).sort((a, b) => pieceScore(s, b) - pieceScore(s, a))[0];
+      const cur = s.gearEquip?.[slot];
+      if (!best || best.id === cur) continue;
+      if (cur && !inheritBlock(s, cur, best.id) && s.money - inheritCost(best).money > weeklyCost(s) * 4) inheritPiece(s, cur, best.id, 0);
+      equipPiece(s, best.id);
     }
-    for (const p of [...(s.gearBag ?? [])]) if (pieceDone(p) && s.gearEquip?.[p.slot] !== p.id) scrapPiece(s, p.id);
+    // 남는 장비는 같은 칸 장착 장비의 재료로 (칸마다 예비 2개는 남긴다)
+    if (!careless) for (const slot of Object.keys(s.gearEquip ?? {})) {
+      const target = s.gearEquip![slot];
+      const spare = (s.gearBag ?? []).filter((p) => p.slot === slot && !equipped().has(p.id)).sort((a, b) => pieceScore(s, b) - pieceScore(s, a)).slice(2).map((p) => p.id);
+      if (spare.length) feedPiece(s, target, spare);
+      const tp = (s.gearBag ?? []).find((p) => p.id === target);
+      if (tp) levelWithExp(s, tp);
+    }
     // 레슨 맵: 빈 레슨실이 있으면 가장 싼 레슨부터 (생활비 몇 주치는 남긴다)
     tickLessons(s, now());
     while (slotFree(s)) {
@@ -98,9 +113,12 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     while ((s.tickets >= 10 || (s.gems ?? 0) >= 2700) && pullBanner(s, 'cbt', 10));
     // 성장: 하트가 넉넉하면 동료 · 응원단 카드부터 레벨 → 별 → 등급
     for (const dom of ['crew', 'card', 'look'] as const) for (const it of growables(s, dom)) {
-      while (s.hearts > 2500 && grow(s, dom, it.id, 'lv'));
-      while (grow(s, dom, it.id, 'star') || grow(s, dom, it.id, 'grade')) while (s.hearts > 2500 && grow(s, dom, it.id, 'lv'));
+      const lv = () => grow(s, dom, it.id, 'dup') || (s.hearts > 2500 && grow(s, dom, it.id, 'lv'));
+      while (lv());
+      while (grow(s, dom, it.id, 'star') || grow(s, dom, it.id, 'grade')) while (lv());
     }
+    // 장착 장비: 💠 가 남으면 별 완성 · 승급
+    if (!careless) for (const id of Object.values(s.gearEquip ?? {})) while (pieceStar(s, id, 'star') || pieceStar(s, id, 'grade'));
     const best = (f: (c: CosDef) => boolean) => COS.filter((c) => s.wardrobe?.[c.id] && f(c)).sort((a, b) => RANK[b.r] - RANK[a.r])[0];
     s.equip ??= {};
     s.equip.mic = best((c) => c.slot === 'mic')?.id; s.equip.bg = best((c) => c.slot === 'bg')?.id;

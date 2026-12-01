@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { GachaShop, GachaTabs, type GachaTab } from './GachaHub';
 import { GrowthCenter } from './Growth';
-import { getGrowth } from '../game/growth';
-/** 동료 탭: 지금 레벨을 올릴 수 있는 단계인가 (5레벨이면 별을 먼저) */
-const canLevelNow = (g: GameState, id: string) => (getGrowth(g, 'crew', id)?.lv ?? 5) < 5;
+import { getGrowth, nextAction } from '../game/growth';
+import { GrowPanel, InheritPanel, ModeTabs, RetunePanel, SynthPanel, WorkshopBar, affText, tierChip, type Mode } from './Workshop';
+/** 동료 탭: 지금 레벨을 올릴 수 있는 단계인가 (칸이 다 차면 별을 먼저) */
+const canLevelNow = (g: GameState, id: string) => { const gr = getGrowth(g, 'crew', id); return !!gr && nextAction(gr) === 'lv'; };
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_BY_ID } from '../data/gear';
 import { BAD, GOOD, GRADES, UPGRADE } from '../data/gearItems';
-import { buyPiece, shopOpen, shopPrice, canFocus, canTap, equipPiece, equippedIn, focusPiece, gearName, gradeOf, lineFull, pieceById, pieceDone, resultOf, resultTier, scrapPiece, succ, tapCost, tapLine, type GearGain, type TapResult } from '../game/gear';
+import { buyPiece, shopOpen, shopPrice, canFocus, equipPiece, equippedIn, focusPiece, gearName, gradeOf, lineFull, pieceById, pieceDone, pieceName, pieceTier, resultOf, resultTier, scrapPiece, succ, tapBlock, tapCost, tapLine, type GearGain, type TapResult } from '../game/gear';
 import { createPortal } from 'react-dom';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
@@ -29,15 +30,16 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
   const [slot, setSlot] = useState<string>('mic');
   const list = GEAR.filter((x) => x.kind === kind);
   const d = GEAR.find((x) => x.id === slot && x.kind === kind) ?? list[0];
-  const pieces = (g.gearBag ?? []).filter((p) => p.slot === d.id).sort((a, b) => Number(pieceDone(a)) - Number(pieceDone(b)) || b.grade - a.grade);
+  const pieces = (g.gearBag ?? []).filter((p) => p.slot === d.id).sort((a, b) => Number(g.gearEquip?.[b.slot] === b.id) - Number(g.gearEquip?.[a.slot] === a.id) || pieceTier(b) - pieceTier(a) || b.grade - a.grade);
   const [sel, setSel] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('tap');
   const cur = pieces.find((p) => p.id === sel) ?? pieces.find((p) => !pieceDone(p)) ?? equippedIn(g, d.id) ?? pieces[0];
   const modelOk = g.chapter >= 4;
   const modelOwned = g.items.includes('model2');
   return (
     <div className="page gear-page">
       <div className="page-head" style={{ backgroundImage: `url(${asset('bg_studio')})` }}>
-        <b>장비 업글</b>
+        <b>🔧 장비 공방</b>
         <div className="seg">
           <button className={kind === 'live' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('live'); setSlot('mic'); setSel(null); }}>🎙️ 방송</button>
           <button className={kind === 'life' ? 'on' : ''} data-skin="tab_chip" onClick={() => { setKind('life'); setSlot('bed'); setSel(null); }}>🏠 현생</button>
@@ -72,6 +74,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
         )}
       </div>
       <div className="gear-detail up-detail" data-skin="panel">
+        <WorkshopBar g={g} act={act} toast={toast} />
         <div className="up-bag">
           <b>{d.name} 장비 {pieces.length}개 <small>{d.eff}</small></b>
           {!pieces.some((p) => !pieceDone(p)) && <small className="up-hint">업글할 장비가 없어요 · 방송이 끝나면 떨어지고, 아래에서 살 수도 있어요</small>}
@@ -80,16 +83,21 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
             {GRADES.map((G, gi) => shopOpen(g, gi) && (
               <button key={G.id} className="btn small" style={{ ['--gc' as string]: G.color }} disabled={d.ch > g.chapter} onClick={() => {
                 let p: GearPiece | null = null; act((s2) => { p = buyPiece(s2, d.id, gi); });
-                if (p) { cue('redeem'); setSel((p as GearPiece).id); toast(`🛒 ${G.name} ${gearName(d.id, gi)} 구매! 줄을 골라 업글해요`); } else { cue('miss'); toast(`💰 ${won(shopPrice(gi))} 필요`); }
+                if (p) { cue('redeem'); setSel((p as GearPiece).id); toast(`🛒 ${G.name} ${pieceName(p as GearPiece)} 구매! 줄을 골라 업글해요`); } else { cue('miss'); toast(`💰 ${won(shopPrice(gi))} 필요`); }
               }}><em>{G.name}</em> {won(shopPrice(gi))}</button>
             ))}
           </div>
           <div className="up-chips">{pieces.map((p) => (
             <button key={p.id} className={'up-chip' + (p.id === cur?.id ? ' on' : '') + (g.gearEquip?.[p.slot] === p.id ? ' eq' : '')} style={{ ['--gc' as string]: gradeOf(p.grade).color }} onClick={() => setSel(p.id)}>
-              <em>{gradeOf(p.grade).id}</em>{pieceDone(p) ? resultOf(p).join('·') : p.marks.some((m) => m.length) ? '업글 중' : '업글 전'}
+              {tierChip(p)}<em>{gradeOf(p.grade).id}</em>{pieceDone(p) ? resultOf(p).join('·') : p.marks.some((m) => m.length) ? '업글 중' : '업글 전'}<small className="up-aff">{affText(p)}</small>
             </button>))}</div>
         </div>
-        {cur && <UpgradeBoard key={cur.id} g={g} p={cur} act={act} toast={toast} />}
+        {cur && <ModeTabs g={g} mode={mode} onMode={setMode} />}
+        {cur && mode === 'tap' && <UpgradeBoard key={cur.id} g={g} p={cur} act={act} toast={toast} />}
+        {cur && mode === 'grow' && <GrowPanel key={cur.id} g={g} p={cur} act={act} toast={toast} />}
+        {cur && mode === 'inherit' && <InheritPanel key={cur.id} g={g} p={cur} act={act} toast={toast} />}
+        {cur && mode === 'synth' && <SynthPanel key={cur.id} g={g} p={cur} act={act} toast={toast} />}
+        {cur && mode === 'retune' && <RetunePanel key={cur.id} g={g} p={cur} act={act} toast={toast} />}
       </div>
     </div>
   );
@@ -99,7 +107,7 @@ type Show = { tier: 'jackpot' | 'great' | 'ok'; r: number[]; best: boolean; name
 /** 업글 판: 줄 3개 × 칸, 지금 확률, 누르면 ◆ / ✕. 좋은 결과일수록 화려하게 */
 function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: Act; toast: (m: string) => void }) {
   const G = gradeOf(p.grade);
-  const c = tapCost(p);
+  const c = tapCost(g, p);
   const [fx, setFx] = useState<Fx | null>(null);
   const [streak, setStreak] = useState(0);
   const [show, setShow] = useState<Show | null>(null);
@@ -107,7 +115,8 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
   const equipped = g.gearEquip?.[p.slot] === p.id;
   const lines = [{ ...GOOD[p.good[0]], good: true }, { ...GOOD[p.good[1]], good: true }, { ...BAD[p.bad], good: false }];
   const tap = (line: number) => {
-    if (!canTap(g, p.id, line)) { cue('miss'); toast(g.p < c.p ? `🎟️ P ${c.p} 필요` : `💰 용돈 ${won(c.money)} 필요`); return; }
+    const why = tapBlock(g, p.id, line);
+    if (why) { cue('miss'); toast(why); return; }
     let r: TapResult | null = null;
     act((s) => { r = tapLine(s, p.id, line); });
     const res = r as TapResult | null;
@@ -120,7 +129,7 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
     else cue(res.ok ? 'miss' : 'good'); // 나쁜 줄은 실패가 좋은 것
     if (res.done && res.tier) {
       const pp = pieceById(g, p.id);
-      setShow({ tier: res.tier, r: pp ? resultOf(pp) : [0, 0, 0], best: !!res.best, name: gearName(p.slot, p.grade) });
+      setShow({ tier: res.tier, r: pp ? resultOf(pp) : [0, 0, 0], best: !!res.best, name: pieceName(p) });
       cue(res.tier === 'jackpot' ? 'ssr' : res.tier === 'great' ? 'bonus' : 'reveal');
     }
   };
@@ -129,7 +138,7 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
     <div className={'up-board' + (done ? ' done' : '')} style={{ ['--gc' as string]: G.color }}>
       <div className="up-head">
         <img src={asset(GEAR_BY_ID[p.slot].icon)} alt="" />
-        <div><b>{gearName(p.slot, p.grade)}</b><small>{G.name} · {gearEffectText(p.slot, G.power)}{equipped ? ' · 장착 중' : ''}</small></div>
+        <div><b>{tierChip(p)} {pieceName(p)}</b><small>{G.name} · {affText(p)} · {gearEffectText(p.slot, G.power)}{equipped ? ' · 장착 중' : ''}</small></div>
         {!done && <div className={'up-chance ' + chanceCls}><small>성공 확률</small><b key={p.chance}>{p.chance}%</b></div>}
       </div>
       {lines.map((L, i) => {
@@ -151,12 +160,12 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
       {streak >= 3 && !done && <div className="up-streak" key={streak}>🔥 {streak}연속 성공!</div>}
       <div className="up-foot">
         {!done ? <>
-          <span>한 번에 🎟️{c.p} · 💰{won(c.money)}</span>
+          <span>한 번에 🛠️{c.coupons} · 💰{won(c.money)} <small>(🛠️ {g.coupons ?? 0}장)</small></span>
           <button className="btn small" disabled={!canFocus(g, p.id)} onClick={() => act((s) => { if (focusPiece(s, p.id)) cue('bonus'); })}>💠{UPGRADE.focusShards} 집중 (75%로)</button>
         </> : <>
           <span className={'up-final t-' + resultTier(p)}>{resultOf(p).join(' · ')}</span>
           {!equipped && <button className="btn primary small" onClick={() => { act((s) => equipPiece(s, p.id)); cue('card'); }}>장착</button>}
-          {!equipped && <button className="btn small" onClick={() => { let back = 0; act((s) => { back = scrapPiece(s, p.id); }); toast(`분해: 🎟️ +${back}`); }}>분해</button>}
+          {!equipped && <button className="btn small" onClick={() => { let back = 0; act((s) => { back = scrapPiece(s, p.id); }); toast(`분해: 💰 +${won(back)}`); }}>분해</button>}
         </>}
       </div>
       {show && <UpgradeShow show={show} onClose={() => setShow(null)} />}
@@ -183,7 +192,7 @@ export function GearGains({ list }: { list: GearGain[] }) {
     <span key={i} className="gg gg-new" style={{ ['--gc' as string]: G.color }}>
       <img src={asset(GEAR_BY_ID[x.slot].icon)} alt="" />
       <em>{G.id}</em>
-      <small>{gearName(x.slot, x.grade)}</small>
+      <small>{x.tier ? `T${x.tier} ` : ''}{gearName(x.slot, x.grade, x.tier)}</small>
       <b>업글 전 장비!</b>
     </span>); })}</div>;
 }

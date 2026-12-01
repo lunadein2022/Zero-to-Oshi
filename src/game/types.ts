@@ -170,6 +170,7 @@ export interface LogEntry {
   tags: string[];
   raid?: boolean;
   p: number;
+  coupons?: number; // 🛠️ 후원으로 받은 업글쿠폰
   won: number;
   tipsWon?: number; // 그중 채팅 후원 합계
   grade?: 'S' | 'A' | 'B' | 'C';
@@ -345,6 +346,9 @@ export interface GameState {
   crewTix?: Record<string, number>;
   /** 💎 보석: 뽑기권이 없을 때 뽑기에 쓰는 귀한 재화 */
   gems?: number;
+  coupons?: number; // 🛠️ 장비 업글쿠폰 (돌깎기 · 계승). 별 완성 우편 · 상점
+  workshop?: import('./gear').Workshop; // 🔧 장비 공방
+  mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;
   gearBag?: GearPiece[]; // 가진 장비 (업글 전 · 중 · 끝) — src/game/gear.ts
@@ -365,7 +369,7 @@ export interface GameState {
 /** (예전) 등급 장비 */
 export interface GearItem { grade: number; lv: number; frags: number; stars: number }
 /** 장비 업글: good 좋은 줄 2개(GOOD 번호) · bad 나쁜 줄(BAD 번호) · marks 줄마다 1 성공 / 0 실패 · chance 다음 성공 확률(%) */
-export interface GearPiece { id: string; slot: string; grade: number; good: [number, number]; bad: number; marks: number[][]; chance: number; spentP: number }
+export interface GearPiece { id: string; slot: string; grade: number; /** 세대 1~6 */ tier?: number; /** 성향 */ aff?: import('../data/gearItems').AffId; good: [number, number]; bad: number; marks: number[][]; chance: number; spentP: number }
 /** 무대 콘텐츠 기록 (src/game/stage.ts) */
 export interface StageState {
   concertDay?: number; // 마지막 콘서트 일차
@@ -395,6 +399,7 @@ export interface Reward {
   money?: number;
   shards?: number; // 💠 한계돌파석
   gems?: number; // 💎 보석
+  coupons?: number; // 🛠️ 장비 업글쿠폰
 }
 export interface Mail {
   id: string;

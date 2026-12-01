@@ -10,7 +10,7 @@ import {
 } from '../data/stage';
 import { myLevel } from './level';
 import { fanLv, memberBonus, sendMail } from './progress';
-import { giftPiece, type GearGain } from './gear';
+import { contentDrop, giftPiece, type GearGain } from './gear';
 import { CONCERT_GEAR } from '../data/gearItems';
 import { gainTrack } from './recap';
 import { rand } from './store';
@@ -156,7 +156,7 @@ export function finishConcert(s: GameState, score: number): ConcertResult | null
   st.concertDay = s.day;
   st.concerts = [...(st.concerts ?? []), { day: s.day, venue: v.id, sold: plan.sold, score: Math.round(score), won: plan.won }].slice(-30);
   sendMail(s, `concert_${s.day}`, `${v.icon} ${v.name} 공연 정산서`, '공연 기획사', reward);
-  const gear = giftPiece(s, CONCERT_GEAR[tier - 1] ?? 1); // 공연 선물: 업글 전 장비 (큰 공연장일수록 높은 등급)
+  const gear = giftPiece(s, CONCERT_GEAR[tier - 1] ?? 1, 'concert'); // 공연 선물: 업글 전 장비 (큰 공연장일수록 높은 등급)
   return { plan, score, encore, reward, newFans, club, gear };
 }
 
@@ -172,7 +172,7 @@ export function fanMeetGuests(s: GameState): string[] {
   const rest = Object.entries(s.fanExp ?? {}).filter(([id]) => FAN_BY_ID[id] && !squad.includes(id)).sort((a, b) => b[1].lv - a[1].lv || b[1].xp - a[1].xp).map(([id]) => id);
   return [...squad, ...rest].slice(0, FANMEET.invite);
 }
-export interface FanMeetResult { guests: { id: string; name: string; lvUp: boolean; rel: number }[]; club: { before: number; lv: number }; cost: number }
+export interface FanMeetResult { guests: { id: string; name: string; lvUp: boolean; rel: number }[]; club: { before: number; lv: number }; cost: number; shards: number; gear: GearGain | null }
 export function doFanMeet(s: GameState): FanMeetResult | null {
   if (!canFanMeet(s)) return null;
   const cost = fanMeetCost(s);
@@ -195,7 +195,11 @@ export function doFanMeet(s: GameState): FanMeetResult | null {
   st.fanMeets = (st.fanMeets ?? 0) + 1;
   // 다녀간 팬들의 편지와 작은 선물
   if (guests.length) sendMail(s, `fanmeet_${s.day}`, `팬미팅 편지 ${guests.length}통`, out[0].name + ' 외', { hearts: FANMEET.letterHearts * guests.length, stars: 10 * guests.length });
-  return { guests: out, club: { before: club.before, lv: club.lv }, cost };
+  // 💠 한계돌파석 (팬클럽이 클수록 많이, 1~4) · 팬미팅 쪽 장비 하나
+  const shards = Math.min(4, 1 + Math.floor((club.lv - 1) / 10));
+  s.shards = (s.shards ?? 0) + shards;
+  const gear = contentDrop(s, 'fanmeet');
+  return { guests: out, club: { before: club.before, lv: club.lv }, cost, shards, gear };
 }
 
 // =====================================================================

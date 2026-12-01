@@ -7,9 +7,10 @@ import { COS } from '../data/cosmetics';
 import { CHAR_BY_ID } from '../data/characters';
 import { CREW } from '../data/crew';
 import { RARITY_COLOR } from '../data/fans';
+import { GROWTH } from '../data/growth';
 import { GRADES } from '../data/gearItems';
 import { bannersOf, costOf, pityLeft, pullBanner, pullBlock, type GachaResult } from '../game/gacha';
-import { getGrowth, starNeed } from '../game/growth';
+import { dupNeed, getGrowth } from '../game/growth';
 import { clv } from '../game/progress';
 import { activeEvents } from '../events/runtime';
 import { ReactionPortrait, asset, short } from './common';
@@ -17,14 +18,14 @@ import { cue } from './cue';
 import type { Act } from './Sheets';
 
 const RAR: Rarity[] = ['SSR', 'SR', 'R', 'N'];
-const payText = (c: { tickets: number; gems: number }) => [c.tickets ? `🎫 ${c.tickets}` : '', c.gems ? `💎 ${c.gems.toLocaleString()}` : ''].filter(Boolean).join(' + ');
+const payText = (c: { tickets: number; gems: number; hearts?: number }) => [c.hearts ? `💖 ${c.hearts.toLocaleString()}` : '', c.tickets ? `🎫 ${c.tickets}` : '', c.gems ? `💎 ${c.gems.toLocaleString()}` : ''].filter(Boolean).join(' + ');
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 /** 등급 이름: 장비는 일반 · 고급 · 희귀 · 영웅 */
 const rarName = (kind: GachaKind, r: Rarity) => (kind === 'gear' ? GRADES[{ N: 0, R: 1, SR: 2, SSR: 3 }[r]].name : r);
 const WHAT: Record<GachaKind, Record<Rarity, string>> = {
-  outfit: { SSR: '클로즈베타 기념 신의상', SR: '전신 신의상', R: '마이크 · 배경', N: '하트 꾸러미' }, // 중복은 별조각
-  gear: { SSR: '영웅 장비 + 별조각 16', SR: '희귀 장비 + 별조각 8', R: '고급 장비 + 별조각 4', N: '일반 장비 + 별조각 2' },
-  crew: { SSR: '별조각 ×16', SR: '별조각 ×8', R: '별조각 ×4', N: '별조각 ×2' },
+  outfit: { SSR: '클로즈베타 기념 신의상', SR: '전신 신의상', R: '마이크 · 배경', N: '하트 꾸러미' }, // 중복은 개수를 센다
+  gear: { SSR: '영웅 장비 (지금 세대)', SR: '희귀 장비', R: '고급 장비', N: '일반 장비' },
+  crew: { SSR: `동료 중복 +${GROWTH.crewDup.SSR}`, SR: `동료 중복 +${GROWTH.crewDup.SR}`, R: `동료 중복 +${GROWTH.crewDup.R}`, N: `동료 중복 +${GROWTH.crewDup.N}` },
   squad: { SSR: 'SSR 팬카드', SR: 'SR 팬카드', R: 'R 팬카드', N: 'N 팬카드' },
 };
 
@@ -53,7 +54,7 @@ function Featured({ g, b }: { g: GameState; b: Banner }) {
     const lv = clv(g, d.id), gr = getGrowth(g, 'crew', d.id);
     return <figure key={d.id} className={lv ? 'own' : 'off'}>
       <img src={asset(d.icon)} alt="" />
-      <figcaption><b>{d.role} {d.name}</b><small>{!gr ? d.join : `★${gr.star} Lv.${gr.lv} ${gr.grade} · ✨ ${gr.frag}/${gr.star < 5 ? starNeed(gr) : '-'}`}</small></figcaption>
+      <figcaption><b>{d.role} {d.name}</b><small>{!gr ? d.join : `${gr.grade} ★${gr.star} · 칸 ${gr.lv}/5 · 중복 ${gr.dup}/${dupNeed(gr)}`}</small></figcaption>
     </figure>;
   })}</div>;
   if (b.kind === 'gear') return <div className="gs-feat gear">{GRADES.map((G) => <figure key={G.id} style={{ ['--gc' as string]: G.color }}><b>{G.name}</b><small>줄 {G.cells}칸</small></figure>).reverse()}</div>;
@@ -85,7 +86,7 @@ function BannerPanel({ g, b, act, toast }: { g: GameState; b: Banner; act: Act; 
       {b.tenSR && <small className="gh-note">10회 뽑기는 {rarName(b.kind, 'SR')} 이상 1개 확정</small>}
     </div>
     <div className="gs-pull">
-      <span className="gs-wallet">🎫 뽑기권 {g.tickets} · 💎 보석 {short(g.gems ?? 0)} <small>(뽑기권부터 써요)</small></span>
+      <span className="gs-wallet">{b.kind === 'gear' ? <>💖 하트 {short(g.hearts)} · 💎 보석 {short(g.gems ?? 0)} <small>(하트부터 써요)</small></> : <>🎫 뽑기권 {g.tickets} · 💎 보석 {short(g.gems ?? 0)} <small>(뽑기권부터 써요)</small></>}</span>
       <button className="btn" onClick={() => run(1)}>1회<small>{payText(c1)}</small></button>
       <button className="btn primary" onClick={() => run(10)}>10회<small>{payText(c10)}</small></button>
     </div>

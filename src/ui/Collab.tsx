@@ -6,6 +6,7 @@ import { TOPIC_LABEL } from '../game/data';
 import { beginRound, quitCollab, recordRound, rivalsFor, startCollab, type CollabResult } from '../game/collab';
 import type { GameState, Topic } from '../game/types';
 import { Portrait, Avatar, Modal, RewardRow, Sheet, asset } from './common';
+import { gradeOf } from '../game/gear';
 import { MiniGame, type MiniResult } from './Mini';
 import type { Act } from './Sheets';
 import { cue, voice } from './cue';
@@ -113,6 +114,7 @@ export function CollabResultModal({ g, res, onClose }: { g: GameState; res: Coll
       <p className="muted">vs {res.opp.name} (Lv.{res.opp.lv}) · {res.me.map((m, i) => (m < 0 && res.them[i] < 0 ? '—' : `${m < 0 ? '—' : m}:${res.them[i] < 0 ? '—' : res.them[i]}`)).join(' / ')}</p>
       <p className="cb-line">{res.win ? `${res.opp.name} 님: "다음엔 안 질 거예요!"` : `${res.opp.name} 님: "좋은 합방이었어요!"`}</p>
       <RewardRow r={res.reward} big />
+      {res.gear && <p className="muted">🎁 합방 장비 T{res.gear.tier} {gradeOf(res.gear.grade).name} (합방 쪽 성향) · 🔧 공방에서 확인</p>}
       <p className="muted">👥 팔로워 +{res.followers.toLocaleString()}{!res.win ? ` · 패배 보상 ${Math.round(COLLAB.loseMul * 100)}%` : ''} · 실시간 합방 {g.pvpWins ?? 0}승</p>
       <button className="btn primary big" data-skin="btn_primary" onClick={onClose}>저녁으로 🌙</button>
     </Modal>
@@ -125,6 +127,7 @@ export function CollabResultModal({ g, res, onClose }: { g: GameState; res: Coll
       <p className="muted">vs {rc.name} · {res.me.map((m, i) => `${m}:${res.them[i]}`).join(' / ')}</p>
       <p className="cb-line">{rc.name}: "{res.win ? r.lose : r.win}"</p>
       <RewardRow r={res.reward} big />
+      {res.gear && <p className="muted">🎁 합방 장비 T{res.gear.tier} {gradeOf(res.gear.grade).name} (합방 쪽 성향) · 🔧 공방에서 확인</p>}
       <p className="muted">👥 팔로워 +{res.followers.toLocaleString()}{res.firstWin ? ` · 🎫 ${rc.name} 상대 첫 승 보너스!` : ''}{!res.win ? ` · 패배 보상 ${Math.round(COLLAB.loseMul * 100)}%` : ''}</p>
       <button className="btn primary big" data-skin="btn_primary" onClick={onClose}>저녁으로 {g.name ? '🌙' : ''}</button>
     </Modal>

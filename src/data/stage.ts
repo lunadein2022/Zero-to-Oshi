@@ -19,11 +19,11 @@ const SUF = ['님', 'TV', '채널', '라이브', '방송국', '하우스', '살�
 export const npcName = (i: number) => `${PRE[(i * 7) % PRE.length]}${SUF[(i * 3 + Math.floor(i / PRE.length)) % SUF.length]}`;
 /** 주간 랭킹 보상 (우편). rank 이하면 그 보상 */
 export const RANK_REWARDS: { rank: number; reward: Reward }[] = [
-  { rank: 1, reward: { stars: 3000, tickets: 10, shards: 12, gems: 300 } },
-  { rank: 3, reward: { stars: 2000, tickets: 7, shards: 8, gems: 200 } },
-  { rank: 10, reward: { stars: 1200, tickets: 5, shards: 5, gems: 120 } },
-  { rank: 30, reward: { stars: 600, tickets: 3, shards: 3, gems: 60 } },
-  { rank: 50, reward: { stars: 300, tickets: 2, shards: 1, gems: 30 } },
+  { rank: 1, reward: { stars: 3000, tickets: 10, gems: 300 } },
+  { rank: 3, reward: { stars: 2000, tickets: 7, gems: 200 } },
+  { rank: 10, reward: { stars: 1200, tickets: 5, gems: 120 } },
+  { rank: 30, reward: { stars: 600, tickets: 3, gems: 60 } },
+  { rank: 50, reward: { stars: 300, tickets: 2, gems: 30 } },
   { rank: 100, reward: { stars: 120, hearts: 300 } },
 ];
 
@@ -72,8 +72,8 @@ export interface GoodsDef { id: string; name: string; icon: string; lv: number; 
 export const GOODS: GoodsDef[] = [
   { id: 'acrylic', name: '아크릴 스탠드', icon: '🧸', lv: 35, money: 500_000, p: 80, days: 3, mult: 1.25, extra: { hearts: 300 } },
   { id: 'photocard', name: '포토카드 세트', icon: '🃏', lv: 40, money: 1_200_000, p: 150, days: 4, mult: 1.3, extra: { stars: 100, hearts: 400 } },
-  { id: 'lightstick', name: '공식 응원봉', icon: '🪄', lv: 48, money: 5_000_000, p: 400, days: 6, mult: 1.35, extra: { shards: 3, stars: 200 } },
-  { id: 'seasonbox', name: '시즌 굿즈 박스', icon: '🎁', lv: 60, money: 20_000_000, p: 1200, days: 7, mult: 1.45, extra: { shards: 8, tickets: 3 } },
+  { id: 'lightstick', name: '공식 응원봉', icon: '🪄', lv: 48, money: 5_000_000, p: 400, days: 6, mult: 1.35, extra: { stars: 200, coupons: 5 } },
+  { id: 'seasonbox', name: '시즌 굿즈 박스', icon: '🎁', lv: 60, money: 20_000_000, p: 1200, days: 7, mult: 1.45, extra: { tickets: 3, coupons: 12 } },
 ];
 export const GOODS_RULES = { lines: 2, fanPerWon: 1000, fanMin: 0.6, fanMax: 1.15, clubPerLv: 0.005, clubCap: 0.3 };
 

@@ -21,20 +21,48 @@ export const UPGRADE = {
   scrapBase: [5, 15, 40, 100],
 };
 
-/** 칸 × 등급별 장비 이름 (GRADES 순서) */
-export const GEAR_NAMES: Record<string, string[]> = {
-  mic: ['동네 노래방 마이크', '입문용 USB 마이크', '콘덴서 마이크', '스튜디오 진공관 마이크'],
-  cam: ['노트북 내장 캠', '입문용 웹캠', '4K 스트리밍 캠', '시네마 미러리스'],
-  light: ['책상 스탠드', '링 라이트', 'RGB 패널 조명', '무대 무빙 라이트'],
-  chair: ['딱딱한 학교 의자', '사무용 의자', '게이밍 의자', '프로게이머 시그니처 의자'],
-  pc: ['물려받은 노트북', '중고 데스크톱', '방송용 듀얼 PC', '수랭 하이엔드 PC'],
-  pad: ['유선 게임패드', '무선 게임패드', '프로 컨트롤러', '커스텀 e스포츠 패드'],
-  audio: ['3.5mm 젠더', 'USB 오디오 동글', '2채널 인터페이스', '스튜디오 믹서'],
-  bed: ['얇은 요', '자취방 싱글 침대', '메모리폼 침대', '호텔식 퀸 침대'],
-  kitchen: ['양은 냄비', '전기밥솥', '에어프라이어', '셰프의 주방 세트'],
-  shoes: ['삼선 슬리퍼', '캔버스 운동화', '러닝화', '한정판 스니커즈'],
-  alarm: ['휴대폰 알람', '탁상 알람시계', '스마트 조명 알람', '집사 로봇 알람'],
-  planner: ['메모지', '무지 노트', '다이어리', '가죽 플래너'],
+/** 칸 × 세대(T1~T6)별 장비 이름. 등급(일반 · 고급 · 희귀 · 영웅)은 따로 붙는다 */
+export const TIER_NAMES: Record<string, string[]> = {
+  mic: ['동네 노래방 마이크', '입문용 USB 마이크', '콘덴서 마이크', '스튜디오 진공관 마이크', '레코딩 부스 마이크', '월드투어 무선 마이크'],
+  cam: ['노트북 내장 캠', '입문용 웹캠', '풀HD 스트리밍 캠', '4K 스트리밍 캠', '시네마 미러리스', '방송국 스튜디오 카메라'],
+  light: ['책상 스탠드', '링 라이트', '소프트박스 조명', 'RGB 패널 조명', '무대 무빙 라이트', '콘서트 레이저 리그'],
+  chair: ['딱딱한 학교 의자', '사무용 의자', '메쉬 의자', '게이밍 의자', '프로게이머 시그니처 의자', '무중력 리클라이너'],
+  pc: ['물려받은 노트북', '중고 데스크톱', '게이밍 데스크톱', '방송용 듀얼 PC', '수랭 하이엔드 PC', '서버랙 방송 시스템'],
+  pad: ['유선 게임패드', '무선 게임패드', '아케이드 스틱', '프로 컨트롤러', '커스텀 e스포츠 패드', '대회 공인 패드'],
+  audio: ['3.5mm 젠더', 'USB 오디오 동글', '2채널 인터페이스', '8채널 인터페이스', '스튜디오 믹서', '디지털 콘솔'],
+  bed: ['얇은 요', '자취방 싱글 침대', '원룸 슈퍼싱글', '메모리폼 침대', '호텔식 퀸 침대', '모션 베드'],
+  kitchen: ['양은 냄비', '전기밥솥', '에어프라이어', '멀티쿠커', '셰프의 주방 세트', '빌트인 키친'],
+  shoes: ['삼선 슬리퍼', '캔버스 운동화', '러닝화', '트레일 러닝화', '한정판 스니커즈', '맞춤 제작 운동화'],
+  alarm: ['휴대폰 알람', '탁상 알람시계', '진동 알람 밴드', '스마트 조명 알람', '스마트 홈 비서', '집사 로봇 알람'],
+  planner: ['메모지', '무지 노트', '다이어리', '가죽 플래너', '스마트 태블릿 플래너', '개인 비서 앱'],
+};
+/** 세대 테두리 색 (T1~T6) */
+export const TIER_COLOR = ['#b9c0cf', '#7fd1a8', '#6fb6ff', '#c58bff', '#ffb35c', '#ff6f9a'];
+
+// ===== 성향: 어느 콘텐츠에 맞는 장비인가 (방송 세팅마다 장착) =====
+export type Content = 'stream' | 'collab' | 'fanmeet' | 'concert';
+export const CONTENTS: { id: Content; name: string; icon: string }[] = [
+  { id: 'stream', name: '방송', icon: '📺' }, { id: 'collab', name: '합방', icon: '🤝' }, { id: 'fanmeet', name: '팬미팅', icon: '💌' }, { id: 'concert', name: '콘서트', icon: '🎤' },
+];
+export type AffId = 'stream' | 'collab' | 'fanmeet' | 'concert' | 'online' | 'stage' | 'multi' | 'all';
+export const AFFS: { id: AffId; name: string; fits: Content[] }[] = [
+  { id: 'stream', name: '방송 전문', fits: ['stream'] },
+  { id: 'collab', name: '합방 전문', fits: ['collab'] },
+  { id: 'fanmeet', name: '팬미팅 전문', fits: ['fanmeet'] },
+  { id: 'concert', name: '콘서트 전문', fits: ['concert'] },
+  { id: 'online', name: '온라인 겸용', fits: ['stream', 'collab'] },
+  { id: 'stage', name: '무대 겸용', fits: ['concert', 'fanmeet'] },
+  { id: 'multi', name: '다용도', fits: ['stream', 'collab', 'fanmeet'] },
+  { id: 'all', name: '만능', fits: ['stream', 'collab', 'fanmeet', 'concert'] },
+];
+export const AFF_BY_ID = Object.fromEntries(AFFS.map((a) => [a.id, a])) as Record<AffId, (typeof AFFS)[number]>;
+/** 어디서 얻었나에 따라 잘 나오는 성향 (무게). gacha 는 고르게 */
+export const AFF_DROP: Record<Content | 'gacha', Partial<Record<AffId, number>>> = {
+  stream: { stream: 3, online: 2.5, multi: 1.5, all: 1.5, collab: 0.5, fanmeet: 0.5, concert: 0.25, stage: 0.25 },
+  collab: { collab: 3, online: 2.5, multi: 1.5, all: 1.5, stream: 0.5, fanmeet: 0.5, concert: 0.25, stage: 0.25 },
+  fanmeet: { fanmeet: 3, stage: 2.5, multi: 1.5, all: 1.5, stream: 0.5, collab: 0.5, concert: 0.5 },
+  concert: { concert: 3, stage: 2.5, all: 1.5, fanmeet: 0.5, multi: 0.5, stream: 0.25, collab: 0.25, online: 0.25 },
+  gacha: { stream: 1, collab: 1, fanmeet: 1, concert: 1, online: 1, stage: 1, multi: 1, all: 1 },
 };
 
 // ===== 줄 효과 =====

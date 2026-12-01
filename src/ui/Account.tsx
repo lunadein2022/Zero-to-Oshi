@@ -97,7 +97,7 @@ export function CloudConflict() {
   );
 }
 
-const REWARD_KEYS: (keyof Reward)[] = ['hearts', 'stars', 'tickets', 'p', 'xp', 'money', 'shards', 'gems'];
+const REWARD_KEYS: (keyof Reward)[] = ['hearts', 'stars', 'tickets', 'p', 'xp', 'money', 'shards', 'gems', 'coupons'];
 /** 서버 보상(JSON)을 게임 보상으로: 아는 재화만 · 0 이상 정수 · 한 번에 너무 크지 않게 */
 export function cleanReward(r: Record<string, unknown>): Reward {
   const out: Reward = {};

@@ -227,7 +227,7 @@ function startCool(s: GameState, id: string, mins: number | undefined, at = now(
   s.cool = { ...(s.cool ?? {}), [id]: at + mins * 60_000 };
 }
 /** 방송 한 번에 드는 ⚡ */
-export const streamCost = (s: GameState, topic: Topic) => Math.round(BALANCE.live.stamina[topic] * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina) * (1 + energyPenalty(s)));
+export const streamCost = (s: GameState, topic: Topic) => Math.round(BALANCE.live.stamina[topic] * persona(s).staminaCostMul * (1 - Math.min(BALANCE.gearTier.capChair, glv(s, 'chair') * GEAR_FX.chairStamina)) * (1 + energyPenalty(s)));
 export const canDayAction = (s: GameState, id: string, at = now()) => {
   const a = availableDayActions(s).find((x) => x.id === id);
   return !!a && coolLeft(s, id, at) === 0 && s.stamina >= energyCost(a);
@@ -719,6 +719,9 @@ export function finishLive(s: GameState): LogEntry | null {
   const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
   s.p += Math.round((tipsP + bonusP) * fat);
+  // 후원받은 만큼 장비 업글쿠폰 (🛠️): P 이만큼마다 1장, 한 방송에 (기본 + 장) 장까지
+  const coupons = Math.min(BALANCE.gearTier.streamCouponCap + s.chapter, Math.floor(((tipsP + bonusP) * fat) / BALANCE.gearTier.streamCouponP));
+  s.coupons = (s.coupons ?? 0) + coupons;
   if (L.challenge && !chOk) s.mental = clamp(s.mental - CHALLENGE.loseMental);
   s.money += won;
   // 성장·소모
@@ -754,7 +757,7 @@ export function finishLive(s: GameState): LogEntry | null {
     day: s.day, chapter: s.chapter, topic: L.topic, peak, unique, revisit, newFollowers: newF,
     scene: main?.memory ?? (peak === 0 ? '아무도 없는 방에서 끝까지 방송했다' : '평범하게, 그래도 끝까지 방송했다'),
     sceneTitle: main?.title ?? `${TOPIC_LABEL[L.topic]} 방송`, firstNick, expr: main?.expr ?? L.expr, outfit: s.outfit,
-    tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
+    tags: [...s.tags], raid: L.raid, p: tipsP + bonusP, coupons, won, tipsWon, grade, maxCombo: L.maxCombo ?? 0, xp, hearts, streak: stamp ? s.streak : undefined,
     score: L.score ?? 0, avgHype, finalQuality: qFinal, self, tipRank: tipRanking(L), club: fg.club, fanGrowth: fg.fans, fanGrowthMore: fg.more,
     boosts: boostsOf(s, L.topic),
     drops: streamDrops(s, grade === 'S' || grade === 'A'), // 방송이 끝나면 일반 ~ 희귀 장비가 떨어진다
@@ -863,7 +866,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
 
 // 이번 주 생활비 (페르소나 · 다이어리 · 매니저 반영, 천 원 단위)
 export function weeklyCost(s: GameState) {
-  return Math.round((RULES.weeklyCost * persona(s).costMul * (1 - glv(s, 'planner') * GEAR_FX.plannerCost - clv(s, 'manager') * CREW_FX.managerCost)) / 1000) * 1000;
+  return Math.round((RULES.weeklyCost * persona(s).costMul * (1 - Math.min(BALANCE.gearTier.capChair, glv(s, 'planner') * GEAR_FX.plannerCost + clv(s, 'manager') * CREW_FX.managerCost))) / 1000) * 1000;
 }
 
 // =====================================================================
@@ -884,7 +887,7 @@ export function rolloverDay(s: GameState, days = 1): { report: string[]; chapter
   s.flags = s.flags.filter((f) => f !== 'allnight');
   if (s.stamina > 40) s.mental = clamp(s.mental + 2);
   // 현생 자연 감소 (하루치)
-  const decay = (s.fullTime ? 3 : 4) * (1 - glv(s, 'shoes') * GEAR_FX.shoesDecay);
+  const decay = (s.fullTime ? 3 : 4) * (1 - Math.min(BALANCE.gearTier.capChair, glv(s, 'shoes') * GEAR_FX.shoesDecay));
   s.life = clamp(s.life - Math.round(decay) + Math.floor(glv(s, 'alarm') * GEAR_FX.alarmLife + rand(s) * 0.99 * (glv(s, 'alarm') > 0 ? 1 : 0)));
   if (glv(s, 'kitchen')) s.mental = clamp(s.mental + Math.round(glv(s, 'kitchen') * GEAR_FX.kitchenMental));
   s.controversy = clamp(s.controversy - 3);

@@ -5,8 +5,8 @@ import type { Rarity } from '../game/types';
 export type GachaKind = 'outfit' | 'gear' | 'crew' | 'squad';
 export const GACHA_KINDS: { id: GachaKind; name: string; icon: string; desc: string }[] = [
   { id: 'outfit', name: '버튜버 신의상', icon: '👗', desc: '캐릭터 전신 신의상 (표정 2종) · 마이크 · 배경' },
-  { id: 'gear', name: '버생현생 장비', icon: '🎙️', desc: '업글 전 장비 (방송 장비 · 생활 장비)' },
-  { id: 'crew', name: '동료', icon: '🤝', desc: '동료 강화권 (매니저 · 모더 · 편집자 · 디자이너)' },
+  { id: 'gear', name: '버생현생 장비', icon: '🎙️', desc: '업글 전 장비 (방송 장비 · 생활 장비) · 💖 하트로' },
+  { id: 'crew', name: '동료', icon: '🤝', desc: '동료 중복 (매니저 · 모더 · 편집자 · 디자이너)' },
   { id: 'squad', name: '응원단', icon: '🎴', desc: '팬카드 (응원단 · 콘서트 팀)' },
 ];
 
@@ -37,25 +37,25 @@ export interface Banner {
 export const BANNERS: Banner[] = [
   {
     id: 'cbt', kind: 'outfit', tag: '제로 투 오시 클로즈베타 기념', name: '클로즈베타 기념 신의상',
-    desc: '8명의 신의상 14벌. SSR 은 모두 클로즈베타 기념 전신 의상이에요. 한 벌에 두 표정이 함께 열려요. 중복은 그 의상의 별조각.',
+    desc: '8명의 신의상 27벌. SSR 은 모두 클로즈베타 기념 전신 의상이에요. 한 벌에 두 표정이 함께 열려요. 중복은 개수를 세서, 모이면 무료 레벨업.',
     cost: { one: 300, ten: 2700 },
     rates: [['SSR', 0.03], ['SR', 0.12], ['R', 0.25], ['N', 0.6]], pity: 60, tenSR: true,
   },
   {
     id: 'gear', kind: 'gear', name: '버생현생 장비 뽑기',
-    desc: '업글 전 장비와 그 장비 칸의 별조각이 나와요. 열린 칸(마이크 · 웹캠 … 침대 · 알람) 중에서 무작위.',
+    desc: '지금 세대의 업글 전 장비가 나와요. 💖 하트로 뽑고, 하트가 모자라면 💎 보석. 열린 칸 중에서 무작위 · 성향도 고르게.',
     cost: { one: 150, ten: 1350 },
     rates: [['SSR', 0.02], ['SR', 0.1], ['R', 0.33], ['N', 0.55]], pity: 40, tenSR: true,
   },
   {
     id: 'crew', kind: 'crew', name: '동료 뽑기',
-    desc: '합류한 동료의 별조각이 나와요. 별조각으로 동료의 별을 올려요 (⭐ 성장 탭).',
+    desc: '합류한 동료의 중복이 쌓여요 (등급이 높을수록 많이). 모이면 무료 레벨업 (⭐ 성장 탭).',
     cost: { one: 150, ten: 1350 },
     rates: [['SSR', 0.03], ['SR', 0.12], ['R', 0.3], ['N', 0.55]], pity: 40,
   },
   {
     id: 'squad', kind: 'squad', name: '응원단 뽑기',
-    desc: '팬카드가 나와요. 응원단에 넣으면 보너스, 중복은 그 카드의 별조각.',
+    desc: '팬카드가 나와요. 응원단에 넣으면 보너스, 중복은 개수를 세서 모이면 무료 레벨업.',
     cost: { one: 150, ten: 1350 },
     rates: [['SSR', 0.035], ['SR', 0.135], ['R', 0.33], ['N', 0.5]], pity: 50, tenSR: true,
   },

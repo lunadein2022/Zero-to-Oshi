@@ -1744,3 +1744,35 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .gr-frag small { position: relative; display: block; font-size: 9.5px; line-height: 12px; padding-left: 6px; color: #4a2f7a; }
 .gr-act .btn { display: flex; flex-direction: column; align-items: center; min-width: 84px; }
 .gr-act .btn small { font-size: 10px; opacity: .85; }
+
+/* ===== 🔧 장비 공방 (src/ui/Workshop.tsx) ===== */
+.ws-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border-radius: 12px; background: linear-gradient(90deg, #fff4d8, #ffe6f2); box-shadow: inset 0 0 0 2px #fff; font-size: 12px; }
+.ws-bar > b { font: 14px var(--font); color: #5b3d8a; }
+.ws-bar > b em { font-style: normal; color: #ff5fa8; }
+.ws-bar .ws-perk { flex: 1 1 140px; color: #7a6f96; }
+.ws-bar .ws-timer { flex: 1; font-weight: 700; color: #b5651d; }
+.ws-bar .btn small { display: block; font-size: 10px; opacity: .85; }
+.ws-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.ws-tabs button { flex: 1 1 auto; padding: 4px 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 2px #e6dcff; color: #5b4a7d; font: 12px var(--font); }
+.ws-tabs button.on { background: linear-gradient(135deg, #8b6cff, #ff6fb0); color: #fff; box-shadow: none; }
+.ws-tabs button.locked { opacity: .55; }
+.ws-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #efe7ff; }
+.ws-panel .up-hint { color: #6f5d93; font-weight: 400; }
+.ws-piece { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.ws-piece .ws-aff { color: #7a6f96; }
+.ws-piece .ws-aff i { font-style: normal; opacity: .35; }
+.ws-piece .ws-aff i.fit { opacity: 1; }
+.tier-chip { display: inline-block; padding: 0 5px; border-radius: 6px; background: var(--tc); color: #fff; font: 10px 'Bagel Fat One', var(--font); font-style: normal; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.up-chip .up-aff { opacity: .7; font-size: 10px; }
+.ws-stars { display: inline-flex; align-items: center; gap: 1px; }
+.ws-stars > i { font-style: normal; color: #d9d2ea; font-size: 13px; }
+.ws-stars > i.on { color: #ffb400; text-shadow: 0 0 4px rgba(255, 180, 0, .6); }
+.ws-segs { display: inline-flex; gap: 2px; margin-left: 4px; }
+.ws-segs b { width: 9px; height: 9px; border-radius: 3px; background: #eee6fb; box-shadow: inset 0 0 0 1px #d8ccf3; }
+.ws-segs b.on { background: linear-gradient(#ffd35c, #ff9a3c); box-shadow: none; }
+.ws-exp { position: relative; height: 16px; border-radius: 8px; background: #f1ebfd; overflow: hidden; }
+.ws-exp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8be0ff, #8b6cff); }
+.ws-exp small { position: relative; display: block; text-align: center; font-size: 10.5px; line-height: 16px; color: #3d2a66; }
+.ws-fodder { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
+.ws-fodder .up-chip small { opacity: .7; }
+.ws-lines { display: flex; gap: 4px; align-items: center; font-size: 12px; flex-wrap: wrap; }

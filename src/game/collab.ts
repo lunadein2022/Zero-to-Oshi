@@ -6,6 +6,7 @@ import { careerStage } from './career';
 import { addXp, grant, stampStream, track } from './progress';
 import { bumpMission } from './realtime';
 import { rand } from './store';
+import { contentDrop, type GearGain } from './gear';
 import type { GameState, PvpMatch, Reward } from './types';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
@@ -70,7 +71,7 @@ export function recordRound(s: GameState, score: number) {
   c.playing = false;
 }
 
-export interface CollabResult { rival: string; win: boolean; me: number[]; them: number[]; reward: Reward; followers: number; firstWin: boolean; opp?: PvpMatch['opp'] }
+export interface CollabResult { rival: string; win: boolean; me: number[]; them: number[]; reward: Reward; followers: number; firstWin: boolean; opp?: PvpMatch['opp']; gear?: GearGain | null }
 /** 3라운드가 끝나면 정산하고 저녁으로 */
 export function finishCollab(s: GameState): CollabResult | null {
   const c = s.collab;
@@ -111,7 +112,8 @@ export function finishCollab(s: GameState): CollabResult | null {
   s.collab = null;
   goPhase(s, 'day');
   emit('collab:finish', { rival: c.rival, win });
-  return { rival: c.rival, win, me: c.me, them: c.them, reward, followers, firstWin, opp: c.pvp?.opp };
+  const gear = win ? contentDrop(s, 'collab') : null; // 이기면 합방 쪽 장비 하나
+  return { rival: c.rival, win, me: c.me, them: c.them, reward, followers, firstWin, opp: c.pvp?.opp, gear };
 }
 
 /** 첫 라운드 전에만 그만둘 수 있다 (라운드를 치른 뒤 그만두고 다시 뽑는 것을 막는다) */
