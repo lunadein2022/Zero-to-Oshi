@@ -1,6 +1,6 @@
 // Zero to Oshi 서비스 워커 — 오프라인 실행용
 // 배포할 때마다 VERSION을 올리면 예전 캐시가 정리된다.
-const VERSION = 'zto-v3.46';
+const VERSION = 'zto-v3.47';
 // 그림 · 해시가 붙은 스크립트처럼 자주 안 바뀌는 파일은 따로 보관하고, 버전이 올라가도 지우지 않는다.
 // (예전엔 배포 때마다 그림 23MB를 통째로 지워서, 업데이트 직후 화면이 그림 없이 뜨곤 했다)
 const STATIC = 'zto-static-v1';
