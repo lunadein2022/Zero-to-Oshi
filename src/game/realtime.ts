@@ -10,7 +10,8 @@ import { skillPower } from './lesson';
 import { CROWD_LINES, FAN_LINES, ccvAt } from './engine';
 import { chance, pick, rand, randInt } from './store';
 import { persona, toneLine } from './persona';
-import { bonus, clv, track } from './progress';
+import { bonus, track } from './progress';
+import { crewFx } from './loadout';
 import type { ChatLine, GameState, LiveState, LiveViewer, MissionKey, Mood, Topic } from './types';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -117,7 +118,7 @@ function fx(L: LiveState, text: string, good: boolean, kind?: string) {
 }
 function hypeMul(s: GameState, _L?: LiveState) {
   const b = bonus(s, 'hype');
-  return persona(s).hypeMul * (1 + clv(s, 'designer') * CREW_FX.designerHype + b);
+  return persona(s).hypeMul * (1 + crewFx(s, 'designer') * CREW_FX.designerHype + b);
 }
 /** 방송 중 일어난 일에 시청자들이 반응한다 (지금 시청자가 있을 때) */
 export function crowdReact(s: GameState, L: LiveState, b: Bucket, n = 1) {
@@ -147,7 +148,7 @@ function miss(s: GameState, L: LiveState, c: ChatLine | null) {
   L.combo = 0;
   L.misses++;
   L.hype = clamp(L.hype - 6);
-  if (c?.mood === 'troll' && !clv(s, 'mod')) s.mental = clamp(s.mental - Math.round(persona(s).mentalLossMul));
+  if (c?.mood === 'troll' && !crewFx(s, 'mod')) s.mental = clamp(s.mental - Math.round(persona(s).mentalLossMul));
   fx(L, c ? '놓쳤다…' : '빗나감', false);
 }
 export const REACT_WINDOW = 6;
@@ -234,9 +235,9 @@ export function tickRealtime(s: GameState, L: LiveState, dt: number) {
     const c = L.chats[i];
     if (!c.mood || c.reacted) continue;
     const age = L.t - c.t;
-    if (c.mood === 'troll' && age > 0.8 && clv(s, 'mod') && !c.modChecked) {
+    if (c.mood === 'troll' && age > 0.8 && crewFx(s, 'mod') && !c.modChecked) {
       c.modChecked = true;
-      if (rand(s) < clv(s, 'mod') * CREW_FX.modBlock + CREW_FX.modBase) { hit(s, L, c); fx(L, '🛡️ 모더 차단!', true, 'troll'); continue; }
+      if (rand(s) < crewFx(s, 'mod') * CREW_FX.modBlock + CREW_FX.modBase) { hit(s, L, c); fx(L, '🛡️ 모더 차단!', true, 'troll'); continue; }
     }
     if (L.auto && age > 1.2) {
       if (chance(s, 0.62)) hit(s, L, c);

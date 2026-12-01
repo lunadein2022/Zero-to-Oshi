@@ -177,6 +177,8 @@
   },
   "collab": {
     "_설명": {
+      "powerK": "기본 능력치 비율 2배마다 앞선 쪽 라운드 점수 +powerK",
+      "powerCap": "능력치 추가 점수 상한",
       "rounds": "라운드 순서 (song 리듬 · game 굿즈 맞추기 · talk 글자 퍼즐)",
       "bestBonus": "라이벌 주종목 점수 +",
       "swing": "라이벌 점수 흔들림",
@@ -185,6 +187,8 @@
       "followBase": "승리 새 팔로워 = followBase + 팔로워 × followPct",
       "firstWinTickets": "라이벌별 첫 승 뽑기권"
     },
+    "powerK": 8,
+    "powerCap": 15,
     "rounds": [
       "song",
       "game",

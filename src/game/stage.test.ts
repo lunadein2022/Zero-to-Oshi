@@ -1,5 +1,6 @@
 // 무대 콘텐츠: 랭킹 · 콘서트(팀 조건) · 팬미팅 · 굿즈 · 한계돌파 · 우편 보상
 import { describe, expect, it } from 'vitest';
+import { assign } from './loadout';
 import { endDay, newGame } from './engine';
 import {
   canConcert, clubBonus, concertPlan, condMet, doFanMeet, finishConcert, makeGoods, myRank, npcBoard, rankBoard, startConcert, venueConds, venueOpen,
@@ -69,15 +70,17 @@ describe('콘서트', () => {
 });
 
 describe('팬미팅 · 팬클럽 · 굿즈', () => {
-  it('팬미팅: 용돈을 내고 팬클럽 EXP · 친밀도, 편지는 우편', () => {
+  it('팬미팅: 팬미팅 세팅의 응원단을 초대, 용돈을 내고 팬클럽 EXP · 친밀도 · 💠, 편지는 우편', () => {
     const s = at(STAGE_UNLOCK.fanmeet);
-    const id = CARD_IDS[0]; s.cards[id] = { lv: 1, n: 0 }; s.squad = [id, null, null];
+    const id = CARD_IDS[0]; s.cards[id] = { lv: 1, n: 0 }; s.squad = [null, null, null];
+    assign(s, 'fanmeet', 'squad', 0, id);
     s.fans[id] = { id, firstDay: 1, visits: [1], rel: 1, promiseKept: false, lastSeenDay: 1 };
     const m0 = s.money, b0 = clubBonus(s, 'follow');
     const r = doFanMeet(s)!;
     expect(r.guests.map((x) => x.id)).toContain(id);
     expect(s.money).toBeLessThan(m0);
     expect(s.fans[id].rel).toBe(2);
+    expect(r.shards).toBeGreaterThan(0);
     expect(clubBonus(s, 'follow')).toBeGreaterThan(b0);
     expect(s.mail.some((m) => m.id.startsWith('fanmeet_'))).toBe(true);
     expect(doFanMeet(s)).toBeNull(); // 일주일에 한 번

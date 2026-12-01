@@ -4,8 +4,8 @@
 import { PLATFORM_IDS } from '../data/career';
 import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
-import { CARD_DEF } from '../data/fans';
 import { pullBanner } from './gacha';
+import { autoEquipAll } from './loadout';
 import { grow, growables } from './grow';
 import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
 import { resolveCrisisIfDue } from './crisis';
@@ -54,8 +54,6 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     while (s.tickets >= 10) pull(s, 10);
     while (s.tickets >= 1) pull(s, 1);
     // 응원단: 보유 카드 중 높은 등급
-    const owned = Object.keys(s.cards).sort((a, b) => (RANK[CARD_DEF[b].r] - RANK[CARD_DEF[a].r]) || s.cards[b].lv - s.cards[a].lv);
-    s.squad = [owned[0] ?? null, owned[1] ?? null, owned[2] ?? null];
     buyModel(s);
     // 동료 강화
     for (let k = 0; k < 20; k++) {
@@ -131,6 +129,8 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     s.equip['body_' + s.outfit] = useSet ? undefined : body?.id;
     s.equip['hair_' + s.outfit] = useSet ? undefined : hair?.id;
     s.equip['pin_' + s.outfit] = bestWear('pin')?.id;
+    // 📺 방송 세팅: 열린 세팅을 모두 자동으로 (응원단 · 동료 · 방송 장비 · 의상, 중복 금지)
+    autoEquipAll(s);
     const acts = availableDayActions(s).map((a) => a.id);
     let a = 'walk';
     if (!s.fullTime && s.money < 220000) a = 'work';

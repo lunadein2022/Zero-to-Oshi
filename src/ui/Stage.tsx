@@ -8,12 +8,13 @@ import { myLevel, songsOpen } from '../game/level';
 import { fanLv, memberBonus } from '../game/progress';
 import {
   canConcert, canFanMeet, canMakeGoods, cancelConcert, clubBonus, clubLv, concertPlan, concertReadyIn, condText, doFanMeet, fanMeetCost,
-  fanMeetGuests, fanMeetReadyIn, finishConcert, goodsLines, goodsMult, goodsOpen, makeGoods, myRank, rankBoard, startConcert, venueOpen,
-  type ConcertResult, type FanMeetResult,
+  fanMeetReadyIn, finishConcert, goodsLines, goodsMult, goodsOpen, makeGoods, myRank, rankBoard, startConcert, venueOpen,
+  type ConcertResult, type FanMeetResult, meetGuests,
 } from '../game/stage';
 import type { GameState } from '../game/types';
 import { MiniGame } from './Mini';
 import { gradeOf } from '../game/gear';
+import { getLoadout } from '../game/loadout';
 import { Portrait, Modal, RewardRow, asset, short, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
@@ -72,7 +73,7 @@ function ConcertTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: stri
   const [venue, setVenue] = useState(open[open.length - 1]?.id ?? VENUES[0].id);
   const v = VENUES.find((x) => x.id === venue)!;
   const owned = Object.keys(g.cards).sort((a, b) => memberBonus(g, b) - memberBonus(g, a));
-  const [team, setTeam] = useState<string[]>(() => (g.squad ?? []).filter((id): id is string => !!id).slice(0, v.team));
+  const [team, setTeam] = useState<string[]>(() => { const c = getLoadout(g, 'concert').squad.filter((id): id is string => !!id && !!g.cards?.[id]); return (c.length ? c : (g.squad ?? []).filter((id): id is string => !!id)).slice(0, v.team); }); // 콘서트 세팅의 응원단부터
   const [playing, setPlaying] = useState(false);
   const [res, setRes] = useState<ConcertResult | null>(null);
   const t = team.slice(0, v.team);
@@ -156,7 +157,7 @@ function ConcertResultModal({ res, onClose }: { res: ConcertResult; onClose: () 
 // ===== 팬미팅 =====
 function MeetTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
   const [res, setRes] = useState<FanMeetResult | null>(null);
-  const guests = fanMeetGuests(g);
+  const guests = meetGuests(g);
   const wait = fanMeetReadyIn(g);
   const cost = fanMeetCost(g);
   const go = () => {

@@ -22,6 +22,7 @@ import { SQUAD_LINES, SQUAD_TIP_LINES } from '../data/fanStories';
 import { levelSnap } from './level';
 import { fanLetter, stageDaily } from './stage';
 import { energyPenalty, streamDrops } from './gear';
+import { crewFx } from './loadout';
 import { lessonQuality } from './lesson';
 import { forcePhase, goPhase } from './fsm';
 import { now } from './clock';
@@ -703,7 +704,7 @@ export function finishLive(s: GameState): LogEntry | null {
     f.promiseKept = false;
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
-  if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + clv(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
+  if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
   // 같은 날 여러 번 방송하면 새 시청자 · 수익 · EXP 가 줄어든다 (시청자 피로)
   const fat = fatigue(s);
   if (newF > 0) newF = Math.round(newF * fat);
@@ -716,7 +717,7 @@ export function finishLive(s: GameState): LogEntry | null {
   s.donated = (s.donated ?? 0) + tipsWon;
   const LB = BALANCE.live; // 방종 정산 수치 (public/data/balance.json 의 live)
   const tipsP = LB.p.base + s.chapter * LB.p.perChapter + Math.floor(peak * LB.p.peak * qFinal);
-  const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
+  const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + crewFx(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
   s.p += Math.round((tipsP + bonusP) * fat);
   // 후원받은 만큼 장비 업글쿠폰 (🛠️): P 이만큼마다 1장, 한 방송에 (기본 + 장) 장까지

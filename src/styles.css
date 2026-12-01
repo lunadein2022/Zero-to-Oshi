@@ -1776,3 +1776,37 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .ws-fodder { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
 .ws-fodder .up-chip small { opacity: .7; }
 .ws-lines { display: flex; gap: 4px; align-items: center; font-size: 12px; flex-wrap: wrap; }
+
+/* ===== 📺 방송 세팅 (src/ui/Setup.tsx) ===== */
+.setup { display: flex; flex-direction: column; gap: 6px; }
+.su-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.su-tabs button { display: flex; flex-direction: column; align-items: center; padding: 5px 4px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #ece4ff; color: #5b4a7d; }
+.su-tabs button span { font-size: 18px; line-height: 1.1; } .su-tabs button b { font: 13px var(--font); } .su-tabs button small { font-size: 10px; opacity: .8; }
+.su-tabs button.on { background: linear-gradient(135deg, #8b6cff, #ff6fb0); color: #fff; box-shadow: none; }
+.su-tabs button.locked { opacity: .55; }
+.su-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border-radius: 12px; background: linear-gradient(90deg, #f3eeff, #ffeef6); }
+.su-pow { flex: 1 1 220px; display: flex; flex-direction: column; } .su-pow b { font: 15px var(--font); color: #5b3d8a; } .su-pow small { font-size: 10.5px; color: #7a6f96; }
+.su-pow .su-fit { color: #d0548d; }
+.su-auto { display: flex; gap: 4px; }
+.su-note { margin: 0; font-size: 11px; }
+.setup h4 { margin: 4px 0 0; font: 13px var(--font); color: #5b3d8a; } .setup h4 small { color: #9a8fb5; font-weight: 400; }
+.su-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.su-slot { width: 64px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gc, #d9cff3) 70%, #fff); font-size: 10px; color: #6f5d93; }
+.su-slot img { width: 40px; height: 40px; object-fit: contain; } .su-slot img.dim { opacity: .35; }
+.su-slot span { font-size: 18px; color: #b9addb; } .su-slot.wide { width: auto; min-width: 140px; flex-direction: row; gap: 6px; padding: 4px 10px; }
+.su-slot.wide span { font-size: 12px; } .su-slot.wide .cthumb { width: 44px; height: 44px; }
+.su-slot.on { box-shadow: 0 0 0 3px #ff6fb0; }
+.su-pick { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 14px; background: #fffaf3; box-shadow: inset 0 0 0 2px #ffe0b8; }
+.su-pick-head { display: flex; gap: 6px; align-items: center; } .su-pick-head b { flex: 1; font: 13px var(--font); }
+.su-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; max-height: 220px; overflow-y: auto; }
+.su-item { position: relative; display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 6px; border: 0; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gc, #e6dcff) 60%, #fff); text-align: left; font-size: 11.5px; }
+.su-item > img, .su-item > .cthumb, .su-item > .tier-chip { grid-row: span 2; width: 36px; height: 36px; object-fit: contain; }
+.su-item > .tier-chip { width: auto; height: auto; align-self: center; }
+.su-item b { font-size: 11.5px; line-height: 1.15; } .su-item small { font-size: 10px; color: #7a6f96; }
+.su-used, .su-here { position: absolute; top: -4px; right: -2px; padding: 0 4px; border-radius: 5px; font-size: 9px; font-style: normal; color: #fff; background: #9a8fb5; }
+.su-here { background: #ff6fb0; }
+.su-cmp { width: 100%; border-collapse: collapse; font-size: 13px; } .su-cmp th { text-align: left; } .su-cmp td { text-align: right; padding: 2px 6px; }
+.su-cmp td.up { color: #1aa36f; font-weight: 700; } .su-cmp td.down { color: #e3456b; }
+.cb-vs { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cb-pow { display: block; padding: 2px 6px; border-radius: 8px; background: rgba(255, 255, 255, .85); color: #5b4a7d; font: 10px/1.25 var(--font); text-align: center; white-space: nowrap; }
+.cb-pow.me { background: #e6fff3; color: #13815a; } .cb-pow.them { background: #ffe9ef; color: #c2304f; }

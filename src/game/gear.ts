@@ -245,7 +245,10 @@ function removePiece(s: GameState, id: string) {
   s.gearBag = bag(s).filter((x) => x.id !== id);
   if (s.growth) delete s.growth['gear:' + id];
   for (const [slot, eid] of Object.entries(s.gearEquip ?? {})) if (eid === id) delete s.gearEquip![slot];
+  for (const L of Object.values(s.loadouts ?? {})) for (const [slot, eid] of Object.entries(L?.gear ?? {})) if (eid === id) delete L!.gear[slot];
 }
+/** 장비가 들어 있는 방송 세팅 (일반 방송 = 장착 칸) */
+const loadoutOf = (s: GameState, id: string) => (isEquipped(s, id) ? 'stream' : (Object.entries(s.loadouts ?? {}).find(([, L]) => Object.values(L?.gear ?? {}).includes(id))?.[0] as Content | undefined));
 /** 재료를 먹인다: 경험치가 쌓이고, 칸마다 💰 를 내며 레벨업. 별 완성(💠) 앞에서 멈추고 남은 경험치는 저장. 오른 칸 수 */
 export function feedPiece(s: GameState, targetId: string, fodder: string[]) {
   const p = pieceById(s, targetId);
@@ -326,9 +329,12 @@ export function inheritPiece(s: GameState, fromId: string, toId: string, line?: 
     b.good[line] = a.good[line];
     b.marks[line] = a.marks[line].slice(0, cellsOf(b));
   }
-  const wasEquipped = isEquipped(s, a.id);
+  const where = loadoutOf(s, a.id), bWhere = loadoutOf(s, b.id);
   removePiece(s, a.id);
-  if (wasEquipped) s.gearEquip![b.slot] = b.id;
+  if (where && !bWhere) { // 옛 장비가 끼워져 있던 세팅에 새 장비를
+    if (where === 'stream') s.gearEquip![b.slot] = b.id;
+    else s.loadouts![where]!.gear[b.slot] = b.id;
+  }
   track(s, 'upgrade', 1);
   syncGear(s);
   return { stars: give };
@@ -390,6 +396,7 @@ export function retunePiece(s: GameState, id: string, aff: AffId) {
 export function equipPiece(s: GameState, id: string) {
   const p = pieceById(s, id);
   if (!p) return;
+  for (const L of Object.values(s.loadouts ?? {})) for (const [slot, eid] of Object.entries(L?.gear ?? {})) if (eid === id) delete L!.gear[slot]; // 중복 금지
   s.gearEquip = { ...(s.gearEquip ?? {}), [p.slot]: id };
   syncGear(s);
 }

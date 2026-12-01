@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GachaShop, GachaTabs, type GachaTab } from './GachaHub';
 import { GrowthCenter } from './Growth';
 import { getGrowth, nextAction } from '../game/growth';
+import { release } from '../game/loadout';
 import { GrowPanel, InheritPanel, ModeTabs, RetunePanel, SynthPanel, WorkshopBar, affText, tierChip, type Mode } from './Workshop';
 /** 동료 탭: 지금 레벨을 올릴 수 있는 단계인가 (칸이 다 차면 별을 먼저) */
 const canLevelNow = (g: GameState, id: string) => { const gr = getGrowth(g, 'crew', id); return !!gr && nextAction(gr) === 'lv'; };
@@ -268,7 +269,7 @@ export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act
                 <button key={id} className={'bcard r-' + d.r + (c ? '' : ' locked') + (inSquad ? ' in' : '')} style={{ ['--rc' as string]: RARITY_COLOR[d.r] }} disabled={!c || slot === null}
                   onClick={() => {
                     if (slot === null || !c) return;
-                    act((s) => { const j = s.squad.indexOf(id); if (j >= 0) s.squad[j] = s.squad[slot]; s.squad[slot] = id; });
+                    act((s) => { release(s, 'squad', id, 'stream'); const j = s.squad.indexOf(id); if (j >= 0) s.squad[j] = s.squad[slot]; s.squad[slot] = id; });
                     setSlot(null);
                   }}>
                   <img src={asset('fan_' + id)} alt="" />
@@ -328,9 +329,10 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 // ===================================================================
 // 메뉴
 // ===================================================================
-export type MenuKey = 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage' | 'lesson';
+export type MenuKey = 'setup' | 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage' | 'lesson';
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
+    ['setup', '방송 세팅', 'eq_mic', '방송 · 합방 · 팬미팅 · 콘서트'],
     ['lesson', '레슨 맵', 'ic_mission', '진행 · 게임 · 보컬 · 기본기'],
     ['stage', '무대', 'bg_stage', '랭킹 · 콘서트 · 팬미팅 · 굿즈'],
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],

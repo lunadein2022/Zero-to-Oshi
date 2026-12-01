@@ -14,6 +14,7 @@ import { persona } from './persona';
 import { rand } from './store';
 import type { BonusKind, GameState, MissionKey, Rarity, Reward, Topic } from './types';
 import { cosBonus } from './closet';
+import { crewFx, ensureLoadouts } from './loadout';
 import { setBonus } from './collection';
 import { fitSquad, showLevel } from './level';
 import { CAREER1_QUESTS } from '../data/career';
@@ -133,7 +134,7 @@ export function gearQuality(s: GameState, topic: string) {
   if (topic === 'song') q += glv(s, 'light') * GEAR_FX.lightSong + glv(s, 'audio') * GEAR_FX.audioSong + persona(s).songBonus;
   else q += glv(s, 'light') * GEAR_FX.lightOther;
   if (topic === 'game') q += glv(s, 'pad') * GEAR_FX.padGame;
-  q += clv(s, 'designer') * CREW_FX.designerQuality;
+  q += crewFx(s, 'designer') * CREW_FX.designerQuality;
   q += bonus(s, 'quality');
   return q;
 }
@@ -143,7 +144,7 @@ export interface Boost { who: 'gear' | 'squad' | 'cos' | 'set' | 'crew' | 'lesso
 export function boostsOf(s: GameState, topic: string): Boost[] {
   const out: Boost[] = [];
   const add = (who: Boost['who'], label: string, v: number) => { const pct = Math.round(v * 1000) / 10; if (pct > 0) out.push({ who, label, pct }); };
-  add('gear', '방송 품질', gearQuality(s, topic) - clv(s, 'designer') * CREW_FX.designerQuality - bonus(s, 'quality'));
+  add('gear', '방송 품질', gearQuality(s, topic) - crewFx(s, 'designer') * CREW_FX.designerQuality - bonus(s, 'quality'));
   for (const k of ['quality', 'follow', 'xp', 'hearts', 'money', 'hype', 'mental'] as BonusKind[]) {
     const m = bonusMul(k), L = BONUS_LABEL_SHORT[k];
     add('squad', L, squadBonus(s, k) * m);
@@ -154,9 +155,9 @@ export function boostsOf(s: GameState, topic: string): Boost[] {
     add('lesson', L, lessonBonus(s, k) * m); // 기본기 레슨
   }
   add('lesson', '방송 품질', lessonQuality(s, topic as Topic));
-  add('crew', '방송 품질', clv(s, 'designer') * CREW_FX.designerQuality);
-  add('crew', '팔로워', clv(s, 'editor') * CREW_FX.editorFollow);
-  add('crew', '수익', clv(s, 'manager') * CREW_FX.managerMoney);
+  add('crew', '방송 품질', crewFx(s, 'designer') * CREW_FX.designerQuality);
+  add('crew', '팔로워', crewFx(s, 'editor') * CREW_FX.editorFollow);
+  add('crew', '수익', crewFx(s, 'manager') * CREW_FX.managerMoney);
   return out;
 }
 const BONUS_LABEL_SHORT: Record<BonusKind, string> = { xp: 'EXP', hearts: '하트', follow: '팔로워', money: '후원', hype: '텐션', mental: '멘탈', quality: '방송 품질' };
@@ -593,6 +594,7 @@ export function initV3(s: GameState) {
   migrateGear(s); // 예전 장비 레벨 → 장비 아이템
   migrateGrowth(s); // 예전 카드 · 동료 레벨 · 3.46 성장 → 새 성장 (별 1/5칸 사다리)
   migrateGearV2(s); // 장비 세대 · 성향 · 장비별 성장 · 공방
+  ensureLoadouts(s); // 열린 방송 세팅이 비어 있으면 남는 것으로 채운다 (한 번)
   wsTick(s);
   gemsGift(s); // 보석 도입 선물 (한 번)
   upgradeGift(s); // 업글 전 장비 선물 (한 번)

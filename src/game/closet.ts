@@ -6,10 +6,10 @@ import { rateUpPick } from '../events/runtime';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.char ? `${d.slot}_${d.char}` : d.slot);
-/** 꾸미기 성장 배율: 얻은 그대로(1성 1레벨)면 1, 별 · 레벨 · 등급이 오를수록 커진다 */
+/** 꾸미기 성장 배율: 얻은 그대로(0성 0칸)면 1, 별 · 레벨 · 등급이 오를수록 커진다 */
 export function cosGrowthMul(s: GameState, id: string, base: Rarity) {
   const g = getGrowth(s, 'look', id);
-  return g ? power('look', g) / power('look', { grade: base, star: 1, lv: 1 }) : 1;
+  return g ? power('look', g) / power('look', { grade: base, star: 0, lv: 0 }) : 1;
 }
 export function cosBonus(s: GameState, kind: BonusKind) {
   let b = 0;
@@ -53,6 +53,7 @@ export function equipCos(s: GameState, id: string) {
   if (s.equip[key] === id) delete s.equip[key];
   else {
     for (const other of conflicts(d)) delete s.equip[other];
+    if (d.slot === 'look') for (const L of Object.values(s.loadouts ?? {})) if (L?.look === id) L.look = undefined; // 방송 세팅 중복 금지
     s.equip[key] = id;
   }
 }

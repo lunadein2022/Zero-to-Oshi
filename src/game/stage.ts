@@ -11,6 +11,7 @@ import {
 import { myLevel } from './level';
 import { fanLv, memberBonus, sendMail } from './progress';
 import { contentDrop, giftPiece, type GearGain } from './gear';
+import { withLoadout } from './loadout';
 import { CONCERT_GEAR } from '../data/gearItems';
 import { gainTrack } from './recap';
 import { rand } from './store';
@@ -172,12 +173,14 @@ export function fanMeetGuests(s: GameState): string[] {
   const rest = Object.entries(s.fanExp ?? {}).filter(([id]) => FAN_BY_ID[id] && !squad.includes(id)).sort((a, b) => b[1].lv - a[1].lv || b[1].xp - a[1].xp).map(([id]) => id);
   return [...squad, ...rest].slice(0, FANMEET.invite);
 }
+/** 팬미팅 세팅의 응원단 + 단골 팬 */
+export const meetGuests = (s: GameState) => withLoadout(s, 'fanmeet', () => fanMeetGuests(s));
 export interface FanMeetResult { guests: { id: string; name: string; lvUp: boolean; rel: number }[]; club: { before: number; lv: number }; cost: number; shards: number; gear: GearGain | null }
 export function doFanMeet(s: GameState): FanMeetResult | null {
   if (!canFanMeet(s)) return null;
   const cost = fanMeetCost(s);
   s.money -= cost;
-  const guests = fanMeetGuests(s);
+  const guests = meetGuests(s);
   s.fanExp ??= {};
   s.clubExp ??= { lv: 1, xp: 0 };
   const out = guests.map((id) => {

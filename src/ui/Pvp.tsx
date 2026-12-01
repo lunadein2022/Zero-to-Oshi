@@ -3,7 +3,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { CHAR_BY_ID } from '../data/characters';
 import { COLLAB } from '../data/rivals';
-import { canCollab, padPvp, quitCollab, recordRound, recordTheirs, startPvp } from '../game/collab';
+import { canCollab, padPvp, quitCollab, recordRound, recordTheirs, startPvp, withBonus } from '../game/collab';
+import { PowerBadge } from './Collab';
 import { PVP, type Peer, type PvpProfile } from '../game/pvp';
 import type { GameState, Outfit, Topic } from '../game/types';
 import * as net from '../net/session';
@@ -132,7 +133,7 @@ export function PvpScreen({ g, act, reduce, onFinish }: { g: GameState; act: Act
   const done = (res: MiniResult) => {
     setPlaying(null);
     act((s) => recordRound(s, res.score));
-    room?.finishRound(res.score, res.maxCombo);
+    room?.finishRound(withBonus(g, res.score), res.maxCombo);
     cue(res.score >= (room?.opp.score ?? 0) ? 'perfect' : 'good');
     if (res.score >= 70) voice(g.outfit, 'skill', 0);
   };
@@ -166,7 +167,7 @@ export function PvpScreen({ g, act, reduce, onFinish }: { g: GameState; act: Act
           {emote?.mine && <span className="pvp-bubble" key={emote.id}>{emote.text}</span>}
           <Avatar frame="bust" outfit={g.outfit} expr={last ? (last.me > last.them ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" model2={g.flags.includes('model2')} /><b>{g.name}</b>
         </div>
-        <div className="cb-vs">VS</div>
+        <div className="cb-vs">VS{c.bonus && <PowerBadge b={c.bonus} />}</div>
         <div className="cb-side">
           {emote && !emote.mine && <span className="pvp-bubble" key={emote.id}>{emote.text}</span>}
           <Avatar frame="bust" outfit={outfitOf(m.opp.char)} expr={gone ? 'sad' : last ? (last.them >= last.me ? 'happy' : 'sad') : 'neutral'} reduce={reduce} className="cb-avatar" />

@@ -7,11 +7,13 @@ import { addXp, grant, stampStream, track } from './progress';
 import { bumpMission } from './realtime';
 import { rand } from './store';
 import { contentDrop, type GearGain } from './gear';
+import { basePower, ensureLoadouts, powerBonus, rivalPower } from './loadout';
 import type { GameState, PvpMatch, Reward } from './types';
 import { goPhase } from './fsm';
 import { emit } from '../core/bus';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+const MAX = 100 + COLLAB.powerCap; // 라운드 점수 상한 (능력치 추가 점수 포함)
 
 /** 합방할 수 있는 라이벌 (내 캐릭터 제외) */
 export function rivalsFor(s: GameState): RivalDef[] {
@@ -25,8 +27,11 @@ export function canCollab(s: GameState) {
 export function startCollab(s: GameState, rivalId: string) {
   const r = RIVAL_BY_ID[rivalId];
   if (!r || !canCollab(s) || r.char === s.outfit) return false;
-  const them = COLLAB.rounds.map((t) => Math.round(clamp(r.rating + (t === r.best ? COLLAB.bestBonus : 0) + (rand(s) - 0.5) * COLLAB.swing)));
-  s.collab = { rival: rivalId, them, me: [] };
+  ensureLoadouts(s);
+  const myPow = basePower(s, 'collab'), oppPow = rivalPower(myPow, r.rating);
+  const [bm, bt] = powerBonus(myPow, oppPow);
+  const them = COLLAB.rounds.map((t) => Math.round(clamp(r.rating + (t === r.best ? COLLAB.bestBonus : 0) + (rand(s) - 0.5) * COLLAB.swing) + bt));
+  s.collab = { rival: rivalId, them, me: [], bonus: { me: bm, them: bt, myPow, oppPow } };
   goPhase(s, 'collab');
   emit('collab:start', { rival: rivalId });
   return true;
@@ -35,7 +40,10 @@ export function startCollab(s: GameState, rivalId: string) {
 /** 실시간 합방 시작 (대기실에서 상대가 정해진 뒤). 상대 점수는 라운드마다 통로로 받는다 */
 export function startPvp(s: GameState, m: PvpMatch) {
   if (!canCollab(s)) return false;
-  s.collab = { rival: 'pvp', them: [], me: [], pvp: m };
+  ensureLoadouts(s);
+  const myPow = basePower(s, 'collab'), oppPow = m.opp.pow ?? myPow;
+  const [bm, bt] = powerBonus(myPow, oppPow);
+  s.collab = { rival: 'pvp', them: [], me: [], pvp: m, bonus: { me: bm, them: bt, myPow, oppPow } };
   goPhase(s, 'collab');
   emit('collab:start', { rival: 'pvp' });
   return true;
@@ -44,7 +52,7 @@ export function startPvp(s: GameState, m: PvpMatch) {
 export function recordTheirs(s: GameState, score: number) {
   const c = s.collab;
   if (!c?.pvp || c.them.length >= COLLAB.rounds.length) return;
-  c.them.push(Math.round(clamp(score, -1)));
+  c.them.push(Math.round(clamp(score, -1, MAX)));
 }
 /**
  * 실시간 합방에서 하지 않은 라운드 채우기 (-1 = 안 함, 화면엔 '—').
@@ -63,11 +71,13 @@ export function padPvp(s: GameState, how: 'done' | 'oppLeft' | 'meLeft') {
 export function beginRound(s: GameState) {
   if (s.collab) s.collab.playing = true;
 }
-/** 라운드 결과 기록 (미니게임 점수 0~100, 기권은 0) */
+/** 기본 능력치 추가 점수를 더한 내 라운드 점수 (기권 0점에는 안 더한다) */
+export const withBonus = (s: GameState, score: number) => Math.round(clamp(score) > 0 ? clamp(score) + (s.collab?.bonus?.me ?? 0) : 0);
+/** 라운드 결과 기록 (미니게임 점수 0~100 + 능력치 추가 점수, 기권은 0) */
 export function recordRound(s: GameState, score: number) {
   const c = s.collab;
   if (!c || c.me.length >= COLLAB.rounds.length) return;
-  c.me.push(Math.round(clamp(score)));
+  c.me.push(withBonus(s, score));
   c.playing = false;
 }
 

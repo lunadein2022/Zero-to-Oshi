@@ -348,6 +348,8 @@ export interface GameState {
   gems?: number;
   coupons?: number; // 🛠️ 장비 업글쿠폰 (돌깎기 · 계승). 별 완성 우편 · 상점
   workshop?: import('./gear').Workshop; // 🔧 장비 공방
+  loadouts?: Partial<Record<'collab' | 'fanmeet' | 'concert' | 'stream', import('./loadout').Loadout>>; // 📺 방송 세팅 (일반 방송은 예전 자리)
+  crewOn?: string[]; // 일반 방송에 나가는 동료 (최대 3)
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;
@@ -467,6 +469,6 @@ export interface Crisis {
 // 커리어 1단계: 플랫폼 채널
 export interface PlatformStat { subs: number; uploads: number; views: number; best: number }
 // NPC 합방 진행 상태 (앱을 닫았다 열어도 이어서 한다)
-export interface CollabState { rival: string; them: number[]; me: number[]; playing?: boolean; pvp?: PvpMatch } // playing: 라운드 진행 중 (끄고 다시 켜면 기권)
+export interface CollabState { rival: string; them: number[]; me: number[]; playing?: boolean; pvp?: PvpMatch; /** 기본 능력치 추가 점수 (앞선 쪽만) */ bonus?: { me: number; them: number; myPow: number; oppPow: number } } // playing: 라운드 진행 중 (끄고 다시 켜면 기권)
 /** 실시간 합방(다른 플레이어) 상대 · 방. rival 은 'pvp' */
-export interface PvpMatch { room: string; seed: number; host: boolean; opp: { id: string; name: string; char: string; lv: number; followers: number } }
+export interface PvpMatch { room: string; seed: number; host: boolean; opp: { id: string; name: string; char: string; lv: number; followers: number; pow?: number } }

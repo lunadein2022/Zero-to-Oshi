@@ -13,9 +13,11 @@
 import type { Json, Transport } from '../net/transport';
 import { TOPIC_ROOT } from '../net/transport';
 
-export interface PvpProfile { id: string; name: string; char: string; lv: number; followers: number; title?: string }
+export interface PvpProfile { id: string; name: string; char: string; lv: number; followers: number; title?: string; /** 합방 세팅 기본 능력치 */ pow?: number }
 export interface Peer { p: PvpProfile; queue: boolean; seen: number }
 export const PVP = {
+  /** 라운드 점수 상한 (미니게임 100 + 기본 능력치 추가 점수 15) */
+  maxScore: 115,
   helloEvery: 5000, peerTtl: 12000, pingEvery: 3000, dropAfter: 15000, progEvery: 600,
   rounds: ['song', 'game', 'talk'] as const,
 };
@@ -30,7 +32,7 @@ export function cleanProfile(v: unknown): PvpProfile | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Json;
   if (!isStr(o.id) || !isStr(o.name) || !isStr(o.char) || !isNum(o.lv) || !isNum(o.followers)) return null;
-  return { id: o.id.slice(0, 24), name: o.name.slice(0, 16), char: o.char.slice(0, 16), lv: Math.max(0, Math.floor(o.lv)), followers: Math.max(0, Math.floor(o.followers)), ...(isStr(o.title) ? { title: o.title.slice(0, 16) } : {}) };
+  return { id: o.id.slice(0, 24), name: o.name.slice(0, 16), char: o.char.slice(0, 16), lv: Math.max(0, Math.floor(o.lv)), followers: Math.max(0, Math.floor(o.followers)), ...(isStr(o.title) ? { title: o.title.slice(0, 16) } : {}), ...(isNum(o.pow) && o.pow > 0 ? { pow: Math.min(1e7, Math.floor(o.pow)) } : {}) };
 }
 
 export interface Match { room: string; seed: number; opp: PvpProfile; host: boolean }
@@ -190,15 +192,15 @@ export class Room {
         if (round === this.round && x.ready === true && !this.ready[1] && !this.opp.playing) { this.ready[1] = true; this.maybeGo(); }
         if (Array.isArray(x.scores)) for (let i = this.them.length; i < x.scores.length && i < PVP.rounds.length; i++) {
           const v = x.scores[i]; if (!isNum(v)) break;
-          this.them.push(Math.max(0, Math.min(100, Math.round(v)))); this.opp.playing = false; this.advance();
+          this.them.push(Math.max(0, Math.min(PVP.maxScore, Math.round(v)))); this.opp.playing = false; this.advance();
         }
         break;
       case 'prog':
         // 방장의 시작 신호를 놓쳤어도 상대가 이미 하고 있으면 나도 시작
         if (round === this.round && !this.m.host && this.ready[0] && !this.opp.playing) this.go(round);
-        if (round === this.round && isNum(x.score)) { this.opp.score = Math.max(0, Math.min(100, x.score)); this.opp.combo = isNum(x.combo) ? x.combo : 0; } break;
+        if (round === this.round && isNum(x.score)) { this.opp.score = Math.max(0, Math.min(PVP.maxScore, x.score)); this.opp.combo = isNum(x.combo) ? x.combo : 0; } break;
       case 'done':
-        if (round === this.them.length && isNum(x.score)) { this.them.push(Math.max(0, Math.min(100, Math.round(x.score)))); this.opp.playing = false; this.advance(); }
+        if (round === this.them.length && isNum(x.score)) { this.them.push(Math.max(0, Math.min(PVP.maxScore, Math.round(x.score)))); this.opp.playing = false; this.advance(); }
         break;
       case 'emote': if (isStr(x.text)) this.onEmote(x.text.slice(0, 12)); break;
       case 'leave': this.gone = true; break;
