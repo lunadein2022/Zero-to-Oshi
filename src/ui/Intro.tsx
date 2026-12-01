@@ -22,13 +22,13 @@ const TITLE_SEQ: { expr: Expr; pose?: Pose; motion: string }[] = [
 export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed, reduce }: {
   save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean; reduce: boolean;
 }) {
+  // 1.5초마다 표정 · 포즈가 바뀌고, 3초(두 번)마다 다음 캐릭터로
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (reduce) return;
     const id = window.setInterval(() => setTick((t) => t + 1), 1500);
     return () => clearInterval(id);
-  }, [reduce]);
-  const ci = Math.floor(tick / TITLE_SEQ.length) % CHARACTERS.length;
+  }, []);
+  const ci = Math.floor(tick / 2) % CHARACTERS.length;
   const c = CHARACTERS[ci];
   const step = TITLE_SEQ[tick % TITLE_SEQ.length];
   const pose = step.pose ?? (c.id === 'momo' && tick % TITLE_SEQ.length === 3 ? 'sing' : undefined);
@@ -39,7 +39,7 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
       <StageFX color={c.color} hot />
       {!reduce && <Sparkles n={24} />}
       <div className="title-char" key={c.id}>
-        <Avatar outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
+        <Avatar frame="bust" outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
         <div className="title-nameplate"><b>{c.name}</b><span>{c.title}</span></div>
       </div>
       <h1 className="brand-title">
