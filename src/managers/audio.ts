@@ -58,8 +58,58 @@ export function unlockAudio() {
   if (unlocked) return;
   unlocked = true;
   ac();
+  preloadSamples();
   if (bgmEl) setVol(bgmEl, volOf(bgmEl)); // 오디오가 생겼으니 배경음악을 Web Audio 크기 조절로 옮긴다
   if (enabled && bgmEl) bgmEl.play().catch(() => {});
+}
+
+// ===== 녹음 효과음 (public/audio/sfx, 사용자가 준 파일을 앞 무음을 잘라 넣었다) =====
+// hit: 카툰 '퍽' (리듬 타격음 기본) · pop1~3: 반짝 '퐁' 세 음 (리듬 '반짝' 타격음 · 애교 탭, 차례로 올라간다)
+// smack: 보너스 '짝!' (10콤보 · 업글 성공) · slam: 쾅! (리듬 풀콤보 · 방송 필살기 PERFECT · 굿즈 폭발)
+// collect: 반짝 줍기 (보상 받기) · tip: 후원 '띠링' · reveal: 공개 (뽑기 결과 · 업글 결과)
+// swipe: '휙' (리듬 플릭 · 굿즈 밀어 바꾸기)
+// redeem: 교환 '찰랑' (사기 · 제작 · 레슨 시작) · bonus: 보너스 저장 (강화 · 완료) · msg1: 미션 달성 알림 · msg2: 팔로우 알림
+export type Sample = 'swipe' | 'hit' | 'pop1' | 'pop2' | 'pop3' | 'smack' | 'slam' | 'collect' | 'tip' | 'reveal' | 'redeem' | 'bonus' | 'msg1' | 'msg2';
+const SAMPLE_FILE: Record<Sample, string> = {
+  swipe: 'swipe.wav', hit: 'hit.wav', pop1: 'pop1.wav', pop2: 'pop2.wav', pop3: 'pop3.wav', smack: 'smack.mp3', slam: 'slam.mp3', collect: 'collect.mp3', tip: 'tip.mp3',
+  reveal: 'reveal.mp3', redeem: 'redeem.mp3', bonus: 'bonus.mp3', msg1: 'msg1.mp3', msg2: 'msg2.mp3',
+};
+/** 파일마다 크기 맞춤 (모두 -1dBFS 로 맞춘 뒤, 들리는 크기를 비슷하게) */
+const SAMPLE_GAIN: Record<Sample, number> = {
+  swipe: 0.8, hit: 0.85, pop1: 1, pop2: 1, pop3: 1, smack: 0.75, slam: 0.7, collect: 0.95, tip: 0.85, reveal: 0.9, redeem: 0.95, bonus: 0.8, msg1: 0.9, msg2: 0.9,
+};
+const POPS: Sample[] = ['pop1', 'pop2', 'pop3'];
+let popI = 0;
+/** 반짝 '퐁': 부를 때마다 세 음을 차례로 (도 · 레 · 미처럼 올라간다) */
+export function pop(vol = 1, bus: 'sfx' | 'rhythm' = 'sfx') { const ok = playSample(POPS[popI % 3], { vol, bus }); popI++; return ok; }
+const samples = new Map<Sample, AudioBuffer>();
+let samplesAsked = false;
+/** 첫 터치 때 한 번 받아 둔다 (작다: 모두 합쳐 100KB 남짓) */
+function preloadSamples() {
+  const c = ac();
+  if (!c || samplesAsked) return;
+  samplesAsked = true;
+  for (const [k, f] of Object.entries(SAMPLE_FILE) as [Sample, string][]) {
+    fetch(`${import.meta.env.BASE_URL}audio/sfx/${f}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then((b) => new Promise<AudioBuffer>((res, rej) => c.decodeAudioData(b, res, rej)))
+      .then((buf) => { samples.set(k, buf); }).catch(() => { /* 못 받으면 합성음으로 대신한다 */ });
+  }
+}
+/** 녹음 효과음을 바로 울린다. 아직 못 받았으면 false (부른 쪽이 합성음으로 대신) */
+export function playSample(name: Sample, opts: { vol?: number; rate?: number; bus?: 'sfx' | 'rhythm'; skip?: number } = {}): boolean {
+  if (!enabled) return true;
+  const c = ac();
+  const buf = samples.get(name);
+  const bus = opts.bus === 'rhythm' ? drums ?? master : master;
+  if (!c || !buf || !bus) { preloadSamples(); return false; }
+  const src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buf;
+  if (opts.rate) src.playbackRate.value = opts.rate;
+  g.gain.value = SAMPLE_GAIN[name] * (opts.vol ?? 1);
+  src.connect(g).connect(bus);
+  src.onended = () => g.disconnect();
+  src.start(0, opts.skip ?? 0); // skip: 앞부분을 건너뛴다 ('휙'은 차오르는 부분을 줄여 바로 들리게)
+  return true;
 }
 
 function tone(freq: number, dur: number, opts: { type?: OscillatorType; vol?: number; at?: number; slide?: number; attack?: number } = {}) {
@@ -364,6 +414,26 @@ export function synthDrum(c: BaseAudioContext, out: AudioNode, kind: number, whe
 // 7.4k · 10.3k · 12.4kHz 근처에 금속성 봉우리가 있었다. 저음 · 중음은 거의 늘지 않았다 → 드럼의 '쿵 탁'이 아니라 짧고 높은 '칭/찰칵'.
 // 그 특징에 맞춰 새로 합성한다: 아주 높은 잡음 '찰' + 짧은 금속 배음 '칭' + 아주 작은 저음 '톡'.
 export type HitSe = 'tap' | 'flick' | 'tail' | 'empty' | 'star';
+/** 리듬 타격음 '퍽' (기본, 녹음 파일). 판정이 낮을수록 작고 조금 낮게, 플릭은 높게, 롱노트 끝은 가볍게. 10콤보마다 '짝!' */
+/** 리듬 플릭: '휙' (차오르는 앞부분 80ms 를 건너뛰어 그은 순간 들리게) */
+const swish = () => playSample('swipe', { vol: 0.7, bus: 'rhythm', skip: 0.08 });
+export function toonHit(type: HitSe, vel = 1) {
+  if (type === 'flick') swish();
+  const ok = type === 'star' ? playSample('smack', { vol: 0.5, bus: 'rhythm' })
+    : type === 'empty' ? playSample('hit', { vol: 0.22, rate: 1.3, bus: 'rhythm' })
+    : type === 'tail' ? playSample('hit', { vol: 0.5, rate: 1.25, bus: 'rhythm' })
+    : playSample('hit', { vol: Math.max(0.5, Math.min(1, vel)), rate: type === 'flick' ? 1.15 : vel >= 1 ? 1 : vel >= 0.8 ? 0.97 : 0.93, bus: 'rhythm' });
+  if (!ok) hitSe(type, vel); // 파일을 아직 못 받았으면 합성음
+}
+/** 리듬 타격음 '반짝' (녹음 파일 Shiny Pop 1~3): 칠 때마다 세 음이 차례로. 판정이 낮을수록 작게, 10콤보마다 '짝!' */
+export function sparkHit(type: HitSe, vel = 1) {
+  if (type === 'flick') swish();
+  const ok = type === 'star' ? playSample('smack', { vol: 0.5, bus: 'rhythm' })
+    : type === 'empty' ? playSample('pop3', { vol: 0.2, rate: 0.8, bus: 'rhythm' })
+    : type === 'tail' ? playSample('pop3', { vol: 0.5, rate: 1.2, bus: 'rhythm' })
+    : pop(Math.max(0.45, Math.min(1, vel)) * (type === 'flick' ? 1 : 0.9), 'rhythm');
+  if (!ok) hitSe(type, vel);
+}
 /** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6) */
 export function hitSe(type: HitSe, vel = 1) {
   if (!enabled) return;

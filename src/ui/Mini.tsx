@@ -317,7 +317,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const activeRef = useRef(active);
   activeRef.current = active;
   // 설정: 소리 지연 보정(리듬 싱크) · 타격음(반짝/드럼) · 노트 속도
-  const { sync, drumKit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, drumKit: st.rhythmSound === 'drum', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
+  const { sync, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
   // ===== 곡 시계 =====
   // 첫 박이 스피커에서 실제로 들리는 시각(오디오 시계)을 기준으로 잰다. 오디오 시계 값은 덩어리로 갱신돼 조금씩 흔들리므로
   // 매 프레임 부드럽게 따라가게 하고(40ms 넘게 어긋나면 바로 맞춘다), 노트 위치와 판정이 '같은 시계'를 쓴다
@@ -363,10 +363,11 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const burst = (lane: number, kind: HitFx['kind'], now: number, dir = 0) => setFx((old) => [...old.filter((f) => now - f.at < 0.6), { id: ++serial.current, lane, kind, at: now, dir }].slice(-10));
   /** 타격음: 누른 순간 바로 울린다 */
   const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, drumKind: number, milestone: boolean) => {
-    if (drumKit) { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}`); return; }
-    cue('rHit', `${se}:${DRUM_VEL[kind]}`);
-    if (milestone) cue('rHit', 'star:1');
-  }, [drumKit]);
+    if (kit === 'drum') { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}`); return; }
+    const c = kit === 'toon' ? 'toon' : 'rHit';
+    cue(c, `${se}:${DRUM_VEL[kind]}`);
+    if (milestone) cue(c, 'star:1');
+  }, [kit]);
   const addHit = useCallback((kind: Hit, lane: number, now: number, dt: number, drumKind: number, se: 'tap' | 'flick' | 'tail' = 'tap', dir = 0) => {
     const s = stats.current;
     s[kind]++; s.combo++; s.best = Math.max(s.best, s.combo); setCombo(s.combo);
@@ -408,13 +409,13 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     if (now < 0 || vis < 0) return;
     flashAt.current[lane] = vis;
     const n = pickNote(notes.filter((q) => q.lane === lane && q.state === 'pending'), now);
-    if (!n) { if (drumKit) cue('drum', `${LANE_DRUM[lane]}:0.35`); else cue('rHit', 'empty:1'); return; } // 빈 곳을 쳐도 작게
+    if (!n) { if (kit === 'drum') cue('drum', `${LANE_DRUM[lane]}:0.35`); else cue(kit === 'toon' ? 'toon' : 'rHit', 'empty:1'); return; } // 빈 곳을 쳐도 작게
     const kind = (judgeOffset(n.at - now) ?? 'good') as Hit;
     if (n.flick && x !== undefined) { n.state = 'flicking'; flicking.current[lane] = { n, x, t: p, kind, dt: n.at - now }; return; } // 긋기를 기다린다
     n.state = kind;
     if (n.hold) { n.state = 'holding'; setHold(lane, n); }
     addHit(kind, lane, vis, n.at - now, n.drum, n.flick ? 'flick' : 'tap', n.flick);
-  }, [addHit, notes, drumKit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [addHit, notes, kit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** 누른 채로 움직였을 때: 플릭 노트면 옆으로 충분히 그었나 */
   const moveLane = useCallback((lane: number, x: number) => {
     const f = flicking.current[lane];
@@ -463,7 +464,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
         const st = stats.current;
         const c: Clear = st.miss === 0 && st.great === 0 && st.good === 0 && st.perfect > 0 ? 'ALL PERFECT' : st.miss === 0 && st.perfect + st.great + st.good > 0 ? 'FULL COMBO' : 'LIVE CLEAR';
         setClear(c);
-        if (c !== 'LIVE CLEAR') cue('rHit', 'star:1');
+        if (c !== 'LIVE CLEAR') cue('slam');
         window.setTimeout(() => logic.current.onFinish(), 1700);
       }
       setFrame((f) => f + 1);
@@ -585,6 +586,7 @@ function MatchStage({ rand, active, elapsed, onProgress, onEvent }: StageProps):
   const tryMove = (a: Pos, z: Pos) => {
     if (!active || busy || !adjacent(a, z)) return;
     setPick(null);
+    cue('swipe');
     const res = play(board, a, z, rand);
     stats.current.lastMove = elapsed;
     const s = stats.current;

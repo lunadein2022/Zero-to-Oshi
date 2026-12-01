@@ -36,7 +36,13 @@ export type SoundCue =
   // 리듬 게임 드럼 타격음: arg = '종류:세기:곡 안 박자 시각' (src/managers/audio.ts drum)
   | 'drum'
   // 리듬 게임 '반짝' 타격음 (기본): arg = '종류(tap · flick · tail · empty · star):세기:곡 안 박자 시각' (audio.ts hitSe)
-  | 'rHit';
+  | 'rHit'
+  // 리듬 게임 '퍽' 타격음 (기본, 녹음 파일): arg = '종류:세기' (audio.ts toonHit)
+  | 'toon'
+  // 녹음 효과음: 짝!(콤보 · 업글 성공) · 반짝 줍기(보상 받기) · 교환(사기 · 제작 · 시작) · 보너스(강화 · 완료)
+  | 'smack' | 'collect' | 'redeem' | 'bonus'
+  // 녹음 효과음: 반짝 '퐁'(세 음 차례로) · 쾅!(풀콤보 · 필살기) · 공개(뽑기 · 업글 결과)
+  | 'pop' | 'slam' | 'reveal' | 'swipe';
 export type VoiceKey = 'hello' | 'tap' | 'live' | 'skill' | 'thanks' | 'lvup';
 type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void;
 

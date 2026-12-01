@@ -177,7 +177,7 @@ export function LiveScreen({ g, meta, act, onFinish, setMeta, tut, onTut }: {
     seenFx.current = lastFx.id;
     for (const f of news) {
       if (f.kind === 'skill') {
-        if (f.text.startsWith('PERFECT')) { cue('perfect'); voice(ch.id, 'skill', 3000); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
+        if (f.text.startsWith('PERFECT')) { cue('slam'); voice(ch.id, 'skill', 3000); doRx('happy', 'cheer', 'm-spin', 1700); setFlash('perfect'); heartBurst(14, '🌟'); pushFly('PERFECT!!!', '#FFD166', true); }
         else if (f.good) { cue('good'); doRx('laugh', null, 'm-jump', 1000); heartBurst(5); }
         else { cue('miss'); doRx('panic', null, 'm-shake', 900); }
       } else if (f.good) {

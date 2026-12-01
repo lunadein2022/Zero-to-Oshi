@@ -17,7 +17,7 @@ export type Got = (r: Reward | null | undefined, title?: string) => void;
 // 보상 획득 연출
 // ===================================================================
 export function GotPopup({ r, title, onClose }: { r: Reward; title: string; onClose: () => void }) {
-  useEffect(() => { cue('coin'); const t = window.setTimeout(onClose, 1800); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cue('collect'); const t = window.setTimeout(onClose, 1800); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="got" onClick={onClose}>
       <div className="got-rays" />
@@ -154,7 +154,7 @@ export function DiceSheet({ g, act, onClose }: { g: GameState; act: Act; onClose
       setFace(f);
       setRolling(false);
       setLanded(Date.now());
-      if (f === 5) cue('perfect'); else cue('levelup');
+      if (f === 5) cue('smack'); else cue('bonus');
     }, 1500);
   };
   return (
@@ -246,7 +246,7 @@ function SpecialCut({ r, onNext }: { r: PullResult; onNext: () => void }) {
   const d = CARD_DEF[r.id];
   const [rdy, setRdy] = useState(false);
   useEffect(() => {
-    if (r.r === 'SSR') cue('ssr'); else { cue('good'); cue('shower', 1); }
+    if (r.r === 'SSR') cue('ssr'); else { cue('reveal'); cue('shower', 1); }
     const t = window.setTimeout(() => setRdy(true), 1100);
     return () => clearTimeout(t);
   }, [r]);
@@ -286,7 +286,7 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
     const t = window.setTimeout(() => {
       const r = res[open];
       cue('boing', open);
-      if (r.r === 'SSR') { cue('perfect'); cue('shower', 1); } else if (r.r === 'SR') cue('good');
+      if (r.r === 'SSR') { cue('slam'); cue('shower', 1); } else if (r.r === 'SR') cue('reveal');
       setOpen(open + 1);
     }, open === 0 ? 250 : res.length > 1 ? 190 : 350);
     return () => clearTimeout(t);

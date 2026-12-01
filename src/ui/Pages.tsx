@@ -83,7 +83,7 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
             {GRADES.map((G, gi) => shopOpen(g, gi) && (
               <button key={G.id} className="btn small" style={{ ['--gc' as string]: G.color }} disabled={d.ch > g.chapter} onClick={() => {
                 let p: GearPiece | null = null; act((s2) => { p = buyPiece(s2, d.id, gi); });
-                if (p) { cue('coin'); setSel((p as GearPiece).id); toast(`🛒 ${G.name} ${gearName(d.id, gi)} 구매! 줄을 골라 업글해요`); } else { cue('miss'); toast(`💰 ${won(shopPrice(gi))} 필요`); }
+                if (p) { cue('redeem'); setSel((p as GearPiece).id); toast(`🛒 ${G.name} ${gearName(d.id, gi)} 구매! 줄을 골라 업글해요`); } else { cue('miss'); toast(`💰 ${won(shopPrice(gi))} 필요`); }
               }}><em>{G.name}</em> {won(shopPrice(gi))}</button>
             ))}
           </div>
@@ -119,12 +119,12 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
     const goodHit = res.ok && line < 2;
     const ns = goodHit ? streak + 1 : line < 2 ? 0 : streak;
     setStreak(ns);
-    if (line < 2) cue(res.ok ? (ns >= 3 ? 'ssr' : 'perfect') : 'miss');
+    if (line < 2) cue(res.ok ? (ns >= 3 ? 'ssr' : 'smack') : 'miss');
     else cue(res.ok ? 'miss' : 'good'); // 나쁜 줄은 실패가 좋은 것
     if (res.done && res.tier) {
       const pp = pieceById(g, p.id);
       setShow({ tier: res.tier, r: pp ? resultOf(pp) : [0, 0, 0], best: !!res.best, name: gearName(p.slot, p.grade) });
-      cue(res.tier === 'jackpot' ? 'ssr' : res.tier === 'great' ? 'levelup' : 'grade');
+      cue(res.tier === 'jackpot' ? 'ssr' : res.tier === 'great' ? 'bonus' : 'reveal');
     }
   };
   const chanceCls = p.chance >= 65 ? 'hi' : p.chance >= 45 ? 'mid' : 'lo';
@@ -155,7 +155,7 @@ function UpgradeBoard({ g, p, act, toast }: { g: GameState; p: GearPiece; act: A
       <div className="up-foot">
         {!done ? <>
           <span>한 번에 🎟️{c.p} · 💰{won(c.money)}</span>
-          <button className="btn small" disabled={!canFocus(g, p.id)} onClick={() => act((s) => { if (focusPiece(s, p.id)) cue('levelup'); })}>💠{UPGRADE.focusShards} 집중 (75%로)</button>
+          <button className="btn small" disabled={!canFocus(g, p.id)} onClick={() => act((s) => { if (focusPiece(s, p.id)) cue('bonus'); })}>💠{UPGRADE.focusShards} 집중 (75%로)</button>
         </> : <>
           <span className={'up-final t-' + resultTier(p)}>{resultOf(p).join(' · ')}</span>
           {!equipped && <button className="btn primary small" onClick={() => { act((s) => equipPiece(s, p.id)); cue('card'); }}>장착</button>}
@@ -298,7 +298,7 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
               {lv > 0 && (lv >= 10 ? <button className="btn tiny" disabled>MAX</button> : (
                 <button className={'btn tiny' + (can ? ' primary pulse' : '')} onClick={() => {
                   let r = false; act((s) => { r = crewUp(s, c.id); });
-                  if (r) { cue('levelup'); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { cue('miss'); toast('재화가 부족해요'); }
+                  if (r) { cue('bonus'); setPop(c.id); window.setTimeout(() => setPop(null), 600); } else { cue('miss'); toast('재화가 부족해요'); }
                 }}>
                   ▲ <Cost p={cost.p} h={cost.hearts} g={g} />
                 </button>

@@ -33,11 +33,11 @@ export function LessonMap({ g, act, toast }: { g: GameState; act: Act; toast: (m
   const start = () => {
     if (!canStart(g, n)) { cue('miss'); toast(st === 'locked' ? `🔒 ${lockReason(g, n)}` : !slotFree(g) ? '레슨실이 꽉 찼어요' : '💰 용돈이 부족해요'); return; }
     let ok = false; act((s) => { ok = startLesson(s, n.id, now()); });
-    if (ok) { cue('coin'); toast(`🎓 ${n.name} 시작! ${fmtDur(lessonMins(g, n))} 뒤에 끝나요`); }
+    if (ok) { cue('redeem'); toast(`🎓 ${n.name} 시작! ${fmtDur(lessonMins(g, n))} 뒤에 끝나요`); }
   };
   const rush = () => {
     let ok = false; act((s) => { ok = rushLesson(s, n.id, now()); });
-    if (ok) { cue('levelup'); toast(`🎓 ${n.name} 완료!`); } else { cue('miss'); toast('💎 스타가 부족해요'); }
+    if (ok) { cue('bonus'); toast(`🎓 ${n.name} 완료!`); } else { cue('miss'); toast('💎 스타가 부족해요'); }
   };
   return (
     <div className="lesson-map">

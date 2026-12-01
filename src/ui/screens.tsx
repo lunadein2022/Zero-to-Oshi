@@ -180,8 +180,8 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <div className="toggle seg-pick">
         <span>🥁 리듬 타격음</span>
         <div className="seg">
-          {([['spark', '✨ 반짝'], ['drum', '🥁 드럼']] as const).map(([k, l]) => (
-            <button key={k} type="button" className={(s.rhythmSound ?? 'spark') === k ? 'on' : ''} onClick={() => set({ rhythmSound: k })}>{l}</button>
+          {([['toon', '👊 퍽'], ['spark', '✨ 반짝'], ['drum', '🥁 드럼']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={(s.rhythmSound ?? 'toon') === k ? 'on' : ''} onClick={() => set({ rhythmSound: k })}>{l}</button>
           ))}
         </div>
       </div>

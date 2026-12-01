@@ -162,7 +162,7 @@ function MeetTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string)
     if (!canFanMeet(g)) { toast(wait ? `다음 팬미팅까지 ${wait}일` : g.phase !== 'day' ? '☀️ 낮에만 열 수 있어요' : g.money < cost ? '💰 용돈이 부족해요' : `⚡ 체력 ${FANMEET.stamina} 필요`); return; }
     let r: FanMeetResult | null = null;
     act((s) => { r = doFanMeet(s); });
-    if (r) { cue('levelup'); setRes(r); }
+    if (r) { cue('bonus'); setRes(r); }
   };
   return (
     <div className="meet-tab" data-skin="panel">
@@ -199,7 +199,7 @@ function GoodsTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string
             <RewardRow r={d.extra} />
             <button className="btn small" disabled={!open} onClick={() => {
               if (!canMakeGoods(g, d)) { toast(lines.length >= GOODS_RULES.lines ? '제작 라인이 꽉 찼어요' : g.money < d.money ? '💰 용돈이 부족해요' : '🎟️ P가 부족해요'); return; }
-              act((s) => { makeGoods(s, d.id); }); cue('coin'); toast(`${d.icon} ${d.name} 제작 시작!`);
+              act((s) => { makeGoods(s, d.id); }); cue('redeem'); toast(`${d.icon} ${d.name} 제작 시작!`);
             }}>제작 · 💰{short(d.money)} · 🎟️{d.p}</button>
           </div>;
         })}

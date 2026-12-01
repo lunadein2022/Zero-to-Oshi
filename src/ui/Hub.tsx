@@ -140,7 +140,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
     const before = { h: g.hearts, s: g.stars, t: g.tickets };
     act((s) => { res = tapChar(s); }, { save: taps.current % 10 === 0 });
     taps.current++;
-    cue('blip', 700 + (taps.current % 5) * 60);
+    cue('pop');
     pt.emit(x, y, `+${res.gain}`, 'num', 800);
     pt.emit(x + 10, y - 6, '💖', 'heart', 1000);
     onTap();
@@ -157,7 +157,7 @@ export function TapCharacter({ g, act, reduce, onTap, onChest, idleExpr }: {
       sayTimer.current = window.setTimeout(() => setSay(null), 1600);
     }
     if (res.chest) {
-      cue('levelup');
+      cue('collect');
       for (let i = 0; i < 8; i++) pt.emit(x + (i - 4) * 14, y - 20, i % 2 ? '💖' : '✨', 'burst', 1200);
       const after = { h: g.hearts, s: g.stars, t: g.tickets };
       onChest({ hearts: after.h - before.h - res.gain, stars: after.s - before.s, tickets: after.t - before.t || undefined });
