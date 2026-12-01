@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "balance": "esbuild scripts/balance.ts --bundle --platform=node --outfile=node_modules/.bal.cjs --log-level=error && node node_modules/.bal.cjs",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm test && pnpm balance"
+    "check": "pnpm typecheck && pnpm test && pnpm balance",
+    "journey": "esbuild scripts/journey.ts --bundle --platform=node --outfile=node_modules/.journey.cjs --log-level=error && node node_modules/.journey.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",
