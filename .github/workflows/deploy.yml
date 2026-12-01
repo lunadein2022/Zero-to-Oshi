@@ -26,6 +26,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile=false
       - run: pnpm build
+        env:
+          # 서버(Supabase): 저장소 Settings → Secrets and variables → Actions → Variables 에 넣는다.
+          # 공개해도 되는 값만(URL · anon key). 비어 있으면 서버 기능 없이 예전처럼 빌드된다
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_AUTH_PROVIDERS: ${{ vars.AUTH_PROVIDERS }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,0 +1,16 @@
+# Supabase CLI 설정 (supabase link 후 supabase db push · supabase functions deploy 에 쓰인다)
+project_id = "zero-to-oshi"
+
+[auth]
+# 로그인 뒤 돌아올 주소: 배포 주소와 개발 주소만 허용한다 (다른 주소로 토큰을 빼돌리지 못하게)
+site_url = "https://lunadein2022.github.io/Zero-to-Oshi/"
+additional_redirect_urls = ["http://localhost:5173/", "http://localhost:4173/"]
+# 비밀번호 대신 이메일 링크 · 소셜 로그인만 쓴다
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[functions.delete-account]
+verify_jwt = true

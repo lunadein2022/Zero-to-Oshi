@@ -3,3 +3,8 @@ dist
 *.log
 .DS_Store
 .vite
+
+# 개발용 서버 설정
+.env.local
+.env.*.local
+supabase/.temp/

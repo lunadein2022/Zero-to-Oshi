@@ -1,4 +1,5 @@
 import { GEAR } from '../data/gear';
+import { AccountPanel } from './Account';
 import { equippedIn, gearName, gradeOf, pieceDone, resultOf, resultTier } from '../game/gear';
 import { lessonLv } from '../game/lesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -212,6 +213,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
       <Toggle label="🤖 자동 방송" on={s.autoPlay} onChange={(v) => set({ autoPlay: v })} />
       <Toggle label="🌀 모션 줄이기" on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       <Toggle label="🔠 큰 자막" on={s.bigSubtitle} onChange={(v) => set({ bigSubtitle: v })} />
+      <AccountPanel />
       <Backup />
       <VersionTap />
       <button className="btn" onClick={onInstall}>📲 홈 화면에 추가</button>

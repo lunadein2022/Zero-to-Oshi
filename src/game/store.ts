@@ -80,13 +80,18 @@ function migrate1(s: GameState) {
   if (s.phase === 'live') forcePhase(s, 'studio', '세이브 복구: 방송 중에 꺼짐');
   s.version = 2;
 }
-export function saveGame(s: GameState | null) {
+/** 저장할 때마다 알림을 받을 곳 (클라우드 저장 등). 게임 로직은 누가 듣는지 모른다 */
+const saveListeners = new Set<(s: GameState) => void>();
+export function onSaved(fn: (s: GameState) => void) { saveListeners.add(fn); return () => { saveListeners.delete(fn); }; }
+/** silent: 알리지 않는다 (클라우드에서 받은 것을 쓸 때 다시 올리지 않게) */
+export function saveGame(s: GameState | null, opts: { silent?: boolean } = {}) {
   try {
     if (!s) localStorage.removeItem(K_SAVE);
     else localStorage.setItem(K_SAVE, JSON.stringify(s));
   } catch {
     /* 저장 공간 부족 등은 무시 */
   }
+  if (s && !opts.silent) for (const fn of saveListeners) { try { fn(s); } catch { /* 듣는 쪽 오류가 저장을 막지 않게 */ } }
 }
 
 export const DEFAULT_META: Meta = {

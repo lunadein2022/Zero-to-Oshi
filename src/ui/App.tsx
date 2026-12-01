@@ -44,6 +44,7 @@ import {
 import { AttendSheet, DiceSheet, GotPopup, Guide, LevelUp, MailSheet, MissionSheet, PullReveal } from './Sheets';
 import { applySkin } from './skin';
 import { cue, voice } from './cue';
+import { CloudConflict, useServerBridge } from './Account';
 
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
@@ -114,6 +115,7 @@ export default function App() {
     if (opts.save !== false) saveGame(s);
     setVer((v) => v + 1);
   }, []);
+  useServerBridge(g, act); // 로그인했을 때만: 서버 우편 · 주간 랭킹
   // 관리자 도구: 세이브 통째로 바꾸기 (단계별 세이브 · 슬롯 불러오기)
   const replaceGame = (ns: GameState) => { initV3(ns); gRef.current = ns; saveGame(ns); setAdminOpen(false); setTab('home'); setReport(null); setEveningMsg(null); setVer((v) => v + 1); };
   const tutAt = (n: number) => gRef.current?.tut === n;
@@ -427,6 +429,7 @@ export default function App() {
       {report && !cutin && <ReportModal {...report} onClose={() => { setReport(null); }} />}
       {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
+      <CloudConflict />
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
       {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); if (attendAfter.current) setSide('attend'); }} />}
       {lvup && !cutin && <LevelUp lv={lvup.lv} from={lvup.from} tier={lvup.tier} onDone={() => setLvup(null)} />}
