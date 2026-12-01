@@ -29,9 +29,12 @@ function ac() {
     music = ctx.createGain();
     music.gain.value = bgmVol;
     music.connect(comp);
-    // 드럼 타격음은 압축기를 거치지 않는다 (치는 순간의 날카로운 앞부분이 눌려 둔탁해지지 않게). 넘칠 때만 잡는 리미터 하나
-    const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.0005; lim.release.value = 0.05;
+    // 리듬 타격음 채널: 반응이 가장 빨라야 한다. 압축기 · 리미터는 소리를 미리 보고(앞서 읽기) 처리해서 그만큼 늦게 내보내므로 쓰지 않고,
+    // 넘치는 부분만 곡선으로 부드럽게 눌러 주는 웨이브셰이퍼(지연 없음) 하나만 둔다
+    const lim = ctx.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < curve.length; i++) { const x = (i / (curve.length - 1)) * 2 - 1; curve[i] = Math.abs(x) < 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((Math.abs(x) - 0.8) / 0.2)); }
+    lim.curve = curve; lim.oversample = 'none';
     lim.connect(ctx.destination);
     drums = ctx.createGain();
     drums.gain.value = DRUM_LOUD * sfxVol;
@@ -83,11 +86,18 @@ const POPS: Sample[] = ['pop1', 'pop2', 'pop3'];
 let songT0: number | null = null;
 let popI = 0;
 /** 반짝 '퐁': 부를 때마다 세 음을 차례로 (도 · 레 · 미처럼 올라간다) */
-export function pop(vol = 1, bus: 'sfx' | 'rhythm' = 'sfx', when?: number) { const ok = playSample(POPS[popI % 3], { vol, bus, when }); popI++; return ok; }
+export function pop(vol = 1, bus: 'sfx' | 'rhythm' = 'sfx', when?: number, at?: number) { const ok = playSample(POPS[popI % 3], { vol, bus, when, at }); popI++; return ok; }
 const samples = new Map<Sample, AudioBuffer>();
-/** 곡에 맞춰 미리 예약한 타격음 (곡을 멈추면 아직 안 울린 것을 끈다) */
-const booked = new Set<AudioBufferSourceNode>();
-function cancelBooked() { for (const b of booked) { try { b.stop(); } catch { /* 이미 끝남 */ } } booked.clear(); }
+/** 곡에 맞춰 미리 예약한 타격음: 울릴 시각 · 끄는 법 (곡을 멈추거나 노트를 놓치면 아직 안 울린 것을 끈다) */
+const booked = new Map<object, { when: number; at: number; stop: () => void }>();
+function cancelBooked() { for (const b of booked.values()) b.stop(); booked.clear(); }
+/** 아직 울리지 않은 예약 타격음을 끈다 (놓친 순간 부른다: 다음 노트들이 미리 울리지 않게). 끈 것들의 곡 안 시각(초)을 돌려준다 */
+export function cancelUpcomingHits(): number[] {
+  const c = ctx, out: number[] = [];
+  if (!c) return out;
+  for (const [k, b] of booked) if (b.when > c.currentTime + 0.003) { b.stop(); booked.delete(k); if (b.at >= 0) out.push(b.at); }
+  return out;
+}
 let samplesAsked = false;
 /** 첫 터치 때 한 번 받아 둔다 (작다: 모두 합쳐 100KB 남짓) */
 function preloadSamples() {
@@ -102,7 +112,7 @@ function preloadSamples() {
 }
 /** 녹음 효과음을 바로 울린다. 아직 못 받았으면 false (부른 쪽이 합성음으로 대신) */
 /** when: 오디오 시계로 이 시각에 울린다 (곡에 맞춰 미리 예약). 예약한 소리는 곡을 멈추면 같이 끈다 */
-export function playSample(name: Sample, opts: { vol?: number; rate?: number; bus?: 'sfx' | 'rhythm'; skip?: number; when?: number } = {}): boolean {
+export function playSample(name: Sample, opts: { vol?: number; rate?: number; bus?: 'sfx' | 'rhythm'; skip?: number; when?: number; at?: number } = {}): boolean {
   if (!enabled) return true;
   const c = ac();
   const buf = samples.get(name);
@@ -114,7 +124,7 @@ export function playSample(name: Sample, opts: { vol?: number; rate?: number; bu
   g.gain.value = SAMPLE_GAIN[name] * (opts.vol ?? 1);
   src.connect(g).connect(bus);
   src.onended = () => { g.disconnect(); booked.delete(src); };
-  if (opts.when !== undefined) booked.add(src);
+  if (opts.when !== undefined) booked.set(src, { when: opts.when, at: opts.at ?? -1, stop: () => { try { src.stop(); } catch { /* 이미 끝남 */ } } });
   src.start(opts.when ?? 0, opts.skip ?? 0); // skip: 앞부분을 건너뛴다 ('휙'은 차오르는 부분을 줄여 바로 들리게)
   return true;
 }
@@ -458,11 +468,12 @@ export function hitAt(kit: 'toon' | 'spark' | 'drum', type: HitSe, at: number, d
     if (!bus) return false;
     const out = c.createGain(); out.gain.value = 1; out.connect(bus);
     synthDrum(c, out, type === 'tail' ? 2 : drumKind, when);
-    window.setTimeout(() => out.disconnect(), (when - c.currentTime + 1.5) * 1000);
+    booked.set(out, { when, at, stop: () => out.disconnect() });
+    window.setTimeout(() => { out.disconnect(); booked.delete(out); }, (when - c.currentTime + 1.5) * 1000);
     return true;
   }
-  if (kit === 'spark') return type === 'tail' ? playSample('pop3', { vol: 0.5, rate: 1.2, bus: 'rhythm', when }) : pop(0.9, 'rhythm', when);
-  return type === 'tail' ? playSample('hit', { vol: 0.5, rate: 1.25, bus: 'rhythm', when }) : playSample('hit', { vol: 1, bus: 'rhythm', when });
+  if (kit === 'spark') return type === 'tail' ? playSample('pop3', { vol: 0.5, rate: 1.2, bus: 'rhythm', when, at }) : pop(0.9, 'rhythm', when, at);
+  return type === 'tail' ? playSample('hit', { vol: 0.5, rate: 1.25, bus: 'rhythm', when, at }) : playSample('hit', { vol: 1, bus: 'rhythm', when, at });
 }
 /** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6) */
 export function hitSe(type: HitSe, vel = 1) {

@@ -276,7 +276,8 @@ type NState = 'pending' | 'holding' | 'flicking' | 'perfect' | 'great' | 'good' 
 type Note = { id: number; lane: number; at: number; drum: number; hold: number; flick: number; chord: boolean; state: NState; tail: 'none' | 'pending' | 'ok' | 'miss'; booked?: boolean; tailBooked?: boolean };
 /** 타격음을 곡의 박에 미리 예약하는 거리(초): 노트가 이만큼 남았을 때 예약한다 (폰의 소리 출력 지연보다 넉넉히) */
 const BOOK_AHEAD = 0.6;
-/** 마지막으로 레인을 만진 지 이 안이면 '치는 중' → 다가오는 노트 타격음을 예약한다 (손 놓고 있으면 예약하지 않는다) */
+/** 마지막으로 레인을 만진 지 이 안이면 '치는 중' → 다가오는 노트 타격음을 예약한다 (손 놓고 있으면 예약하지 않는다).
+ *  예약은 콤보 중에만: 놓치면 아직 안 울린 예약을 끄고, 다시 맞힐 때까지는 누를 때 낸다 → 놓친 노트에서 소리가 나는 건 연속 중 첫 하나뿐 */
 const ENGAGED_MS = 2500;
 /** 레인마다 기본 드럼 (채보에 드럼 종류가 없을 때 · 빈 곳을 쳤을 때): 바깥은 킥, 안쪽은 스네어 */
 const LANE_DRUM = [0, 1, 1, 0];
@@ -322,7 +323,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   activeRef.current = active;
   // 설정: 소리 지연 보정(리듬 싱크) · 타격음(반짝/드럼) · 노트 속도
   const lastTouch = useRef(-1e9);
-  const { sync, vis, onBeat, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, vis: (st.rhythmVisual ?? 0) / 1000, onBeat: (st.rhythmHitTiming ?? 'beat') === 'beat', kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
+  const { sync, vis, onBeat, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, vis: (st.rhythmVisual ?? 0) / 1000, onBeat: (st.rhythmHitTiming ?? 'tap') === 'beat', kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
   // ===== 곡 시계 =====
   // 첫 박이 스피커에서 실제로 들리는 시각(오디오 시계)을 기준으로 잰다. 오디오 시계 값은 덩어리로 갱신돼 조금씩 흔들리므로
   // 매 프레임 부드럽게 따라가게 하고(40ms 넘게 어긋나면 바로 맞춘다), 노트 위치와 판정이 '같은 시계'를 쓴다
@@ -391,12 +392,22 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const addMiss = useCallback((n = 1) => {
     const s = stats.current;
     s.miss += n;
+    if (onBeat) { // 다가오는 노트에 걸어 둔 타격음을 끈다 (다시 맞히면 그때부터 다시 건다)
+      // 실제로 끈 것만 다시 걸 수 있게 (이미 스피커로 나가기 시작한 소리는 못 끈다 → 그 노트는 쳐도 또 내지 않는다)
+      emit('sound:cancelHits', { done: (ats) => {
+        const off = (t: number) => ats.some((a) => Math.abs(a - t) < 0.0005);
+        for (const m of notes) {
+          if (m.state === 'pending' && m.booked && off(m.at)) m.booked = undefined;
+          if (m.tailBooked && off(m.at + m.hold)) m.tailBooked = undefined;
+        }
+      } });
+    }
     onEvent({ kind: 'miss', combo: 0, quiet: s.combo < 10 });
     s.combo = 0; setCombo(0);
     cue('rMiss');
     setJudgeShown({ id: ++serial.current, text: 'MISS' });
     reportSong();
-  }, [onEvent, reportSong]);
+  }, [onEvent, reportSong, onBeat, notes]); // eslint-disable-line react-hooks/exhaustive-deps
   const setHold = (lane: number, n: Note | null) => { holding.current[lane] = n; setHoldLanes(holding.current.map((x) => !!x)); };
   /** 플릭 마무리: 맞는 쪽으로 그으면 누른 순간의 판정 그대로, 반대로 긋거나 안 그으면 GOOD */
   const endFlick = useCallback((lane: number, swiped: number) => {
@@ -468,7 +479,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
         // 타격음 예약: 치는 중이면 곧 올 노트(와 누르고 있는 롱노트 끝)의 타격음을 곡의 그 박에 미리 걸어 둔다
         const raw = rawNow();
         if (onBeat && raw >= 0) {
-          const engaged = performance.now() - lastTouch.current < ENGAGED_MS || holding.current.some(Boolean);
+          const engaged = stats.current.combo > 0 && (performance.now() - lastTouch.current < ENGAGED_MS || holding.current.some(Boolean));
           let lastAt = -1;
           for (const n of notes) {
             if (n.at - raw > BOOK_AHEAD) break;

@@ -424,7 +424,7 @@ export interface Settings {
   rhythmSync?: number;
   /** 리듬 화면 싱크(ms): 노트를 이만큼 늦게(+) · 일찍(−) 그린다. 소리 출력 지연과 화면 지연의 차이 (자동 맞추기 2단계) */
   rhythmVisual?: number;
-  /** 리듬 타격음 타이밍: beat = 노트 박에 맞춰 미리 예약(기본, 출력 지연 없음) · tap = 누른 순간 */
+  /** 리듬 타격음 타이밍: tap = 누른 순간(기본, 내가 쳐서 나는 소리) · beat = 노트 박에 미리 예약(블루투스처럼 지연이 클 때. 콤보 중에만 걸고 놓치면 끈다) */
   rhythmHitTiming?: 'beat' | 'tap';
   /** 리듬 게임 타격음: 반짝(기본, 높고 짧은 '칭') · 드럼(킥 · 스네어 · 하이햇) */
   rhythmSound?: 'toon' | 'spark' | 'drum';
