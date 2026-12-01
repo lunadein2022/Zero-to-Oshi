@@ -20,7 +20,6 @@ import { Avatar, Confetti, CountUp, Modal, Sparkles, asset, num, short } from '.
 import { cue } from './cue';
 import { emit } from '../core/bus';
 import { OnAirTransition } from './Transition';
-import { hasWornArt } from '../game/closet';
 
 const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
@@ -403,7 +402,7 @@ export function Finale({ g, reduce, onDone, onBack }: { g: GameState; reduce: bo
   return (
     <div className="screen finale run" onClick={() => { if (intro) return; cue('tap'); if (step < script!.lines.length - 1) setStep(step + 1); else onDone(); }}>
       <div className="end-art" style={{ backgroundImage: `url(${CONCERT})` }} />
-      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('bg_stage')} toBg={CONCERT} arena idol={g.outfit === 'luna' && !hasWornArt(g, 'luna')} reduce={reduce} model2={m2} onDone={() => setIntro(false)} />}
+      {intro && <OnAirTransition outfit={g.outfit} fromBg={asset('bg_stage')} toBg={CONCERT} arena idol={false} reduce={reduce} model2={m2} onDone={() => setIntro(false)} />}
       <div className="stage-beams" />
       {!reduce && <Sparkles n={24} />}
       <Avatar key={step} outfit={g.outfit} expr={line.expr} pose={pose} talking={!pose} reduce={reduce} className="finale-avatar big" model2={m2} motion="m-pop" />

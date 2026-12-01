@@ -4,7 +4,7 @@ import type { BonusKind, Rarity } from '../game/types';
 
 type WearSlot = 'body' | 'hair' | 'pin';
 export type Slot = 'mic' | 'bg' | 'look' | WearSlot;
-export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; part?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' }
+export interface CosDef { id: string; slot: Slot; name: string; r: Rarity; icon: string; desc: string; kind: BonusKind; val: number; art?: string; part?: string; hue?: number; glow?: string; char?: string; look?: 'a' | 'b' | 'reaction' }
 export const SLOT_LABEL: Record<Slot, string> = { mic: '마이크', bg: '배경', look: '세트 룩', body: '의상', hair: '헤어', pin: '액세서리' };
 export const SLOT_ICON: Record<Slot, string> = { mic: '🎤', bg: '🖼️', look: '👗', body: '🧥', hair: '💇', pin: '💎' };
 // slot: 장착 칸, r: 등급, kind/val: 장착 보너스 종류와 크기(val 은 퍼센트, 15 = +15%. 룩은 그 캐릭터로 플레이할 때만 적용), art: 배경 그림, char/look: 캐릭터별 룩(a/b 그림)
@@ -82,6 +82,14 @@ export const COS: CosDef[] = [
   { id: 'look_butler_b', slot: 'look', char: 'butler', look: 'b', name: '올백 정장 룩', r: 'R', icon: '🎩', desc: '올백 헤어. 팔로워 증가.', kind: 'follow', val: 5 },
   { id: 'look_undine_a', slot: 'look', char: 'undine', look: 'a', name: '물빛 여름 의상', r: 'SSR', icon: '🌊', desc: '청량한 여름 의상. 팔로워 대폭 증가.', kind: 'follow', val: 14 },
   { id: 'look_undine_b', slot: 'look', char: 'undine', look: 'b', name: '물방울 땋은머리', r: 'R', icon: '💧', desc: '긴 머리+물방울핀. 멘탈 회복.', kind: 'mental', val: 5 },
+  { id: 'look_mint_reaction', slot: 'look', char: 'mint', look: 'reaction', name: '아케이드 피트 크루', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_momo_reaction', slot: 'look', char: 'momo', look: 'reaction', name: '오로라 마칭 아이돌', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_luna_reaction', slot: 'look', char: 'luna', look: 'reaction', name: '심야 라디오 DJ', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_duke_reaction', slot: 'look', char: 'duke', look: 'reaction', name: '사파이어 펜싱', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_butler_reaction', slot: 'look', char: 'butler', look: 'reaction', name: '시계탑 소믈리에', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_undine_reaction', slot: 'look', char: 'undine', look: 'reaction', name: '조수의 지휘자', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_sera_reaction', slot: 'look', char: 'sera', look: 'reaction', name: '가넷 서커스 단장', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
+  { id: 'look_ian_reaction', slot: 'look', char: 'ian', look: 'reaction', name: '별지도 관측원', r: 'SR', icon: '✨', desc: '전신 신의상과 캐릭터 전용 표정 2종', kind: 'hearts', val: 8 },
   ...wearItems,
 ];
 export const COS_BY_ID: Record<string, CosDef> = Object.fromEntries(COS.map((c) => [c.id, c]));

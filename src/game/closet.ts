@@ -25,7 +25,7 @@ export function cosPull(s: GameState, n: 1 | 10) {
   for (let i = 0; i < n; i++) {
     let x = rand(s); let r: Rarity = 'N';
     for (const [rr, p] of COS_RATES) { if (x < p) { r = rr; break; } x -= p; }
-    const pool = COS.filter((c) => c.r === r);
+    const pool = COS.filter((c) => c.r === r && (!c.char || c.look === 'reaction'));
     const d = COS_BY_ID[rateUpPick('cos', pool.map((c) => c.id), () => rand(s))];
     const isNew = !s.wardrobe[d.id];
     s.wardrobe[d.id] = (s.wardrobe[d.id] ?? 0) + 1;

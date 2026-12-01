@@ -1,0 +1,6 @@
+.avatar-motion .reaction-portrait { width:100%; height:100%; display:block; pointer-events:none; }
+.hub .tap-host:has(.full-portrait) { overflow:hidden; }
+.hub .tap-host .full-portrait { position:absolute; inset:0; margin:auto; width:100%; height:100%; max-width:none; }
+.hub .tap-host .full-portrait .avatar-motion { width:140%; height:155%; left:-20%; }
+.hub .tap-host .full-portrait .avatar-motion > img { object-position:center top; }
+.wardrobe-stage .full-portrait .avatar-motion { mask-image:none; -webkit-mask-image:none; }
