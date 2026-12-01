@@ -17,7 +17,7 @@ export function rivalsFor(s: GameState): RivalDef[] {
   return RIVALS.filter((r) => r.char !== s.outfit);
 }
 export function canCollab(s: GameState) {
-  return careerStage(s) >= 1 && s.phase === 'studio' && !crisisBlocks(s, 'stream') && !s.forcedRest;
+  return careerStage(s) >= 1 && (s.phase === 'day' || s.phase === 'studio') && !crisisBlocks(s, 'stream') && !s.forcedRest && s.stamina >= COLLAB.stamina; // 실제 시간: 홈에서 바로, ⚡ 필요
 }
 
 /** 합방 시작: 라이벌 점수 3라운드를 미리 정해 둔다. 화면에는 내 라운드가 끝난 뒤에만 공개한다 */
@@ -109,7 +109,7 @@ export function finishCollab(s: GameState): CollabResult | null {
   track(s, 'follow', followers);
   if (grade === 'S' || grade === 'A') bumpMission(s, 'grade', 1);
   s.collab = null;
-  goPhase(s, 'evening');
+  goPhase(s, 'day');
   emit('collab:finish', { rival: c.rival, win });
   return { rival: c.rival, win, me: c.me, them: c.them, reward, followers, firstWin, opp: c.pvp?.opp };
 }

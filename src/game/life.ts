@@ -9,43 +9,45 @@ export interface Action {
   available?: (s: GameState) => boolean;
   costP?: number;
   tag?: string;
+  /** 다시 할 수 있을 때까지 실제 시간(분) */
+  cool?: number;
 }
 
 // ===== 낮: 현생 =====
 export const DAY_ACTIONS: Action[] = [
   {
-    id: 'work', name: '알바 출근', icon: '🏪', tag: '돈',
+    id: 'work', cool: 240, name: '알바 출근', icon: '🏪', tag: '돈',
     desc: '편의점 오픈조. 생활비를 벌고 현생을 지킨다.',
     effects: { money: 70000, stamina: -20, life: 12, mental: -3 },
     available: (s) => !s.fullTime,
   },
   {
-    id: 'study', name: '공부·자기계발', icon: '📚', tag: '현생',
+    id: 'study', cool: 120, name: '공부·자기계발', icon: '📚', tag: '현생',
     desc: '자격증 공부, 강의 듣기. 미래의 나를 위한 시간.',
     effects: { life: 10, stamina: -10, mental: -2, exp: { talk: 1 } },
   },
   {
-    id: 'friend', name: '친구 만나기', icon: '☕', tag: '멘탈',
+    id: 'friend', cool: 180, name: '친구 만나기', icon: '☕', tag: '멘탈',
     desc: '방송 얘기 말고 그냥 사는 얘기. 돈은 조금 든다.',
     effects: { mental: 16, life: 7, money: -20000, stamina: -6 },
   },
   {
-    id: 'chores', name: '장보기·집안일', icon: '🧺', tag: '생활',
+    id: 'chores', cool: 120, name: '장보기·집안일', icon: '🧺', tag: '생활',
     desc: '빨래, 설거지, 장보기. 방이 정리되면 마음도 정리된다.',
     effects: { life: 7, mental: 5, money: -12000, stamina: -5 },
   },
   {
-    id: 'walk', name: '산책·운동', icon: '🏃', tag: '체력',
+    id: 'walk', cool: 60, name: '산책·운동', icon: '🏃', tag: '체력',
     desc: '햇빛을 쬐는 30분. 목소리도 조금 트인다.',
     effects: { stamina: 8, mental: 7, life: 2, exp: { song: 1 } },
   },
   {
-    id: 'sleep', name: '푹 자기', icon: '🛌', tag: '회복',
+    id: 'sleep', cool: 480, name: '푹 자기', icon: '🛌', tag: '회복',
     desc: '오늘 낮은 이불 속에서. 현생은 조금 밀린다.',
     effects: { stamina: 28, mental: 8, life: -3 },
   },
   {
-    id: 'manage', name: '채널 운영 회의', icon: '🗂️', tag: '전업',
+    id: 'manage', cool: 180, name: '채널 운영 회의', icon: '🗂️', tag: '전업',
     desc: '매니저와 다음 주 편성, 굿즈, 협업 메일 정리.',
     effects: { life: 10, stamina: -8, p: 4 },
     available: (s) => s.fullTime,
@@ -55,43 +57,43 @@ export const DAY_ACTIONS: Action[] = [
 // ===== 저녁 한 시간 =====
 export const EVENING_ACTIONS: Action[] = [
   {
-    id: 'clip', name: '클립 편집', icon: '🎬', tag: '유입',
+    id: 'clip', cool: 60, name: '클립 편집', icon: '🎬', tag: '유입',
     desc: '오늘의 장면 하나에 제목을 붙여 올린다. 다음 방송 신규 유입 +',
     effects: { stamina: -6 },
   },
   {
-    id: 'practice', name: '분야 연습', icon: '🎙️', tag: '실력',
+    id: 'practice', cool: 60, name: '분야 연습', icon: '🎙️', tag: '실력',
     desc: '진행·게임·보컬 중 하나의 경험 +1 (체력이 충분하면 +2).',
     effects: { stamina: -8, mental: -1 },
   },
   {
-    id: 'setup', name: '굿즈 부업', icon: '🎁', tag: 'P·하트',
+    id: 'setup', cool: 120, name: '굿즈 부업', icon: '🎁', tag: 'P·하트',
     desc: '굿즈를 만들어 판다. 방송 P와 하트 획득.',
     effects: { stamina: -5 },
   },
   {
-    id: 'rest', name: '휴식', icon: '🍵', tag: '회복',
+    id: 'rest', cool: 120, name: '휴식', icon: '🍵', tag: '회복',
     desc: '다음 방송에서 "숨 고르기" 1회. 체력·멘탈 회복.',
     effects: { stamina: 12, mental: 8 },
   },
   {
-    id: 'sns', name: 'SNS 홍보', icon: '📣', tag: '유입',
+    id: 'sns', cool: 60, name: 'SNS 홍보', icon: '📣', tag: '유입',
     desc: '다음 방송 예고와 짧은 영상. 다음 방송 신규 유입 +',
     effects: { stamina: -4, mental: -2 },
   },
   {
-    id: 'ego', name: '에고서핑', icon: '🔍', tag: '도박',
+    id: 'ego', cool: 30, name: '에고서핑', icon: '🔍', tag: '도박',
     desc: '내 이름을 검색해 본다. 칭찬일까, 악플일까.',
     effects: {},
   },
   {
-    id: 'upload', name: '영상 업로드', icon: '📹', tag: '커리어',
+    id: 'upload', cool: 60, name: '영상 업로드', icon: '📹', tag: '커리어',
     desc: '유튜브 편집 영상 · 틱톡 쇼츠 · 인스타 릴스 중 하나를 올린다. 플랫폼마다 구독자가 따로 쌓인다.',
     effects: {},
     available: (s) => !!s.finaleDone,
   },
   {
-    id: 'allnight', name: '밤샘 작업', icon: '🌙', tag: '위험',
+    id: 'allnight', cool: 720, name: '밤샘 작업', icon: '🌙', tag: '위험',
     desc: '클립 편집과 연습을 한꺼번에. 대신 잠은 포기.',
     effects: { stamina: -24, mental: -6 },
   },

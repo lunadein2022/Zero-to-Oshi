@@ -16,7 +16,6 @@ const fxText = (n: LessonNode) => {
   if (f.quality) out.push(`${TRACKS.find((t) => t.id === n.track)?.name} 방송 품질 +${Math.round(f.quality * 100)}%`);
   if (f.power) out.push(`필살기 +${f.power}`);
   if (f.bonus) out.push(`${{ follow: '팔로워', xp: 'EXP', money: '후원', hearts: '하트', quality: '품질', hype: '텐션', mental: '멘탈' }[f.bonus.kind]} +${f.bonus.val}%`);
-  if (f.energyMax) out.push(`⚡ 최대 에너지 +${f.energyMax}`);
   if (f.regen) out.push(`⚡ 회복 속도 +${Math.round(f.regen * 100)}%`);
   if (f.speed) out.push(`레슨 시간 −${Math.round(f.speed * 100)}%`);
   if (f.slots) out.push(`동시 레슨 +${f.slots}`);

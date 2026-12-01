@@ -284,7 +284,7 @@ export const MISSIONS: MissionDef[] = [
   { id: 'd_dice', scope: 'd', key: 'dice', goal: () => 1, text: () => '아침 주사위 굴리기', reward: { hearts: 40 }, act: 10, icon: '🎲' },
   { id: 'd_combo', scope: 'd', key: 'combo', goal: (s) => [3, 5, 8, 10, 12][Math.min(4, s.chapter - 1)], text: (g) => `콤보 ${g} 달성`, reward: { stars: 30 }, act: 20, icon: '🔥', abs: true },
   { id: 'd_grade', scope: 'd', key: 'grade', goal: () => 1, text: () => 'A등급 이상 방송', reward: { tickets: 1, p: 5 }, act: 20, icon: '🏆' },
-  { id: 'd_evening', scope: 'd', key: 'evening', goal: () => 1, text: () => '저녁 활동 하기', reward: { p: 5 }, act: 10, icon: '🌙' },
+  { id: 'd_evening', scope: 'd', key: 'evening', goal: () => 1, text: () => '활동 하기 (🌙 활동 탭)', reward: { p: 5 }, act: 10, icon: '🌙' },
   { id: 'w_stream', scope: 'w', key: 'stream', goal: () => 5, text: (g) => `방송 ${g}회`, reward: { tickets: 3, p: 30 }, act: 30, icon: '📺' },
   { id: 'w_grade', scope: 'w', key: 'grade', goal: () => 3, text: (g) => `A등급 이상 ${g}회`, reward: { stars: 200, p: 30 }, act: 30, icon: '🏆' },
   { id: 'w_gacha', scope: 'w', key: 'gacha', goal: () => 1, text: () => '팬카드 뽑기 1회', reward: { stars: 150 }, act: 15, icon: '🎴' },

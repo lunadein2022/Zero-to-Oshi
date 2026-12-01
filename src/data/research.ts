@@ -4,7 +4,7 @@
 import type { BonusKind, Skill } from '../game/types';
 
 export type Track = Skill | 'base';
-export interface LessonFx { quality?: number; power?: number; bonus?: { kind: BonusKind; val: number }; energyMax?: number; regen?: number; speed?: number; slots?: number }
+export interface LessonFx { quality?: number; power?: number; bonus?: { kind: BonusKind; val: number }; regen?: number; speed?: number; slots?: number }
 export interface LessonNode { id: string; track: Track; tier: number; name: string; icon: string; fx: LessonFx }
 
 /** 단계(1~10)별: 걸리는 시간(분) · 레슨비(원) · 필요한 방송인 레벨 */
@@ -26,10 +26,10 @@ const SKILL_NAMES: Record<Skill, [string, string][]> = {
 };
 // 진행 · 게임 · 보컬: 단계마다 그 분야 방송 품질 +0.04 · 필살기 +1
 const skillNodes = (k: Skill): LessonNode[] => SKILL_NAMES[k].map(([name, icon], i) => ({ id: `${k}${i + 1}`, track: k, tier: i + 1, name, icon, fx: { quality: 0.04, power: 1 } }));
-// 기본기: 방송 전반 (팔로워 · EXP · 후원 · 하트 · 에너지 · 레슨 속도 · 동시 레슨)
+// 기본기: 방송 전반 (팔로워 · EXP · 후원 · 하트 · 에너지 회복 · 레슨 속도 · 동시 레슨)
 const BASE: [string, string, LessonFx][] = [
   ['방송 기획', '🗂️', { bonus: { kind: 'follow', val: 3 } }],
-  ['체력 관리', '💪', { energyMax: 10 }],
+  ['체력 관리', '💪', { regen: 0.1 }],
   ['스케줄 관리', '🗓️', { speed: 0.1 }],
   ['썸네일 디자인', '🖼️', { bonus: { kind: 'xp', val: 5 } }],
   ['수면 루틴', '🛌', { regen: 0.1 }],
@@ -37,7 +37,7 @@ const BASE: [string, string, LessonFx][] = [
   ['두 번째 레슨실', '🚪', { slots: 1 }],
   ['팬 서비스', '💖', { bonus: { kind: 'hearts', val: 10 } }],
   ['채널 매니지먼트', '📊', { bonus: { kind: 'follow', val: 5 }, speed: 0.15 }],
-  ['방송인의 품격', '👑', { energyMax: 20, regen: 0.15 }],
+  ['방송인의 품격', '👑', { regen: 0.2, bonus: { kind: 'quality', val: 4 } }],
 ];
 export const LESSONS: LessonNode[] = [
   ...skillNodes('talk'), ...skillNodes('game'), ...skillNodes('song'),

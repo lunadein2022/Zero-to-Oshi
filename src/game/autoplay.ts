@@ -8,10 +8,10 @@ import { CREW } from '../data/crew';
 import { CARD_DEF } from '../data/fans';
 import { cosPull } from './closet';
 import { finishCollab, recordRound, rivalsFor, startCollab } from './collab';
-import { crisisBlocks, resolveCrisisIfDue } from './crisis';
+import { resolveCrisisIfDue } from './crisis';
 import {
-  advanceLive, availableDayActions, buyModel, checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, eveningAllowed, finishLive,
-  regulars, resolveCard, resolveNoticeChoice, skipStream, startLive, weeklyCost,
+  advanceLive, availableDayActions, buyModel, canEvening, canStream, checkCrisisNow, completeFinale, doDayAction, doEvening, eveningAllowed, finishLive,
+  regulars, resolveCard, resolveNoticeChoice, startLive, streamCost, weeklyCost,
 } from './engine';
 import { canCrewUp, claimAll, claimMail, claimQuest, crewUp, memberBonus, pull, rollDice, tapChar } from './progress';
 import { LTD_BY_ID, breakGear, buyLtd, canBreak, canBuyLtd, canUpLtd, equipGear, gearPull, gearPullCost, gradeOf, itemPower, ltdPower, ltdUpCost, upLtd } from './gear';
@@ -20,6 +20,7 @@ import { applyMiniResult } from './realtime';
 import type { GameState, Skill } from './types';
 import { LESSONS, canStart, lessonMoney, slotFree, startLesson, tickLessons } from './lesson';
 import { advanceClock, now } from './clock';
+import { tickTime } from './timeflow';
 import { canConcert, canFanMeet, canMakeGoods, doFanMeet, fanMeetCost, finishConcert, makeGoods, startConcert, venueOpen } from './stage';
 import { GOODS, VENUES } from '../data/stage';
 import { goPhase } from './fsm';
@@ -112,42 +113,47 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     if (careless) a = s.fullTime ? 'manage' : 'work';
     doDayAction(s, acts.includes(a) ? a : acts[0]);
   }
-  if (s.phase === 'studio') {
-    if (s.milestones.includes('finale_ready') && !s.finaleDone) { completeFinale(s); goPhase(s, 'studio'); opts.onFinale?.(s); }
+  if (s.phase === 'studio') goPhase(s, 'day');
+  // 방송: ⚡ 에너지가 되는 만큼 (하루 최대 3번). 실제 시간이라 저녁 · 밤 단계는 없다
+  for (let k = 0; k < 3 && s.phase === 'day'; k++) {
+    if (s.milestones.includes('finale_ready') && !s.finaleDone) { completeFinale(s); goPhase(s, 'day'); opts.onFinale?.(s); }
     if (opts.stop?.(s)) return 'stopped';
-    if ((s.stamina < 25 && !careless) || crisisBlocks(s, 'stream')) skipStream(s);
-    else if (s.finaleDone && s.day % 2 === 0) {
+    const topic = s.day === 1 && k === 0 ? 'talk' : fav;
+    if (!canStream(s, topic) || (!careless && s.stamina - streamCost(s, topic) < 15 && k > 0)) break;
+    if (s.finaleDone && s.day % 2 === 0 && k === 0) {
       // NPC 합방: 상대를 돌아가며, 미니게임 점수는 40~95점 무작위
       const rv = rivalsFor(s);
       startCollab(s, rv[st.collabs++ % rv.length].id);
-      for (let k = 0; k < 3; k++) recordRound(s, 40 + random() * 55);
+      for (let r = 0; r < 3; r++) recordRound(s, 40 + random() * 55);
       finishCollab(s);
       checkCrisisNow(s);
-    } else {
-      startLive(s, s.day === 1 ? 'talk' : fav); if (s.live) s.live.auto = true;
-      let g = 0;
-      const miniK = Math.floor(random() * 4); // 미니게임 C~S 등급
-      while (s.live && !s.live.finished && g++ < 1000) {
-        advanceLive(s, 1);
-        if (s.live.t >= 20 && s.live.miniK === undefined && !careless) applyMiniResult(s, miniK);
-        if (s.live.pendingCard) resolveCard(s, 0);
-      }
-      finishLive(s);
-      checkCrisisNow(s);
-      goPhase(s, 'evening');
+      continue;
     }
+    startLive(s, topic); if (s.live) s.live.auto = true;
+    let g = 0;
+    const miniK = Math.floor(random() * 4); // 미니게임 C~S 등급
+    while (s.live && !s.live.finished && g++ < 1000) {
+      advanceLive(s, 1);
+      if (s.live.t >= 20 && s.live.miniK === undefined && !careless) applyMiniResult(s, miniK);
+      if (s.live.pendingCard) resolveCard(s, 0);
+    }
+    finishLive(s);
+    checkCrisisNow(s);
+    goPhase(s, 'day');
   }
-  if (s.phase === 'evening') {
-    if ((s.stamina < 35 && !careless) || !eveningAllowed(s, 'clip')) doEvening(s, 'rest');
-    else if (s.finaleDone) doEvening(s, 'upload', { platform: PLATFORM_IDS[s.day % 3] });
-    else if (s.day % 4 === 0) doEvening(s, 'setup');
-    else if (careless) doEvening(s, 'allnight');
-    else doEvening(s, ['clip', 'practice', 'sns'][s.day % 3].replace(/^sns$/, eveningAllowed(s, 'sns') ? 'sns' : 'practice'), { skill: fav });
+  // 활동 하나 (쿨타임 · 에너지가 되면)
+  if (s.phase === 'day') {
+    const pick = (s.stamina < 35 && !careless) || !eveningAllowed(s, 'clip') ? 'rest'
+      : s.finaleDone ? 'upload' : s.day % 4 === 0 ? 'setup' : careless ? 'allnight'
+      : ['clip', 'practice', 'sns'][s.day % 3].replace(/^sns$/, eveningAllowed(s, 'sns') ? 'sns' : 'practice');
+    if (canEvening(s, pick)) doEvening(s, pick, { skill: fav, platform: PLATFORM_IDS[s.day % 3] });
+    else if (canEvening(s, 'rest')) doEvening(s, 'rest');
     checkCrisisNow(s);
   }
   claimAll(s);
   opts.beforeEndDay?.(s);
-  endDay(s);
-  advanceClock(86_400_000); // 봇은 하루 = 실제 하루로 시계를 넘긴다 (레슨 시간)
+  // 실제 하루가 지난다: 에너지가 차고, 날짜가 바뀌고, 레슨이 끝난다
+  advanceClock(86_400_000);
+  tickTime(s);
   return 'ok';
 }

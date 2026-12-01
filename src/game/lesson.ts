@@ -19,7 +19,6 @@ export const lessonQuality = (s: GameState, topic: Topic) => fxSum(s, (fx, n) =>
 export const skillPower = (s: GameState, topic: Topic) => (s.skills[topic as Skill]?.lv ?? 0) + fxSum(s, (fx, n) => (n.track === topic ? fx.power ?? 0 : 0));
 /** 기본기 레슨의 보너스 (팔로워 · EXP · 후원 · 하트, 0.03 = +3%) */
 export const lessonBonus = (s: GameState, kind: BonusKind) => fxSum(s, (fx) => (fx.bonus?.kind === kind ? fx.bonus.val / 100 : 0));
-export const energyMaxBonus = (s: GameState) => fxSum(s, (fx) => fx.energyMax ?? 0);
 export const regenBonus = (s: GameState) => fxSum(s, (fx) => fx.regen ?? 0);
 const speedBonus = (s: GameState) => Math.min(0.5, fxSum(s, (fx) => fx.speed ?? 0));
 export const lessonSlots = (s: GameState) => LESSON_RULES.baseSlots + fxSum(s, (fx) => fx.slots ?? 0);

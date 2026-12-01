@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  checkCrisisNow, completeFinale, doDayAction, doEvening, endDay, finishLive, newGame, resolveNoticeChoice,
-  skipStream, startLive,
+  checkCrisisNow, completeFinale, doDayAction, doEvening, finishLive, newGame, resolveNoticeChoice,
+  startLive,
 } from '../game/engine';
 import { resolveCrisisIfDue } from '../game/crisis';
 import { finishCollab, type CollabResult } from '../game/collab';
@@ -18,7 +18,6 @@ import { CARD_IDS } from '../data/fans';
 import { CHARACTERS } from '../data/characters';
 import { COS_BY_ID } from '../data/cosmetics';
 import { RULES } from '../data/rules';
-import { CHAPTERS } from '../game/data';
 import { canDice, canPull, checkLogin, collectIdle, pull, type PullResult } from '../game/progress';
 import { canBreak, canGearPull } from '../game/gear';
 import { loadGame, loadMeta, saveGame, saveMeta, wipeAll } from '../game/store';
@@ -37,7 +36,6 @@ import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import { StageScreen } from './Stage';
 import { LessonMap } from './LessonMap';
 import { tickTime } from '../game/timeflow';
-import { now } from '../game/clock';
 import { canConcert, canFanMeet, venueOpen } from '../game/stage';
 import { VENUES } from '../data/stage';
 import {
@@ -64,8 +62,8 @@ const TUT: { target: string; text: string }[] = [
   { target: 'gear-up', text: '첫 장비 뽑기는 무료! 같은 장비가 겹치면 레벨이 오르고, 별 5개를 모으면 한계돌파로 다음 등급이 돼요.' },
   { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
   { target: 'char', text: '매일 아침엔 주사위가 저절로 떠요. 톡 눌러 굴리면 보너스! 6이 나오면 EXP 2배!' },
-  { target: 'phase', text: '낮에는 현생을 챙겨요. 하나를 고르면 방송 시간이 돼요.' },
-  { target: 'onair', text: '드디어 첫 방송! ON AIR를 눌러 매일 방송 출석해요!' },
+  { target: 'phase', text: '현생 활동은 실제 시간으로 쿨타임이 있어요. 하나 해 볼까요? (⚡ 에너지는 8시간이면 가득 차요)' },
+  { target: 'onair', text: '드디어 첫 방송! ⚡ 에너지만 있으면 하루에 몇 번이든 방송할 수 있어요. ON AIR!' },
 ];
 const TUT_LIVE = TUT.length; // 10: 라이브 안내
 const TUT_DONE = 99;
@@ -185,10 +183,10 @@ export default function App() {
     const id = crisisId ?? (debutDone ? 'true' : null);
     if (id && !meta.endingsSeen.includes(id)) setMeta({ ...meta, endingsSeen: [...meta.endingsSeen, id] });
   }, [crisisId, debutDone]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 실제 시간: 10초마다 시간이 다 된 일(레슨 등)을 처리한다 (방송 중엔 쉰다)
+  // 실제 시간: 10초마다 에너지를 채우고, 날짜가 바뀌었으면 하루를 넘기고, 끝난 레슨을 처리한다 (방송 · 합방 중엔 쉰다)
   useEffect(() => {
     if (view !== 'game') return;
-    const t = window.setInterval(() => { const st = gRef.current; if (st && st.phase !== 'live' && st.research?.active.some((a) => a.end <= now())) act(() => {}); }, 10000);
+    const t = window.setInterval(() => { const st = gRef.current; if (st && st.phase !== 'live' && st.phase !== 'collab') act(() => {}); }, 10000); // 에너지 · 하루 바뀜 · 레슨
     return () => clearInterval(t);
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // 위기 중에는 남은 시간을 갱신하고, 시간이 다 되면 회복시킨다
@@ -235,24 +233,6 @@ export default function App() {
     setView('game');
     setVer((v) => v + 1);
   };
-  const sleep = () => {
-    const s = gRef.current!;
-    const weekEnd = s.day % 7 === 0;
-    const weekLogs = s.logs.filter((l) => l.day > s.day - 7);
-    const week = weekEnd ? { streams: weekLogs.filter((l) => l.topic).length, gained: weekLogs.reduce((a, l) => a + l.newFollowers, 0), peak: Math.max(0, ...weekLogs.map((l) => l.peak)) } : null;
-    let res: ReturnType<typeof endDay> | null = null;
-    act((x) => { res = endDay(x); });
-    const r = res as ReturnType<typeof endDay> | null;
-    if (r) {
-      setReport({ report: r.report, chapterUp: r.chapterUp, week });
-      if (r.chapterUp) {
-        const c = CHAPTERS[gRef.current!.chapter - 1];
-        setCutin({ title: `${c.no}장 · ${c.title}`, sub: c.sub });
-      }
-    }
-    setEveningMsg(null);
-  };
-
   // ===== 타이틀 · 데뷔 · 바깥 화면 =====
   if (view === 'title' || (view === 'game' && !g)) {
     return (
@@ -346,7 +326,7 @@ export default function App() {
   // 튜토리얼 대상이 지금 화면에 없으면 숨김
   const tutVisible = tutStep && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
     && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
-    && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'studio');
+    && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'day' || s.phase === 'studio');
   const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
   const badges = { gear: canGearPull(s, 1) || Object.keys(s.gearInv ?? {}).some((slot) => canBreak(s, slot, 'money') || canBreak(s, slot, 'tickets')), cards: canPull(s, 1) };
 
@@ -368,12 +348,11 @@ export default function App() {
               <PhasePanel g={s}
                 onDay={(id) => { act((x) => doDayAction(x, id)); tutNext(8); }}
                 onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 9) x.tut = TUT_LIVE; }); }}
-                onSkip={() => act((x) => skipStream(x))}
                 onFinale={() => setFinale(true)}
                 onChallenge={(v) => act((x) => { x.challengeNext = v; })}
                 onCollab={() => setPvpOpen(true)}
                 onEvening={(id, arg) => { let m = ''; act((x) => { m = doEvening(x, id, arg); }); setEveningMsg(m); }}
-                onSleep={sleep} msg={eveningMsg} />
+                msg={eveningMsg} />
             </div>
           </>
         )}
@@ -392,7 +371,7 @@ export default function App() {
           if (t === 'gear') tutNext(4);
           if (t === 'home') tutNext(6);
         }} />
-        {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => goPhase(x, 'evening'))} />}
+        {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => goPhase(x, 'day'))} />}
       </div>
 
       {pvpOpen && <PvpLobby g={s} act={act} onClose={() => setPvpOpen(false)} onNpc={() => setCollabPick(true)} />}

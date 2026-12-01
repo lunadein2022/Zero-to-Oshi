@@ -8,6 +8,14 @@
     "weeklyCost": 150000,
     "idleCapHours": 8
   },
+  "energy": {
+    "_설명": {
+      "fullHours": "⚡ 에너지가 0에서 가득 차기까지 실제 시간",
+      "max": "⚡ 최대 에너지"
+    },
+    "fullHours": 8,
+    "max": 100
+  },
   "challenge": {
     "_설명": {
       "winFollowMul": "도전 성공 시 새 팔로워 배율",
@@ -30,12 +38,13 @@
       "xp": "방송 EXP = (base + chapterSq×장² + peak×최고동시 + score×점수 + follow×새팔로워) × 등급배율",
       "hearts": "방종 하트 = base + perHit×적중 + perThanks×감사",
       "stars": "등급별 스타",
-      "p": "방종 P = base + perChapter×장 + peak×최고동시×품질"
+      "p": "방종 P = base + perChapter×장 + peak×최고동시×품질",
+      "fatigue": "같은 날 n번째 방송의 새 시청자 · 수익 · P · EXP 배율 (시청자 피로)"
     },
     "stamina": {
-      "talk": 12,
-      "game": 15,
-      "song": 17
+      "talk": 24,
+      "game": 27,
+      "song": 30
     },
     "mental": {
       "empty": -3,
@@ -70,7 +79,13 @@
       "base": 8,
       "perChapter": 2,
       "peak": 0.14
-    }
+    },
+    "fatigue": [
+      1,
+      0.5,
+      0.3,
+      0.2
+    ]
   },
   "quality": {
     "_설명": {

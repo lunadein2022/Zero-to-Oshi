@@ -34,7 +34,7 @@ export const GEAR_NAMES: Record<string, string[]> = {
 };
 
 // ===== 장비 뽑기 (🎟️ P) =====
-export const GEAR_GACHA = { pullP: 100, tenP: 900, rates: [0.45, 0.33, 0.16, 0.05, 0.01] }; // N R SR SSR UR
+export const GEAR_GACHA = { pullP: 150, tenP: 1350, rates: [0.5, 0.32, 0.14, 0.035, 0.005] }; // N R SR SSR UR
 // ===== 방송이 끝나면 드랍 (일반 ~ 희귀까지) =====
 /** 장별 드랍 등급 확률 [N, R, SR] · 드랍 개수 (S · A 등급 방송이면 +1) */
 export const GEAR_DROP = {

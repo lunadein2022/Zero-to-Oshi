@@ -97,7 +97,7 @@ describe('위기 (엔딩 없음)', () => {
     const s = game({ life: 0 });
     checkCrisis(s, T0);
     for (let i = 0; i < CRISIS.reallife.lifeActions!; i++) {
-      s.phase = 'day'; s.dayAction = null;
+      s.phase = 'day'; s.dayAction = null; s.cool = {}; s.stamina = 100; // 실제 시간: 쿨타임이 지난 것으로
       doDayAction(s, 'study');
     }
     expect(s.crisis).toBeNull();
@@ -298,7 +298,7 @@ describe('NPC 합방', () => {
     expect(res.reward.tickets).toBe(COLLAB.firstWinTickets);
     expect(res.reward.hearts).toBe(COLLAB.reward.hearts);
     expect(s.collabWins).toBe(1);
-    expect(s.phase).toBe('evening');
+    expect(s.phase).toBe('day');
     expect(s.logs.at(-1)!.sceneTitle).toContain('합방');
   });
   it('지면 보상은 60%', () => {

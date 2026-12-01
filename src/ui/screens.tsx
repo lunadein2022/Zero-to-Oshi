@@ -123,6 +123,7 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
           </div>
         );
       })}
+      <p className="stream-time">⏱️ 누적 방송 시간 <b>{Math.floor((g.streamSec ?? 0) / 3600)}시간 {Math.floor(((g.streamSec ?? 0) % 3600) / 60)}분</b> · 방송 {g.logs.filter((l) => l.topic).length}회</p>
       <EquipSlots g={g} />
       <p className="goal">🎯 {chapterGoal(ch.no)}</p>
       <p className="fandom">💜 팬덤 <b>{g.fandomName ?? '미정'}</b> {!g.fandomName && g.chapter >= 2 && <button className="btn tiny" onClick={onFandom}>정하기</button>}</p>

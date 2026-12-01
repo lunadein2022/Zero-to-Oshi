@@ -32,7 +32,7 @@ function settle(s: GameState) {
     for (let i = 0; i < 1000 && s.live && !s.live.finished; i++) { advanceLive(s, 1); if (s.live.pendingCard) s.live.pendingCard = null; }
     finishLive(s);
   }
-  if (s.phase === 'recap' || s.phase === 'live') forcePhase(s, 'evening', '관리자: 방송 정리');
+  if (s.phase === 'recap' || s.phase === 'live') forcePhase(s, 'day', '관리자: 방송 정리');
   if (s.phase === 'collab' && s.collab) { while (s.collab.me.length < 3) recordRound(s, 60); finishCollab(s); }
 }
 

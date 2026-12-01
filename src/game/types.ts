@@ -107,6 +107,8 @@ export interface ChatLine {
 
 export interface LiveState {
   day: number;
+  startedAt?: number; // 실제 시각(ms): 누적 방송 시간용
+  settled?: boolean; // 방종 정산을 마쳤나
   topic: Topic;
   t: number;
   viewers: LiveViewer[];
@@ -341,6 +343,11 @@ export interface GameState {
   gearSeen?: string[]; // 장비 도감: '칸:등급' · 'ltd:id'
   gearPulls?: number;
   stage?: StageState;
+  // ===== 실제 시간 =====
+  energyAt?: number; // ⚡ 에너지를 마지막으로 계산한 실제 시각(ms)
+  dateAt?: number; // 지금 게임 하루가 시작된 실제 시각(ms). 실제 날짜가 바뀌면 다음 날
+  cool?: Record<string, number>; // 활동마다 다시 할 수 있는 실제 시각(ms)
+  streamSec?: number; // 누적 방송 시간(초)
 }
 /** 장비 아이템: grade 0 일반 ~ 4 전설, lv 1~10, frags 별 조각, stars 0~5 */
 export interface GearItem { grade: number; lv: number; frags: number; stars: number }

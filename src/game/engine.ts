@@ -23,7 +23,8 @@ import { levelSnap } from './level';
 import { fanLetter, stageDaily } from './stage';
 import { streamDrops } from './gear';
 import { lessonQuality } from './lesson';
-import { goPhase } from './fsm';
+import { forcePhase, goPhase } from './fsm';
+import { now } from './clock';
 import { emit } from '../core/bus';
 import type {
   Profile, CardOption, ChatLine, EventCard, Expr, GameState, GrowthSnap, LiveState, LiveViewer, LogEntry, Notice,
@@ -61,7 +62,7 @@ function newGame0(opts: { name: string; outfit: Outfit; favorite: Skill; reason:
     p: 6, followers: 0, skills, items: [], controversy: 0, monetized: false, staff: [],
     flags: [], tags: [], promise: null, fans: {}, anonCounter: 0,
     logs: [], clips: [], letters: [], fandomName: null, bestPeak: { value: 0, day: 0 },
-    live: null, dayAction: null, eveningAction: null, lastDayEvent: 0, breather: 0,
+    live: null, dayAction: null, eveningAction: null, lastDayEvent: 0, breather: 0, energyAt: now(), dateAt: now(), streamSec: 0,
     pendingClipBoost: 0, pendingSnsBoost: 0, restStreak: 0, softLandings: [], forcedRest: false,
     noticeQueue: [
       {
@@ -160,6 +161,10 @@ export function optionLocked(s: GameState, o: CardOption): string | null {
 // =====================================================================
 export function startDay(s: GameState) {
   goPhase(s, 'day');
+  dayEvents(s);
+}
+/** 새 하루에 일어나는 일 (미션 · 현생 이벤트 · 진행 이벤트). 단계는 바꾸지 않는다 */
+export function dayEvents(s: GameState) {
   rollMissions(s);
   if (s.buff?.xp2 && s.buff.xp2 < s.day) s.buff = {};
   s.dayAction = null;
@@ -212,12 +217,28 @@ export function availableDayActions(s: GameState) {
   return DAY_ACTIONS.filter((a) => (!a.available || a.available(s)) && !(a.id === 'work' && crisisBlocks(s, 'work')) && !(a.id === 'friend' && crisisBlocks(s, 'friend')));
 }
 
+// ===== 실제 시간: 활동 쿨타임 · ⚡ 에너지 =====
+/** 그 활동을 다시 할 수 있을 때까지 남은 ms (0 이면 지금 가능) */
+export const coolLeft = (s: GameState, id: string, at = now()) => Math.max(0, (s.cool?.[id] ?? 0) - at);
+/** 활동에 드는 ⚡ (효과의 체력 감소) */
+export const energyCost = (a: { effects: StatDelta }) => Math.max(0, -(a.effects.stamina ?? 0));
+function startCool(s: GameState, id: string, mins: number | undefined, at = now()) {
+  if (!mins) return;
+  s.cool = { ...(s.cool ?? {}), [id]: at + mins * 60_000 };
+}
+/** 방송 한 번에 드는 ⚡ */
+export const streamCost = (s: GameState, topic: Topic) => Math.round(BALANCE.live.stamina[topic] * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina));
+export const canDayAction = (s: GameState, id: string, at = now()) => {
+  const a = availableDayActions(s).find((x) => x.id === id);
+  return !!a && coolLeft(s, id, at) === 0 && s.stamina >= energyCost(a);
+};
 export function doDayAction(s: GameState, id: string) {
   const a = availableDayActions(s).find((x) => x.id === id);
-  if (!a || s.dayAction) return;
+  if (!a || !canDayAction(s, id)) return;
   applyDelta(s, a.effects);
   s.dayAction = id;
-  goPhase(s, 'studio');
+  startCool(s, id, a.cool);
+  if (s.phase !== 'day' && s.phase !== 'studio') goPhase(s, 'day');
   if (id !== 'sleep') countLifeAction(s); // 현생 비상: 현생 행동 횟수
 }
 
@@ -362,6 +383,12 @@ export const FAN_LINES: Record<Topic, string[]> = {
 const SQUAD_TIP: Record<string, number> = { N: 1000, R: 2000, SR: 5000, SSR: 10000 };
 export const CROWD_LINES = ['ㅋㅋㅋㅋㅋ', '안녕하세요!', '처음 왔어요', '방송 재밌다', '오늘 몇 시까지 해요?', '하이하이', '👏', '레전드', '귀여워', '이거 클립각', 'ㅋㅋㅋ 미쳤다'];
 
+/** 오늘 이미 한 방송 수 */
+export const streamsToday = (s: GameState) => s.logs.filter((l) => l.day === s.day && l.topic !== null).length;
+/** 시청자 피로: 오늘 몇 번째 방송인지에 따라 새 시청자 · 수익 · EXP 배율 (balance.json live.fatigue) */
+export const fatigue = (s: GameState) => { const f = BALANCE.live.fatigue; return f[Math.min(f.length - 1, streamsToday(s))]; };
+/** 방송을 켤 수 있나: 위기 · 강제 휴식이 아니고 ⚡ 에너지가 충분할 때 */
+export const canStream = (s: GameState, topic: Topic) => !crisisBlocks(s, 'stream') && !s.forcedRest && s.stamina >= streamCost(s, topic);
 export function startLive(s: GameState, topic: Topic) {
   if (crisisBlocks(s, 'stream')) return;
   const no = streamCount(s) + 1;
@@ -495,7 +522,7 @@ export function startLive(s: GameState, topic: Topic) {
 
   s.live = {
     day: s.day, topic, t: 0, viewers, crowdCurve, crowdNewRatio, chats, shownChats: 0, subtitles: subs,
-    fixedCardId: fixed, auxCardId: aux, pendingCard: null, resolved: [], quality: q, expr: 'neutral', raid,
+    fixedCardId: fixed, auxCardId: aux, pendingCard: null, resolved: [], quality: q, expr: 'neutral', raid, startedAt: now(),
     segmentDone: 0, finished: false, tips: 0, tipsWon: 0, clipBoost: s.pendingClipBoost, snsBoost: s.pendingSnsBoost,
     hype: 30, hypeSum: 0, combo: 0, maxCombo: 0, hits: 0, misses: 0, skillAt: 4, auto: false, challenge: !!s.challengeNext,
     score: 0, blocks: 0, thanks: 0, perfects: 0, peakSeen: 0, fx: [],
@@ -630,7 +657,8 @@ function keepPromise(s: GameState, topic: Topic) {
 export function finishLive(s: GameState): LogEntry | null {
   const L = s.live;
   if (!L || !L.finished) return null;
-  if (s.logs.some((l) => l.day === L.day && l.topic !== null)) return s.logs[s.logs.length - 1]; // 중복 정산 방지
+  if (L.settled) return s.logs[s.logs.length - 1]; // 중복 정산 방지 (하루에 여러 번 방송하므로 방송마다 표시)
+  L.settled = true;
   const no = streamCount(s) + 1;
   // 약속 처리
   if (s.promise) {
@@ -676,6 +704,9 @@ export function finishLive(s: GameState): LogEntry | null {
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
   if (newF > 0) newF = Math.round(newF * (1 + bonus(s, 'follow') * 0.5 + clv(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow));
+  // 같은 날 여러 번 방송하면 새 시청자 · 수익 · EXP 가 줄어든다 (시청자 피로)
+  const fat = fatigue(s);
+  if (newF > 0) newF = Math.round(newF * fat);
   if (s.restStreak >= 3) newF -= Math.round(s.followers * 0.01);
   if (L.challenge) newF = chOk ? Math.round(newF * CHALLENGE.winFollowMul) + CHALLENGE.winFollowAdd : Math.round(newF * CHALLENGE.loseFollowMul);
   s.followers = Math.max(0, s.followers + newF);
@@ -685,20 +716,21 @@ export function finishLive(s: GameState): LogEntry | null {
   s.donated = (s.donated ?? 0) + tipsWon;
   const LB = BALANCE.live; // 방종 정산 수치 (public/data/balance.json 의 live)
   const tipsP = LB.p.base + s.chapter * LB.p.perChapter + Math.floor(peak * LB.p.peak * qFinal);
-  const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money'))) : 0);
+  const won = tipsWon + (s.monetized ? Math.round(peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + clv(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
-  s.p += tipsP + bonusP;
+  s.p += Math.round((tipsP + bonusP) * fat);
   if (L.challenge && !chOk) s.mental = clamp(s.mental - CHALLENGE.loseMental);
   s.money += won;
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
-  const cost = LB.stamina[L.topic];
-  s.stamina = clamp(s.stamina - Math.round(cost * persona(s).staminaCostMul * (1 - glv(s, 'chair') * GEAR_FX.chairStamina)));
+  s.stamina = clamp(s.stamina - streamCost(s, L.topic));
+  // 누적 방송 시간 (실제 시간, 한 번에 최대 30분까지 센다)
+  if (L.startedAt) s.streamSec = (s.streamSec ?? 0) + Math.round(Math.max(0, Math.min(1800_000, now() - L.startedAt)) / 1000);
   s.mental = clamp(s.mental + (peak === 0 ? LB.mental.empty : qFinal > LB.mental.greatQuality ? LB.mental.great : LB.mental.normal) + Math.round(bonus(s, 'mental') * LB.mental.bonusMul));
   // v3 성장 보상
   const gMul = LB.gradeMul[grade];
   const lvBefore = s.lv, xpBefore = s.xp;
-  const xp = addXp(s, Math.round((LB.xp.base + LB.xp.chapterSq * s.chapter * s.chapter + peak * LB.xp.peak + (L.score ?? 0) * LB.xp.score + Math.max(0, newF) * LB.xp.follow) * gMul * (s.buff?.xp2 === s.day ? 2 : 1)));
+  const xp = addXp(s, Math.round((LB.xp.base + LB.xp.chapterSq * s.chapter * s.chapter + peak * LB.xp.peak + (L.score ?? 0) * LB.xp.score + Math.max(0, newF) * LB.xp.follow) * gMul * fat * (s.buff?.xp2 === s.day ? 2 : 1)));
   const self: GrowthSnap = levelSnap(lvBefore, xpBefore, s.lv, s.xp, xp); // 화면용 방송인 레벨
   const fg = fanGrowth(s, L);
   const hearts = LB.hearts.base + (L.hits ?? 0) * LB.hearts.perHit + (L.thanks ?? 0) * LB.hearts.perThanks;
@@ -755,7 +787,7 @@ export function skipStream(s: GameState) {
   s.mental = clamp(s.mental + 6);
   if (s.restStreak >= 3) s.followers = Math.max(0, s.followers - Math.round(s.followers * 0.015));
   s.live = null;
-  goPhase(s, 'evening');
+  goPhase(s, 'day');
 }
 
 // =====================================================================
@@ -774,10 +806,15 @@ export function todayScenes(s: GameState) {
   return s.live?.resolved.filter((r) => r.cardId !== 'promise') ?? [];
 }
 
-export function doEvening(s: GameState, id: string, arg: EveningArg = {}): string {
-  if (s.eveningAction) return '';
+export const canEvening = (s: GameState, id: string, at = now()) => {
   const a = EVENING_ACTIONS.find((x) => x.id === id);
-  if (!a || !eveningAllowed(s, id) || (a.available && !a.available(s))) return '';
+  // 밤샘 작업은 에너지가 모자라도 할 수 있다 (그래서 위험하다)
+  return !!a && eveningAllowed(s, id) && (!a.available || a.available(s)) && coolLeft(s, id, at) === 0 && (id === 'allnight' || s.stamina >= energyCost(a));
+};
+export function doEvening(s: GameState, id: string, arg: EveningArg = {}): string {
+  const a = EVENING_ACTIONS.find((x) => x.id === id);
+  if (!a || !canEvening(s, id)) return '';
+  startCool(s, id, a.cool);
   let msg = '';
   if (id === 'setup') {
     const gp = 8 + s.chapter * 4;
@@ -820,7 +857,7 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   if (id === 'allnight') s.flags.push('allnight');
   s.eveningAction = id;
   bumpMission(s, 'evening', 1);
-  goPhase(s, 'night');
+  if (s.phase !== 'day' && s.phase !== 'studio') goPhase(s, 'day');
   return msg;
 }
 
@@ -832,32 +869,35 @@ export function weeklyCost(s: GameState) {
 // =====================================================================
 // 하루 마무리 · 배드엔딩 판정 · 분기점
 // =====================================================================
+/** 하루 끝 (테스트 · 예전 흐름 호환): 실제 하루가 지난 것처럼 */
 export function endDay(s: GameState): { report: string[]; chapterUp: boolean } {
+  return rolloverDay(s, 1);
+}
+/**
+ * 실제 날짜가 바뀌었을 때 (days 일 지남).
+ * 생활비는 지나간 날마다 7일째에 내고, 게이지 감소 · 회복은 며칠이 지났든 하루치만 (오래 쉬어도 위기에 빠지지 않게).
+ * 에너지는 실제 시간으로 따로 찬다 (src/game/timeflow.ts)
+ */
+export function rolloverDay(s: GameState, days = 1): { report: string[]; chapterUp: boolean } {
+  days = Math.max(1, Math.floor(days));
   const report: string[] = [];
-  const allnight = s.flags.includes('allnight');
   s.flags = s.flags.filter((f) => f !== 'allnight');
-  // 수면
-  const sleep = allnight ? 4 : 30 + glv(s, 'bed') * GEAR_FX.bedSleep;
-  s.stamina = clamp(s.stamina + sleep);
-  if (!allnight && s.stamina > 40) s.mental = clamp(s.mental + 2);
-  report.push(allnight ? '밤을 새웠다. 체력 +4' : `푹 잤다. 체력 +${sleep}`);
-  // 현생 자연 감소
+  if (s.stamina > 40) s.mental = clamp(s.mental + 2);
+  // 현생 자연 감소 (하루치)
   const decay = (s.fullTime ? 3 : 4) * (1 - glv(s, 'shoes') * GEAR_FX.shoesDecay);
   s.life = clamp(s.life - Math.round(decay) + Math.floor(glv(s, 'alarm') * GEAR_FX.alarmLife + rand(s) * 0.99 * (glv(s, 'alarm') > 0 ? 1 : 0)));
   if (glv(s, 'kitchen')) s.mental = clamp(s.mental + Math.round(glv(s, 'kitchen') * GEAR_FX.kitchenMental));
   s.controversy = clamp(s.controversy - 3);
   if (s.forcedRest) s.forcedRest = false;
-  // 주간 생활비
+  // 방송을 안 한 날: 쉬는 날이 이어지면 팔로워가 조금씩 빠진다
+  if (s.stampDay !== s.day) { s.restStreak++; if (s.restStreak >= 3) s.followers = Math.max(0, s.followers - Math.round(s.followers * 0.015)); }
+  // 주간 생활비: 지나간 날 중 7일째마다
   const weekly = weeklyCost(s);
-  if (s.day % 7 === 0) {
+  for (let d = s.day; d < s.day + days; d++) {
+    if (d % 7 !== 0) continue;
     s.money -= weekly;
-    if (s.money < 0) {
-      s.unpaidWeeks++;
-      report.push(`주간 생활비 ₩${weekly.toLocaleString()}를 다 내지 못했다! (미납 ${s.unpaidWeeks}주)`);
-    } else {
-      s.unpaidWeeks = 0;
-      report.push(`주간 생활비 ₩${weekly.toLocaleString()} 납부 완료.`);
-    }
+    if (s.money < 0) { s.unpaidWeeks++; report.push(`주간 생활비 ₩${weekly.toLocaleString()}를 다 내지 못했다! (미납 ${s.unpaidWeeks}주)`); }
+    else { s.unpaidWeeks = 0; report.push(`주간 생활비 ₩${weekly.toLocaleString()} 납부 완료.`); }
   }
   // 장 진행
   let chapterUp = false;
@@ -872,19 +912,21 @@ export function endDay(s: GameState): { report: string[]; chapterUp: boolean } {
       s.noticeQueue.push({ id: 'chapter' + s.chapter, title: `${s.chapter}장 · ${nc.title}`, body: `${nc.sub}\n\n목표: ${chapterGoal(s.chapter)}`, art: nc.room === 'studio' ? 'bg_studio' : `bg_${nc.room}` });
     } else if (!s.milestones.includes('finale_ready')) {
       s.milestones.push('finale_ready');
-      s.noticeQueue.push({ id: 'finale', title: '대형 기념 라이브 개최 확정!', body: '모든 준비가 끝났다. 다음 방송 준비 화면에서 "대형 기념 라이브"를 열 수 있다.\n첫날의 하꼬 방에서 여기까지. 이제 마지막 무대다.', art: 'bg_stage' });
+      s.noticeQueue.push({ id: 'finale', title: '대형 기념 라이브 개최 확정!', body: '모든 준비가 끝났다. 방송 준비 화면에서 "대형 기념 라이브"를 열 수 있다.\n첫날의 하꼬 방에서 여기까지. 이제 마지막 무대다.', art: 'bg_stage' });
     }
   }
   // 4장 신의상 안내
   if (s.chapter === 4 && !s.items.includes('model2') && !s.flags.includes('model_hint')) {
     s.flags.push('model_hint');
-    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 강화 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
+    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 장비 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
   }
-  s.day++;
-  stageDaily(s); // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
+  for (let i = 0; i < days; i++) { s.day++; stageDaily(s); } // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
+  s.dayAction = null; s.eveningAction = null;
+  if (report.length) s.noticeQueue.push({ id: `day_${s.day}`, title: `🌅 D${s.day} 새로운 하루`, body: report.join('\n') });
   // 게이지가 바닥나면 엔딩 대신 위기 상태가 된다
   checkCrisis(s);
-  startDay(s);
+  if (s.phase === 'evening' || s.phase === 'night') forcePhase(s, 'day', '하루 바뀜');
+  dayEvents(s);
   return { report, chapterUp };
 }
 

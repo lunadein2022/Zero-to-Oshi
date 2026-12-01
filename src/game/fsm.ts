@@ -5,13 +5,14 @@ import type { GameState, Phase } from './types';
 
 /** 단계 → 갈 수 있는 다음 단계 */
 export const PHASE_FLOW: Record<Phase, Phase[]> = {
-  day: ['studio'], // 낮 활동을 하면 방송 준비
-  studio: ['live', 'collab', 'evening'], // 방송 켜기 · NPC 합방 · 휴방
+  // 실제 시간: 'day' 가 늘 머무는 홈. 에너지가 있으면 언제든 방송, 현생 · 저녁 활동은 각자 쿨타임
+  day: ['studio', 'live', 'collab'],
+  studio: ['live', 'collab', 'day'], // 방송 준비 (예전 흐름 호환)
   live: ['recap'], // 방종
-  recap: ['evening'], // 결산 확인
-  collab: ['evening', 'studio'], // 합방 정산 · 첫 판 전에 그만두기
-  evening: ['night'], // 저녁 활동 하나
-  night: ['day'], // 자고 다음 날
+  recap: ['day'], // 결산 확인 → 홈
+  collab: ['day', 'studio'], // 합방 정산 · 첫 판 전에 그만두기
+  evening: ['day', 'night'], // (예전 세이브) 실제 시간에선 쓰지 않는다
+  night: ['day'],
 };
 export const canGo = (from: Phase, to: Phase) => from === to || PHASE_FLOW[from].includes(to);
 

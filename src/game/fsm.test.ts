@@ -17,17 +17,17 @@ describe('하루 진행 상태 머신', () => {
     for (let d = 0; d < 60; d++) autoPlayDay(s, { fav: 'talk' }, st);
     expect(invalidLog).toEqual([]);
     for (const t of seen) { const [a, b] = t.split('>') as Phase[]; expect(PHASE_FLOW[a], t).toContain(b); }
-    expect(seen.has('studio>live') && seen.has('live>recap') && seen.has('night>day')).toBe(true);
+    expect(seen.has('day>live') && seen.has('live>recap') && seen.has('recap>day')).toBe(true);
+    expect([...seen].some((t) => t.includes('evening') || t.includes('night'))).toBe(false); // 실제 시간: 저녁 · 밤 단계는 없다
   });
-  it('하루가 낮 → 방송 준비 → 라이브 → 결산 → 저녁 → 밤 → 낮 순서로 지나간다', () => {
+  it('실제 시간: 홈(낮) → 라이브 → 결산 → 홈, 에너지가 되면 하루에 여러 번', () => {
     const s = game(); const st = newAutoState();
-    autoPlayDay(s, { fav: 'talk' }, st); // 첫날은 방송 준비부터
+    autoPlayDay(s, { fav: 'talk' }, st);
     const order: Phase[] = [];
     on('phase:change', (e) => order.push(e.to));
     autoPlayDay(s, { fav: 'talk' }, st);
-    expect(order.slice(0, 2)).toEqual(['studio', 'live']);
-    expect(order).toContain('recap');
-    expect(order.indexOf('evening')).toBeGreaterThan(order.indexOf('recap'));
+    expect(order.slice(0, 3)).toEqual(['live', 'recap', 'day']);
+    expect(order.filter((p) => p === 'live').length).toBeGreaterThanOrEqual(2);
     expect(order.at(-1)).toBe('day');
   });
   it('잘못된 전환은 막지 않되 기록하고 알린다, 강제 전환은 이유를 남긴다', () => {

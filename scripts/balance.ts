@@ -38,7 +38,7 @@ function run(seed: number, fav: Skill, careless = false) {
 }
 
 const fails: string[] = [];
-const DAY_MIN = 90, DAY_MAX = 220; // 정상 플레이 완주(대형 기념 라이브 준비) 기준 일수
+const DAY_MIN = 25, DAY_MAX = 120; // 정상 플레이 완주(대형 기념 라이브 준비) 기준 일수 (실제 날짜 · 에너지로 하루 방송 2~3번)
 const CAREER_MIN = 2; // 데뷔 편 이후 POST_DAYS 일 동안 최소 커리어 퀘스트 수
 for (const fav of ['talk', 'game', 'song'] as Skill[]) {
   for (let k = 1; k <= 2; k++) {
