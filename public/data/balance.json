@@ -337,6 +337,16 @@
     "energy": { "perDay": 3, "gems": [50, 100, 150] },
     "npcCollabLv": 15
   },
+  "month": {
+    "_설명": {
+      "fixed": "한 달(= 실제 하루) 기본 고정 지출 💰 (월세 · 관리비 · 휴대폰)",
+      "incomeShare": "지난달 방송 수입 중 고정 지출로 더 나가는 비율 (수입이 늘면 씀씀이도)",
+      "unpaidLimit": "고정 지출을 이만큼 달 연속 못 내면 '생활비 연체' 위기"
+    },
+    "fixed": { "rent": 12000, "utility": 5000, "phone": 3000 },
+    "incomeShare": 0.1,
+    "unpaidLimit": 3
+  },
   "gacha": {
     "_설명": {
       "pullStar": "뽑기권 없을 때 1회 스타",

@@ -1,3 +1,4 @@
+import { BALANCE } from '../data/balance';
 // 위기 · 회복: 게이지가 바닥나면 엔딩 대신 위기 상태가 된다 (수치는 src/data/rules.ts)
 import { CRISIS, CRISIS_RULES, type CrisisBlock } from '../data/rules';
 import type { BadEndId, GameState } from './types';
@@ -10,7 +11,7 @@ const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 export function crisisCause(s: GameState): BadEndId | null {
   if (s.mental <= 0) return 'burnout';
   if (s.stamina <= 0) return 'collapse';
-  if (s.unpaidWeeks >= 2) return 'broke';
+  if (s.unpaidWeeks >= BALANCE.month.unpaidLimit) return 'broke';
   if (s.life <= 0) return 'reallife';
   if (s.controversy >= 100) return 'scandal';
   return null;

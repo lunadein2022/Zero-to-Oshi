@@ -7,6 +7,7 @@ import { CREW } from '../data/crew';
 import { pullBanner } from './gacha';
 import { autoEquipAll } from './loadout';
 import { ovNext, ovTick, ovUpBlock, ovUpStart } from './mylevel';
+import { dueNow, evCost, evDef, resolve } from './life2';
 import { grow, growables } from './grow';
 import { canCollab, finishCollab, npcCollabOpen, recordRound, rivalsFor, startCollab } from './collab';
 import { resolveCrisisIfDue } from './crisis';
@@ -61,6 +62,12 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
       const cr = CREW.find((c) => canCrewUp(s, c.id));
       if (s.chapter >= 4 && !s.items.includes('model2')) break;
       if (cr) crewUp(s, cr.id); else break;
+    }
+    // 현생 이벤트: 기념일은 여유가 있으면 '적당히', 아니면 '마음만'. 병원 · 고장은 낼 수 있으면 한 번에, 아니면 할부
+    for (const p of dueNow(s)) {
+      const d = evDef(p);
+      if (d.kind === 'anniv') resolve(s, p.key, s.money > weeklyCost(s) * 6 ? 'mid' : 'small') ?? resolve(s, p.key, 'small', true);
+      else resolve(s, p.key, s.money - evCost(s, d) > weeklyCost(s) * 4 ? 'pay' : 'install');
     }
     // 👑 내 레벨: 조건이 되면 생활비 몇 주치를 남기고 레벨업
     ovTick(s, now());

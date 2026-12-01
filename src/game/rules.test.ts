@@ -1,7 +1,7 @@
 // 게임 규칙 테스트: pnpm test
 import { describe, expect, it } from 'vitest';
 import { COS_BY_ID } from '../data/cosmetics';
-import { CHALLENGE, CRISIS, CRISIS_RULES, RULES } from '../data/rules';
+import { CHALLENGE, CRISIS, CRISIS_RULES } from '../data/rules';
 import { cosPull } from './closet';
 import { UPLOADS } from '../data/career';
 import { clearCrisis, fastForward, forceCrisis, levelTo, presetSave } from './admin';
@@ -11,11 +11,12 @@ import { showLevel } from './level';
 import { canCollab, finishCollab, padPvp, quitCollab, recordRound, recordTheirs, rivalsFor, startCollab, startPvp } from './collab';
 import { checkCrisis, crisisBlocks, freeRecover, repayWithStars, resolveCrisisIfDue, shortenCost, shortenCrisis } from './crisis';
 import {
-  advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, weeklyCost,
+  advanceLive, availableDayActions, chapterGoal, completeFinale, doDayAction, doEvening, endDay, finishLive, makeSnap, newGame, rewindTo, startLive, rolloverDay,
 } from './engine';
 import { LV_GATE, bonus, pull, questList, rollDice } from './progress';
 import { applyMiniResult } from './realtime';
 import { tipRanking } from './recap';
+import { fixedTotal } from './month';
 import type { GameState } from './types';
 
 const game = (over: Partial<GameState> = {}) => {
@@ -47,7 +48,7 @@ describe('위기 (엔딩 없음)', () => {
   const cases: [string, Partial<GameState>][] = [
     ['burnout', { mental: 0 }],
     ['collapse', { stamina: 0 }],
-    ['broke', { unpaidWeeks: 2, money: -10000 }],
+    ['broke', { unpaidWeeks: 3, money: -10000 }],
     ['reallife', { life: 0 }],
     ['scandal', { controversy: 100 }],
   ];
@@ -104,7 +105,7 @@ describe('위기 (엔딩 없음)', () => {
     expect(s.life).toBeGreaterThanOrEqual(CRISIS.reallife.restore!.value);
   });
   it('생활비 연체 중엔 꾸미기 뽑기·친구가 막히고, 빚을 갚으면 풀린다', () => {
-    const s = game({ unpaidWeeks: 2, money: -40000, hearts: 10_000, stars: 1000 });
+    const s = game({ unpaidWeeks: 3, money: -40000, hearts: 10_000, stars: 1000 });
     checkCrisis(s, T0);
     expect(cosPull(s, 1)).toBeNull();
     expect(availableDayActions(s).some((a) => a.id === 'friend')).toBe(false);
@@ -132,21 +133,23 @@ describe('위기 (엔딩 없음)', () => {
   });
 });
 
-describe('생활비', () => {
-  it('7일째 밤에 페르소나 배율을 반영해 낸다', () => {
+describe('생활비 (실제 하루 = 한 달)', () => {
+  it('달이 바뀌면 고정 지출(기본 + 지난달 방송 수입의 일부)을 한 번 낸다, 페르소나 배율 반영, 며칠 쉬어도 한 달치', () => {
     const s = game({ day: 7, money: 1_000_000 });
     s.profile.persona = 'saver';
-    const cost = weeklyCost(s);
-    expect(cost).toBe(Math.round((RULES.weeklyCost * 0.75) / 1000) * 1000);
-    endDay(s);
+    s.monthIncome = 500_000;
+    const cost = fixedTotal(s, 500_000);
+    expect(cost).toBeGreaterThan(fixedTotal(s, 0));
+    rolloverDay(s, 4);
     expect(s.money).toBe(1_000_000 - cost);
+    expect(s.monthReport?.skipped).toBe(3);
+    expect(s.ledger?.at(-1)?.income).toBe(500_000);
   });
-  it('못 내면 미납 주수가 쌓이고 2주면 생활비 연체 위기', () => {
+  it('못 내면 미납 달이 쌓이고 3달이면 생활비 연체 위기', () => {
     const s = game({ day: 7, money: 0, mental: 80, stamina: 80, life: 80 });
     endDay(s);
     expect(s.unpaidWeeks).toBe(1);
-    s.day = 14;
-    endDay(s);
+    endDay(s); endDay(s);
     expect(s.ending).toBeNull();
     expect(s.crisis?.id).toBe('broke');
   });

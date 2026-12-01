@@ -352,6 +352,14 @@ export interface GameState {
   crewOn?: string[]; // 일반 방송에 나가는 동료 (최대 3)
   myLv?: import('./mylevel').MyLevelState; // 👑 내 레벨
   energyBuy?: { day: string; n: number }; // ⚡ 오늘 보석 충전 횟수
+  // ===== 🗓️ 한 달(= 실제 하루) 정산 (src/game/month.ts) =====
+  monthIncome?: number; monthStreams?: number; monthSpend?: number; monthTop?: { name: string; won: number }; monthStart?: number;
+  lastIncome?: number; // 지난달 방송 수입 (고정 지출 · 현생 이벤트 비용 기준)
+  ledger?: import('./month').LedgerRow[]; // 가계부 (최근 36달)
+  monthReport?: import('./month').MonthReport | null; // 다음에 켜면 보여 줄 '지난달 결산'
+  life2?: import('./life2').Life2; // 현생 이벤트 · 효도 · 할부 · 작업실
+  dms?: import('./fanmail').Dm[]; // 📱 팬레터 DM
+  giftDay?: number; giftsToday?: number; // 🎁 시청자 선물 (하루 상한)
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;

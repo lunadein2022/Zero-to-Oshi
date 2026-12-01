@@ -34,6 +34,8 @@ import { avatarStyle, lookMap } from '../game/closet';
 import { CrewPage, GachaPage, GearPage, MenuPage, type MenuKey } from './Pages';
 import { SetupScreen } from './Setup';
 import { MyLevelScreen } from './MyLevel';
+import { LifeEventModal, MonthReportModal, PhoneSheet } from './Phone';
+import { dueNow } from '../game/life2';
 import { buyEnergy, energyBlock } from '../game/mylevel';
 import { careerStage } from '../game/career';
 import { StageScreen } from './Stage';
@@ -381,6 +383,7 @@ export default function App() {
       {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'attend' && <AttendSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
+      {side === 'phone' && <PhoneSheet g={s} act={act} toast={toast.show} onOpen={(k) => setSide(k)} onClose={() => setSide(null)} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
         <Sheet title={{ mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
@@ -428,6 +431,8 @@ export default function App() {
         </Modal>
       )}
       {report && !cutin && <ReportModal {...report} onClose={() => { setReport(null); }} />}
+      {!notice && !noticeResult && !report && !cutin && !updateNotes && !lvup && (s.tut ?? 99) >= 99 && s.monthReport && <MonthReportModal r={s.monthReport} onClose={() => act((x) => { x.monthReport = null; })} />}
+      {!notice && !noticeResult && !report && !cutin && !updateNotes && !lvup && (s.tut ?? 99) >= 99 && !s.monthReport && s.phase === 'day' && !side && dueNow(s)[0] && <LifeEventModal g={s} p={dueNow(s)[0]} act={act} onDone={(t) => setNoticeResult(t)} />}
       {(needFandom || fandomOpen) && !noticeResult && !report && <FandomModal g={s} onPick={pickFandom} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
       <CloudConflict />

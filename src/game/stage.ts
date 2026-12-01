@@ -12,6 +12,7 @@ import { myLevel } from './level';
 import { fanLv, memberBonus, sendMail } from './progress';
 import { contentDrop, giftPiece, type GearGain } from './gear';
 import { withLoadout } from './loadout';
+import { milestoneLetter } from './fanmail';
 import { CONCERT_GEAR } from '../data/gearItems';
 import { gainTrack } from './recap';
 import { rand } from './store';
@@ -245,7 +246,7 @@ function settleGoods(s: GameState) {
 /** 방송인 레벨이 from → to 로 오를 때: every 레벨마다 선물 */
 export function levelGifts(s: GameState, from: number, to: number) {
   for (let lv = from + 1; lv <= to; lv++) {
-    if (lv % LV_GIFT.every === 0) sendMail(s, `lvgift_${lv}`, `방송인 Lv.${lv} 달성 선물`, '운영팀', LV_GIFT.reward(lv));
+    if (lv % LV_GIFT.every === 0) { sendMail(s, `lvgift_${lv}`, `방송인 Lv.${lv} 달성 선물`, '운영팀', LV_GIFT.reward(lv)); milestoneLetter(s); }
     else sendMail(s, `lvgem_${lv}`, `방송인 Lv.${lv} 축하 💎`, '운영팀', { gems: LV_GIFT.gems });
   }
 }

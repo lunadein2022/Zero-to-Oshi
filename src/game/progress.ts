@@ -16,6 +16,7 @@ import type { BonusKind, GameState, MissionKey, Rarity, Reward, Topic } from './
 import { cosBonus } from './closet';
 import { crewFx, ensureLoadouts } from './loadout';
 import { migrateMyLevel, ovTick } from './mylevel';
+import { lifeQuality } from './life2';
 import { setBonus } from './collection';
 import { fitSquad, showLevel } from './level';
 import { CAREER1_QUESTS } from '../data/career';
@@ -196,7 +197,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind) + (kind === 'quality' ? lifeQuality(s) * 2 : 0)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean; dup?: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {

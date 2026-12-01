@@ -3,13 +3,16 @@ import { activeEvents } from '../events/runtime';
 import { showLevel } from '../game/level';
 import { titleName } from '../game/collection';
 import { SKILL_LABEL } from '../game/data';
-import { availableDayActions, baseQuality, canDayAction, canEvening, canStream, chapterGoal, coolLeft, energyCost, fatigue, streamCost, streamsToday, dayOfWeek, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
+import { availableDayActions, baseQuality, canDayAction, canEvening, canStream, chapterGoal, coolLeft, energyCost, fatigue, streamCost, streamsToday, regulars, streamCount, todayScenes, autoTopic } from '../game/engine';
 import { fmtLeft, now } from '../game/clock';
 import { ENERGY, energyFullIn, energyIn } from '../game/timeflow';
 import { EVENING_ACTIONS } from '../game/life';
 import { careerInfo, careerStage, platforms } from '../game/career';
 import { canCollab, npcCollabOpen } from '../game/collab';
 import { ML, energyBuys, energyGemCost, ovBuilding, ovLv, ovUpBlock } from '../game/mylevel';
+import { calOf, calLabel } from '../game/month';
+import { dueNow, evDef, upcoming } from '../game/life2';
+import { phoneBadge } from './Phone';
 import { PLATFORM_IDS, UPLOADS, type PlatformId } from '../data/career';
 import { CRISIS, CRISIS_RULES } from '../data/rules';
 import {
@@ -29,7 +32,6 @@ const TOPIC_ICON: Record<Topic, string> = { talk: '🗯️', game: '🎮', song:
 // ===================================================================
 export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () => void; onMyLevel?: () => void }) {
   const sl = showLevel(g.lv, g.xp); // 방송인 레벨 (화면용)
-  const dueIn = 7 - ((g.day - 1) % 7) - 1;
   return (
     <header className="hud">
       <div className="hud-top">
@@ -43,7 +45,7 @@ export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () =
           <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
         <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="내 레벨"><i>👑</i><b>{ovLv(g)}</b></button>
-        <div className="hud-day"><b>D{g.day}</b><span>{dayOfWeek(g.day)}</span></div>
+        <div className="hud-day" title={calLabel(g.day)}><b>{calOf(g.day).month}월</b><span>{calOf(g.day).year}년차</span></div>
       </div>
       <div className="hud-cur">
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_heart')} alt="" /><b><CountUp value={g.hearts} fmt={short} /></b></span>
@@ -57,7 +59,7 @@ export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () =
         <Gauge icon="⚡" value={g.stamina} kind="g-sta" />
         <Gauge icon="💜" value={g.mental} kind="g-men" />
         <Gauge icon="🏠" value={g.life} kind="g-life" />
-        <span className={'due' + (dueIn === 0 ? ' hot' : '')}>{dueIn === 0 ? '월세날' : `월세 D-${dueIn}`}</span>
+        {(() => { const nx = dueNow(g)[0] ?? upcoming(g, 7)[0]; return nx ? <span className={'due' + (nx.due <= g.day ? ' hot' : '')}>{evDef(nx).icon} {nx.due <= g.day ? '오늘' : `${nx.due - g.day}달 뒤`}</span> : null; })()}
         {g.controversy > 0 && <span className={'contro' + (g.controversy >= 60 ? ' hot' : '')}>🔥{g.controversy}</span>}
       </div>
     </header>
@@ -97,14 +99,16 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
 // ===================================================================
 // 오른쪽 아이콘 줄
 // ===================================================================
-export type SideKey = 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
+export type SideKey = 'phone' | 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
 export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) => void }) {
   const [, tick] = useState(0);
   useEffect(() => { const id = window.setInterval(() => tick((v) => v + 1), 15000); return () => clearInterval(id); }, []);
   const idle = idleHearts(g);
+  const tutDone = (g.tut ?? 99) >= 99; // 튜토리얼이 끝나면 출석 · 미션은 📱 폰 안으로
   const items: { k: SideKey; ic: string; label: string; badge: number | string | null; skin: string }[] = [
-    { k: 'attend', ic: 'ic_calendar', label: '출석', badge: g.loginClaimed ? null : '!', skin: 'side_attend' },
-    { k: 'mission', ic: 'ic_mission', label: '미션', badge: claimableCount(g) || null, skin: 'side_mission' },
+    ...(tutDone ? [{ k: 'phone' as SideKey, ic: 'ic_calendar', label: '폰', badge: phoneBadge(g) || null, skin: 'side_attend' }] : [
+      { k: 'attend' as SideKey, ic: 'ic_calendar', label: '출석', badge: g.loginClaimed ? null : '!', skin: 'side_attend' },
+      { k: 'mission' as SideKey, ic: 'ic_mission', label: '미션', badge: claimableCount(g) || null, skin: 'side_mission' }]),
     { k: 'mail', ic: 'prop_letter', label: '우편', badge: g.mail.length || null, skin: 'side_letter' },
     { k: 'idle', ic: 'prop_gift', label: idle > 0 ? short(idle) : '선물', badge: idle >= 30 ? '!' : null, skin: 'side_gift' },
   ];
