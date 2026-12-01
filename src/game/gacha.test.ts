@@ -8,16 +8,21 @@ import { grow, growables } from './grow';
 import { clv, memberBonus } from './progress';
 import type { GameState } from './types';
 
-const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.rng = 7; s.tickets = 0; s.gems = 1e6; s.hearts = 1e7; s.shards = 1000; return s; };
+const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.rng = 7; s.tickets = 0; s.gems = 1e6; s.hearts = 1e7; s.shards = 1000; return s; };import CROPS from '../data/portraitCrops.json';
+
 describe('뽑기 메뉴', () => {
   it('종류는 4개(신의상 · 장비 · 동료 · 응원단), 배너마다 확률 합 1', () => {
     expect(GACHA_KINDS.map((k) => k.id)).toEqual(['outfit', 'gear', 'crew', 'squad']);
     for (const b of BANNERS) expect(b.rates.reduce((a, [, p]) => a + p, 0)).toBeCloseTo(1);
   });
-  it('클로즈베타 신의상 14벌: 그림 · 캐릭터가 있고 모두 SSR', () => {
+  it('클로즈베타 신의상 27벌: 그림 · 캐릭터 · 구도 측정값이 있고 모두 SSR', () => {
     const cbt = COS.filter((c) => c.banner === 'cbt');
-    expect(cbt).toHaveLength(14);
-    for (const c of cbt) { expect(c.r).toBe('SSR'); expect(c.sheet).toMatch(/^cbt\/[a-z]+-[a-z]+\.webp$/); expect(c.char).toBeTruthy(); }
+    expect(cbt).toHaveLength(27);
+    expect(new Set(cbt.map((c) => c.id)).size).toBe(27);
+    for (const c of cbt) {
+      expect(c.r).toBe('SSR'); expect(c.sheet).toMatch(/^cbt\/[a-z]+-[a-z]+\.webp$/); expect(c.char).toBeTruthy();
+      expect((CROPS as Record<string, unknown>)[c.sheet + '#0']).toBeTruthy(); expect((CROPS as Record<string, unknown>)[c.sheet + '#1']).toBeTruthy();
+    }
   });
   it('뽑기권부터 쓰고, 모자라면 남은 횟수만큼 보석', () => {
     const s = fresh();

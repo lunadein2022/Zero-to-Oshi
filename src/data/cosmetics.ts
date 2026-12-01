@@ -29,6 +29,20 @@ const CBT_OUTFITS: CosDef[] = [
   cbt('sera', 'knit', '와인 니트 소악마', 'hearts', '오프숄더 니트와 레이스 스커트'),
   cbt('sera', 'hanbok', '진홍 박쥐 한복', 'money', '박쥐 자수 진홍 한복'),
   cbt('ian', 'tweed', '하운드투스 서재 수트', 'xp', '쓰리피스 수트와 낡은 수첩'),
+  // 2차 추가 13벌
+  cbt('luna', 'holo', '홀로 문라이트 점프슈트', 'hype', '헤드폰과 오프숄더 점프슈트'),
+  cbt('luna', 'amethyst', '자수정 고딕 드레스', 'follow', '크리스털 장식 고딕 드레스'),
+  cbt('momo', 'winter', '스노우 하트 케이프', 'hype', '퍼 케이프와 눈꽃 프릴 드레스'),
+  cbt('momo', 'rose', '로즈 스타 프릴 드레스', 'quality', '장미와 별 장식 프릴 드레스'),
+  cbt('duke', 'dragon', '은룡 자수 대공 예복', 'follow', '모피 숄과 은룡 자수 예복'),
+  cbt('butler', 'tail', '은사 흑연미복', 'money', '은사 자수 검은 연미복과 크라바트'),
+  cbt('undine', 'coral', '심해 산호 예복', 'quality', '산호 자수 청록 벨벳 예복'),
+  cbt('undine', 'mist', '물안개 실크 예복', 'mental', '흰 물결 자수 실크 예복'),
+  cbt('sera', 'velvet', '와인 벨벳 수트', 'follow', '레이스 이너와 벨벳 수트'),
+  cbt('sera', 'frill', '진홍 프릴 롱코트', 'hype', '견장 코르셋과 프릴 롱코트'),
+  cbt('ian', 'apron', '올리브 책방 앞치마', 'quality', '줄무늬 셔츠와 캔버스 앞치마'),
+  cbt('ian', 'arcade', '레트로 아케이드 후디', 'hype', '픽셀 오락기 후디와 하이탑'),
+  cbt('ian', 'dopo', '매화 자수 서생 도포', 'mental', '매화 자수 올리브 도포'),
 ];
 const wearNames: Record<string, Record<WearSlot, string[]>> = {
   sera: {
