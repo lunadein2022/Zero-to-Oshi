@@ -16,6 +16,8 @@ export interface GameEvents {
   'collab:finish': { rival: string; win: boolean };
   // 소리: 화면은 '어떤 소리가 날 상황'만 알리고, 사운드 매니저가 실제로 낸다
   'sound': { cue: SoundCue; arg?: number | string };
+  // 리듬 타격음을 곡의 그 박에 미리 예약 (곡과 같은 오디오 시계). done(false) 면 못 했다 → 누를 때 낸다
+  'sound:hitAt': { kit: 'toon' | 'spark' | 'drum'; type: 'tap' | 'flick' | 'tail'; at: number; drum: number; done: (ok: boolean) => void };
   'voice': { char: string; key: VoiceKey; minGap?: number };
   'song:play': { songId: string; seconds: number; file?: string; onStart?: (startPerf: number, heardAt?: () => number) => void }; // heardAt: 지금 오디오 시계로 다시 잰 첫 소리 시각(ms)
   'song:preload': { file: string };

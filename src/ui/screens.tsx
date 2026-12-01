@@ -193,6 +193,14 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
         </div>
       </div>
       <div className="toggle seg-pick">
+        <span>⏱️ 타격음 타이밍</span>
+        <div className="seg">
+          {([['beat', '🎵 박에 맞춰'], ['tap', '👆 누를 때']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={(s.rhythmHitTiming ?? 'beat') === k ? 'on' : ''} onClick={() => set({ rhythmHitTiming: k })}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div className="toggle seg-pick">
         <span>🎼 노트 속도</span>
         <div className="seg">
           {([['slow', '느림'], ['normal', '보통'], ['fast', '빠름']] as const).map(([k, l]) => (

@@ -273,7 +273,11 @@ function CrowdSide({ list, side }: { list: Crowd[]; side: 0 | 1 }): JSX.Element 
 
 // ===================== 리듬: 네온 트랙 · 롱노트 · 플릭 · 타격 연출 =====================
 type NState = 'pending' | 'holding' | 'flicking' | 'perfect' | 'great' | 'good' | 'miss';
-type Note = { id: number; lane: number; at: number; drum: number; hold: number; flick: number; chord: boolean; state: NState; tail: 'none' | 'pending' | 'ok' | 'miss' };
+type Note = { id: number; lane: number; at: number; drum: number; hold: number; flick: number; chord: boolean; state: NState; tail: 'none' | 'pending' | 'ok' | 'miss'; booked?: boolean; tailBooked?: boolean };
+/** 타격음을 곡의 박에 미리 예약하는 거리(초): 노트가 이만큼 남았을 때 예약한다 (폰의 소리 출력 지연보다 넉넉히) */
+const BOOK_AHEAD = 0.6;
+/** 마지막으로 레인을 만진 지 이 안이면 '치는 중' → 다가오는 노트 타격음을 예약한다 (손 놓고 있으면 예약하지 않는다) */
+const ENGAGED_MS = 2500;
 /** 레인마다 기본 드럼 (채보에 드럼 종류가 없을 때 · 빈 곳을 쳤을 때): 바깥은 킥, 안쪽은 스네어 */
 const LANE_DRUM = [0, 1, 1, 0];
 const DRUM_VEL = { perfect: 1, great: 0.8, good: 0.6 } as const;
@@ -317,7 +321,8 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
   const activeRef = useRef(active);
   activeRef.current = active;
   // 설정: 소리 지연 보정(리듬 싱크) · 타격음(반짝/드럼) · 노트 속도
-  const { sync, vis, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, vis: (st.rhythmVisual ?? 0) / 1000, kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
+  const lastTouch = useRef(-1e9);
+  const { sync, vis, onBeat, kit, travel } = useMemo(() => { const st = loadMeta().settings; return { sync: (st.rhythmSync ?? 0) / 1000, vis: (st.rhythmVisual ?? 0) / 1000, onBeat: (st.rhythmHitTiming ?? 'beat') === 'beat', kit: st.rhythmSound ?? 'toon', travel: TRAVEL[st.rhythmSpeed ?? 'normal'] }; }, []);
   // ===== 곡 시계 =====
   // 첫 박이 스피커에서 실제로 들리는 시각(오디오 시계)을 기준으로 잰다. 오디오 시계 값은 덩어리로 갱신돼 조금씩 흔들리므로
   // 매 프레임 부드럽게 따라가게 하고(40ms 넘게 어긋나면 바로 맞춘다), 노트 위치와 판정이 '같은 시계'를 쓴다
@@ -363,18 +368,19 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     onProgress(rhythmScore(s.perfect, s.great, s.good, total, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · GOOD ${s.good} · MISS ${s.miss} · 최대 ${s.best}콤보`);
   }, [chart, total, onProgress]);
   const burst = (lane: number, kind: HitFx['kind'], now: number, dir = 0) => setFx((old) => [...old.filter((f) => now - f.at < 0.6), { id: ++serial.current, lane, kind, at: now, dir }].slice(-10));
-  /** 타격음: 누른 순간 바로 울린다 */
-  const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, drumKind: number, milestone: boolean) => {
+  /** 타격음: 박에 미리 예약해 둔 노트(booked)면 이미 울리니 내지 않고, 아니면 누른 순간 바로 울린다 */
+  const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, drumKind: number, milestone: boolean, booked = false) => {
+    if (booked) { if (se === 'flick') cue('swipe'); if (milestone) cue(kit === 'drum' ? 'drum' : 'smack', kit === 'drum' ? '3:1' : undefined); return; }
     if (kit === 'drum') { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}`); return; }
     const c = kit === 'toon' ? 'toon' : 'rHit';
     cue(c, `${se}:${DRUM_VEL[kind]}`);
     if (milestone) cue(c, 'star:1');
   }, [kit]);
-  const addHit = useCallback((kind: Hit, lane: number, now: number, dt: number, drumKind: number, se: 'tap' | 'flick' | 'tail' = 'tap', dir = 0) => {
+  const addHit = useCallback((kind: Hit, lane: number, now: number, dt: number, drumKind: number, se: 'tap' | 'flick' | 'tail' = 'tap', dir = 0, booked = false) => {
     const s = stats.current;
     s[kind]++; s.combo++; s.best = Math.max(s.best, s.combo); setCombo(s.combo);
     const milestone = s.combo % 10 === 0;
-    hitSound(se, kind, drumKind, milestone);
+    hitSound(se, kind, drumKind, milestone, booked);
     if (milestone) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!', silent: true });
     else onEvent({ kind: kind === 'perfect' ? 'nice' : 'good', combo: s.combo });
     const off = kind !== 'perfect' && dt !== 0;
@@ -400,12 +406,13 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     const ok = swiped !== 0 && Math.sign(swiped) === f.n.flick;
     const kind: Hit = ok ? f.kind : 'good';
     f.n.state = kind;
-    addHit(kind, lane, songNow(), f.dt, f.n.drum, ok ? 'flick' : 'tap', ok ? f.n.flick : 0);
+    addHit(kind, lane, songNow(), f.dt, f.n.drum, ok ? 'flick' : 'tap', ok ? f.n.flick : 0, !!f.n.booked);
   }, [addHit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** at: 누른 순간(이벤트 시각). 화면 그리기로 손이 늦게 처리돼도 실제 누른 시각으로 판정한다. x: 누른 곳(플릭용, 키보드는 없음) */
   const tapLane = useCallback((lane: number, at?: number, x?: number) => {
     if (!activeRef.current) return;
     const p = performance.now();
+    lastTouch.current = p;
     const now = judgeNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
     const vis = songNow(p); // 연출은 지금 화면 시각에
     if (now < 0 || vis < 0) return;
@@ -416,7 +423,7 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
     if (n.flick && x !== undefined) { n.state = 'flicking'; flicking.current[lane] = { n, x, t: p, kind, dt: n.at - now }; return; } // 긋기를 기다린다
     n.state = kind;
     if (n.hold) { n.state = 'holding'; setHold(lane, n); }
-    addHit(kind, lane, vis, n.at - now, n.drum, n.flick ? 'flick' : 'tap', n.flick);
+    addHit(kind, lane, vis, n.at - now, n.drum, n.flick ? 'flick' : 'tap', n.flick, !!n.booked);
   }, [addHit, notes, kit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** 누른 채로 움직였을 때: 플릭 노트면 옆으로 충분히 그었나 */
   const moveLane = useCallback((lane: number, x: number) => {
@@ -455,7 +462,25 @@ function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<St
           if (n.state === 'pending' && tj - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; L.addMiss(n.hold ? 2 : 1); }
           else if (n.state === 'holding' && t >= n.at + n.hold) {
             n.state = 'perfect'; n.tail = 'ok'; setHold(n.lane, null);
-            L.addHit('perfect', n.lane, t, 0, 2, 'tail');
+            L.addHit('perfect', n.lane, t, 0, 2, 'tail', 0, !!n.tailBooked);
+          }
+        }
+        // 타격음 예약: 치는 중이면 곧 올 노트(와 누르고 있는 롱노트 끝)의 타격음을 곡의 그 박에 미리 걸어 둔다
+        const raw = rawNow();
+        if (onBeat && raw >= 0) {
+          const engaged = performance.now() - lastTouch.current < ENGAGED_MS || holding.current.some(Boolean);
+          let lastAt = -1;
+          for (const n of notes) {
+            if (n.at - raw > BOOK_AHEAD) break;
+            if (n.state === 'holding' && !n.tailBooked && n.at + n.hold - raw <= BOOK_AHEAD) {
+              n.tailBooked = true;
+              emit('sound:hitAt', { kit, type: 'tail', at: n.at + n.hold, drum: 2, done: (ok) => { n.tailBooked = ok; } });
+            }
+            if (n.booked !== undefined || n.state !== 'pending' || n.at < raw) continue;
+            if (!engaged) continue;
+            if (Math.abs(n.at - lastAt) < 0.001) { n.booked = true; continue; } // 동시 노트는 한 번만
+            lastAt = n.at; n.booked = true;
+            emit('sound:hitAt', { kit, type: 'tap', at: n.at, drum: n.drum, done: (ok) => { n.booked = ok; } });
           }
         }
         for (let l = 0; l < 4; l++) { const f = flicking.current[l]; if (f && performance.now() - f.t > FLICK_WAIT * 1000) L.endFlick(l, 0); }

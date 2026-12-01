@@ -6,7 +6,7 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { drum, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
+import { drum, hitAt, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -63,6 +63,7 @@ export function startSoundManager() {
     on('ui:scene', (e) => { scene = e.scene; if (e.phase) phase = e.phase; apply(); }),
     on('phase:change', (e) => { phase = e.to; apply(); }),
     on('sound', (e) => CUES[e.cue]?.(e.arg)),
+    on('sound:hitAt', (e) => e.done(hitAt(e.kit, e.type, e.at, e.drum))),
     on('voice', (e) => say(e.char, e.key, e.minGap)),
     on('settings:audio', (e) => { setSoundEnabled(e.sound); setVoiceEnabled(e.voice); setVolumes(e.bgm, e.sfx); }),
     on('song:preload', (e) => { void preloadTrack(e.file); }),

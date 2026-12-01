@@ -79,10 +79,15 @@ const SAMPLE_GAIN: Record<Sample, number> = {
   swipe: 0.8, hit: 0.85, pop1: 1, pop2: 1, pop3: 1, smack: 0.75, slam: 0.7, collect: 0.95, tip: 0.85, reveal: 0.9, redeem: 0.95, bonus: 0.8, msg1: 0.9, msg2: 0.9,
 };
 const POPS: Sample[] = ['pop1', 'pop2', 'pop3'];
+/** 지금 연주 중인 리듬 곡이 시작된 오디오 시각 (곡이 없으면 null) */
+let songT0: number | null = null;
 let popI = 0;
 /** 반짝 '퐁': 부를 때마다 세 음을 차례로 (도 · 레 · 미처럼 올라간다) */
-export function pop(vol = 1, bus: 'sfx' | 'rhythm' = 'sfx') { const ok = playSample(POPS[popI % 3], { vol, bus }); popI++; return ok; }
+export function pop(vol = 1, bus: 'sfx' | 'rhythm' = 'sfx', when?: number) { const ok = playSample(POPS[popI % 3], { vol, bus, when }); popI++; return ok; }
 const samples = new Map<Sample, AudioBuffer>();
+/** 곡에 맞춰 미리 예약한 타격음 (곡을 멈추면 아직 안 울린 것을 끈다) */
+const booked = new Set<AudioBufferSourceNode>();
+function cancelBooked() { for (const b of booked) { try { b.stop(); } catch { /* 이미 끝남 */ } } booked.clear(); }
 let samplesAsked = false;
 /** 첫 터치 때 한 번 받아 둔다 (작다: 모두 합쳐 100KB 남짓) */
 function preloadSamples() {
@@ -96,7 +101,8 @@ function preloadSamples() {
   }
 }
 /** 녹음 효과음을 바로 울린다. 아직 못 받았으면 false (부른 쪽이 합성음으로 대신) */
-export function playSample(name: Sample, opts: { vol?: number; rate?: number; bus?: 'sfx' | 'rhythm'; skip?: number } = {}): boolean {
+/** when: 오디오 시계로 이 시각에 울린다 (곡에 맞춰 미리 예약). 예약한 소리는 곡을 멈추면 같이 끈다 */
+export function playSample(name: Sample, opts: { vol?: number; rate?: number; bus?: 'sfx' | 'rhythm'; skip?: number; when?: number } = {}): boolean {
   if (!enabled) return true;
   const c = ac();
   const buf = samples.get(name);
@@ -107,8 +113,9 @@ export function playSample(name: Sample, opts: { vol?: number; rate?: number; bu
   if (opts.rate) src.playbackRate.value = opts.rate;
   g.gain.value = SAMPLE_GAIN[name] * (opts.vol ?? 1);
   src.connect(g).connect(bus);
-  src.onended = () => g.disconnect();
-  src.start(0, opts.skip ?? 0); // skip: 앞부분을 건너뛴다 ('휙'은 차오르는 부분을 줄여 바로 들리게)
+  src.onended = () => { g.disconnect(); booked.delete(src); };
+  if (opts.when !== undefined) booked.add(src);
+  src.start(opts.when ?? 0, opts.skip ?? 0); // skip: 앞부분을 건너뛴다 ('휙'은 차오르는 부분을 줄여 바로 들리게)
   return true;
 }
 
@@ -434,6 +441,29 @@ export function sparkHit(type: HitSe, vel = 1) {
     : pop(Math.max(0.45, Math.min(1, vel)) * (type === 'flick' ? 1 : 0.9), 'rhythm');
   if (!ok) hitSe(type, vel);
 }
+
+/**
+ * 타격음을 곡의 그 박(곡 안 at 초)에 미리 예약한다. 곡과 같은 오디오 시계로 울리므로 폰의 소리 출력 지연이 곡과 똑같이 붙어서,
+ * 노트에 맞춰 누르면 타격음이 노래 박에 딱 맞게 들린다 (누른 뒤에 내면 출력 지연만큼 늦게 들린다).
+ * 이미 지난 시각이거나 곡이 없으면 false (부른 쪽이 누를 때 낸다)
+ */
+export function hitAt(kit: 'toon' | 'spark' | 'drum', type: HitSe, at: number, drumKind = 0): boolean {
+  if (!enabled) return true;
+  const c = ac();
+  if (!c || songT0 === null) return false;
+  const when = songT0 + at;
+  if (when < c.currentTime + 0.01) return false;
+  if (kit === 'drum') {
+    const bus = drums ?? master;
+    if (!bus) return false;
+    const out = c.createGain(); out.gain.value = 1; out.connect(bus);
+    synthDrum(c, out, type === 'tail' ? 2 : drumKind, when);
+    window.setTimeout(() => out.disconnect(), (when - c.currentTime + 1.5) * 1000);
+    return true;
+  }
+  if (kit === 'spark') return type === 'tail' ? playSample('pop3', { vol: 0.5, rate: 1.2, bus: 'rhythm', when }) : pop(0.9, 'rhythm', when);
+  return type === 'tail' ? playSample('hit', { vol: 0.5, rate: 1.25, bus: 'rhythm', when }) : playSample('hit', { vol: 1, bus: 'rhythm', when });
+}
 /** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6) */
 export function hitSe(type: HitSe, vel = 1) {
   if (!enabled) return;
@@ -533,6 +563,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   out.gain.value = 0.9;
   out.connect(music ?? master);
   const t0 = c.currentTime + 0.05;
+  songT0 = t0;
 
   // 첫 박이 스피커에서 실제로 들리는 시각 (출력 지연 포함, 부를 때마다 오디오 시계로 다시 잰다)
   onStart?.(heardAt(c, t0), () => heardAt(c, t0));
@@ -576,7 +607,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   let stopped = false;
   return () => {
     if (stopped) return; stopped = true;
-
+    songT0 = null; cancelBooked();
     const now = c.currentTime;
     out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25);
     window.setTimeout(() => out.disconnect(), 400);
@@ -618,12 +649,13 @@ export function playTrack(file: string, onStart?: (startPerf: number, heard?: ()
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
     const t0 = c.currentTime + 0.08;
     src.start(t0);
+    songT0 = t0;
 
     onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   });
   return () => {
     if (stopped) return; stopped = true;
-
+    songT0 = null; cancelBooked();
     if (out && src) { const now = c.currentTime; out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25); const s = src; window.setTimeout(() => { try { s.stop(); } catch { /* 이미 멈춤 */ } }, 300); }
     restore();
   };
