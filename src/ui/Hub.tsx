@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { activeEvents } from '../events/runtime';
 import { showLevel } from '../game/level';
 import { titleName } from '../game/collection';
 import { SKILL_LABEL } from '../game/data';
@@ -222,10 +223,20 @@ export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, 
   if (g.phase !== 'day' && g.phase !== 'studio') return null;
   return (
     <div className="phase-panel hub-panel" data-skin="panel">
+      <EventStrip />
       <StudioRow g={g} onLive={onLive} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} />
       <ActivityTabs g={g} onDay={onDay} onEvening={onEvening} msg={msg} />
     </div>
   );
+}
+/** 지금 열린 이벤트 (src/events). 없으면 아무것도 안 보인다 */
+function EventStrip() {
+  const list = activeEvents();
+  if (!list.length) return null;
+  const t = now();
+  return <div className="event-strip" aria-label="진행 중인 이벤트">
+    {list.map((e) => <span key={e.def.id} className="event-chip"><b>{e.def.icon} {e.def.name}</b><small>{e.def.desc(e.cfg)}{e.ends ? ` · ${fmtLeft(e.ends - t)} 남음` : ''}</small></span>)}
+  </div>;
 }
 function StudioRow({ g, onLive, onFinale, onChallenge, onCollab }: { g: GameState; onLive: (t: Topic) => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void }) {
   const topic = autoTopic(g); // 방송 종류는 고르지 않는다 (채팅 분위기만 정함)

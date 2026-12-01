@@ -230,6 +230,8 @@ export interface Notice {
 
 // ===== 전체 상태 =====
 export interface GameState {
+  /** 이벤트 하루 한 번 기록: '이벤트id@시작' → 마지막 날짜 · 받은 횟수 (src/events/runtime.ts) */
+  eventDays?: Record<string, { last: string; n: number }>;
   version: number;
   seed: number;
   rng: number;

@@ -1,4 +1,5 @@
 // v3 · 성장 루프: 레벨 · 재화 · 장비 · 팬카드 가챠 · 동료 · 미션 · 출석 · 주사위 · 탭
+import { eventBonus, rateUpPick } from '../events/runtime';
 import { CREW_BY_ID, CREW_COST, CREW_FX, CREW_RULES } from '../data/crew';
 import { CARD_DEF, CARD_IDS, FAN_BY_ID, FAN_CARD_RATES, GACHA, LV_NEED, RARITY_BASE } from '../data/fans';
 import { GEAR, GEAR_FX } from '../data/gear';
@@ -182,7 +183,7 @@ export function squadBonus(s: GameState, kind: BonusKind) {
 /** 시청 품질 보너스는 절반만 적용된다 */
 export const bonusMul = (kind: BonusKind) => (kind === 'quality' ? 0.5 : 1);
 export function bonus(s: GameState, kind: BonusKind) {
-  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind)) * bonusMul(kind);
+  return (squadBonus(s, kind) + cosBonus(s, kind) + setBonus(s, kind) + clubBonus(s, kind) + gearBonus(s, kind) + lessonBonus(s, kind) + eventBonus(kind)) * bonusMul(kind);
 }
 export interface PullResult { id: string; r: Rarity; isNew: boolean; lvUp: boolean }
 function rollRarity(s: GameState, min?: Rarity): Rarity {
@@ -211,7 +212,7 @@ export function pull(s: GameState, n: 1 | 10): PullResult[] | null {
     if (s.pulls % 50 === 0) r = 'SSR'; // 천장
     if (s.pulls === 1) r = 'R'; // 첫 뽑기는 손맛
     const ids = CARD_IDS.filter((id) => CARD_DEF[id].r === r);
-    const id = ids[Math.floor(rand(s) * ids.length)];
+    const id = rateUpPick('fan', ids, () => rand(s)); // 이벤트 픽업이 없으면 예전과 같다
     const c = s.cards[id];
     if (!c) {
       s.cards[id] = { lv: 1, n: 0 };

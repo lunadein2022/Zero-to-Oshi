@@ -3,12 +3,12 @@ import { account } from './account';
 import { getClient } from './client';
 
 export interface RemoteEvent { id: string; enabled: boolean; starts_at: string | null; ends_at: string | null; config: Record<string, unknown> }
-/** 켜진 이벤트 설정 (로그인 안 해도 읽힌다). 못 받으면 빈 목록 */
-export async function fetchEvents(): Promise<RemoteEvent[]> {
+/** 켜진 이벤트 설정 (로그인 안 해도 읽힌다). 못 받으면 null (기기에 남은 설정을 그대로 쓴다) */
+export async function fetchEvents(): Promise<RemoteEvent[] | null> {
   const sb = await getClient();
-  if (!sb) return [];
+  if (!sb) return null;
   const { data, error } = await sb.from('events').select('id, enabled, starts_at, ends_at, config');
-  return error || !data ? [] : (data as RemoteEvent[]);
+  return error || !data ? null : (data as RemoteEvent[]);
 }
 
 export interface ServerMail { id: string; title: string; from_name: string; reward: Record<string, number> }

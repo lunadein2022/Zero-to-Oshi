@@ -1,6 +1,7 @@
 import { GACHA } from '../data/fans';
 import { COS, COS_BY_ID, COS_RATES, SLOT_LABEL, type CosDef } from '../data/cosmetics';
 import { crisisBlocks } from './crisis';
+import { rateUpPick } from '../events/runtime';
 import { rand } from './store';
 import type { BonusKind, GameState, Rarity } from './types';
 export const equipKey = (d: CosDef) => (d.char ? `${d.slot}_${d.char}` : d.slot);
@@ -25,7 +26,7 @@ export function cosPull(s: GameState, n: 1 | 10) {
     let x = rand(s); let r: Rarity = 'N';
     for (const [rr, p] of COS_RATES) { if (x < p) { r = rr; break; } x -= p; }
     const pool = COS.filter((c) => c.r === r);
-    const d = pool[Math.floor(rand(s) * pool.length)];
+    const d = COS_BY_ID[rateUpPick('cos', pool.map((c) => c.id), () => rand(s))];
     const isNew = !s.wardrobe[d.id];
     s.wardrobe[d.id] = (s.wardrobe[d.id] ?? 0) + 1;
     if (isNew && !s.equip[equipKey(d)] && !conflicts(d).some(key => s.equip?.[key])) s.equip[equipKey(d)] = d.id;
