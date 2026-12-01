@@ -360,7 +360,7 @@ export default function App() {
         )}
         {tab !== 'home' && <div className="ls-side-avatar" aria-hidden><Avatar outfit={s.outfit} expr="happy" reduce={reduce} model2={s.flags.includes('model2')} /></div>}
         {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
-        {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} />}
+        {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} onGear={() => setTab('gear')} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
         {tab === 'menu' && <MenuPage badge={{ book: CARD_IDS.filter((id) => storyUnread(s, id)).length, drawer: collectionClaimable(s), stage: (canConcert(s) && VENUES.some((v) => venueOpen(s, v)) ? 1 : 0) + (canFanMeet(s) ? 1 : 0) }} onOpen={(k) => {
           if (k === 'install') setInstall(true);

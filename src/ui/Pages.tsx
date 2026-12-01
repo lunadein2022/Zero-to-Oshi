@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GachaHub } from './GachaHub';
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_BY_ID } from '../data/gear';
@@ -194,7 +195,7 @@ export function GearGains({ list }: { list: GearGain[] }) {
 // ===================================================================
 // 팬카드 (가챠 · 응원단 · 도감)
 // ===================================================================
-export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; onPull: (r: PullResult[], n: 1 | 10) => void; toast: (m: string) => void }) {
+export function GachaPage({ g, act, onPull, toast, onGear }: { g: GameState; act: Act; onPull: (r: PullResult[], n: 1 | 10) => void; toast: (m: string) => void; onGear: () => void }) {
   const [book, setBook] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
   const doPull = (n: 1 | 10) => {
@@ -208,6 +209,7 @@ export function GachaPage({ g, act, onPull, toast }: { g: GameState; act: Act; o
   const owned = Object.keys(g.cards).length;
   return (
     <div className="page gacha-page">
+      <GachaHub g={g} act={act} onGear={onGear} toast={toast} />
       <div className="banner">
         <div className="banner-bg" style={{ backgroundImage: `url(${asset('bg_stage')})` }} />
         <div className="banner-fans">

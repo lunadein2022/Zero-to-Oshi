@@ -1641,3 +1641,32 @@ html.reduce *:not(.fly), html.reduce *:not(.fly)::before, html.reduce *:not(.fly
 .event-chip { flex: 0 0 auto; display: flex; flex-direction: column; padding: 5px 10px; border-radius: 12px; background: linear-gradient(135deg, #fff2c9, #ffe0f0); box-shadow: inset 0 0 0 1.5px #fff, 0 2px 6px rgba(194, 63, 120, .15); }
 .event-chip b { font: 12px var(--font); color: #c23f78; }
 .event-chip small { font-size: 11px; color: #7b6ca3; white-space: nowrap; }
+/* 뽑기 한눈에 (src/ui/GachaHub.tsx): 세 가지 뽑기를 나란히 */
+.gacha-hub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.gh-card { padding: 8px 10px; }
+@media (max-width: 640px) { .gacha-hub { grid-template-columns: 1fr; } }
+.gh-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .86); box-shadow: inset 0 0 0 2px #fff, 0 4px 12px rgba(120, 90, 180, .14); min-width: 0; }
+.gh-card header { display: flex; flex-direction: column; gap: 0; }
+.gh-card header b { font: 15px var(--font); color: #4a2f7a; white-space: nowrap; }
+.gh-card header small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-card header small { color: #8f82a8; font-size: 11px; }
+.gh-cost { margin: 0; font-size: 12px; color: #5b4a7d; display: flex; flex-direction: column; gap: 1px; }
+.gh-cost span { color: #8f82a8; font-size: 11px; }
+.gh-rates { width: 100%; border-collapse: collapse; font-size: 12px; }
+.gh-rates th { text-align: left; width: 3.2em; font-weight: 700; }
+.gh-rates td { padding: 1px 4px; white-space: nowrap; }
+.gh-own { position: relative; width: 50%; }
+.gh-own i { display: block; height: 6px; border-radius: 3px; opacity: .8; }
+.gh-own small { position: absolute; right: 0; top: -2px; font-size: 10px; color: #7b6ca3; }
+.gh-pity { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 12px; color: #5b4a7d; }
+.gh-pity i { height: 8px; border-radius: 4px; background: #efe6fb; overflow: hidden; }
+.gh-pity em { display: block; height: 100%; background: linear-gradient(90deg, #ffb020, #ff7ab8); }
+.gh-pity b { color: #c23f78; }
+.gh-note { color: #8f82a8; font-size: 11px; }
+.gh-pick { padding: 3px 8px; border-radius: 8px; background: #fff2c9; color: #b0570d; font-size: 11px; font-weight: 700; }
+.gh-btns { display: flex; gap: 6px; margin-top: auto; }
+.gh-btns .btn { flex: 1; }
+.gh-got { display: flex; flex-wrap: wrap; gap: 3px; }
+.gh-got span { position: relative; padding: 2px 4px; border: 2px solid; border-radius: 8px; font-size: 14px; background: #fff; }
+.gh-got i { font-size: 8px; font-style: normal; margin-left: 2px; color: #7b6ca3; }
+.gh-got em { position: absolute; top: -7px; right: -4px; font-size: 8px; font-style: normal; background: #ff5a8a; color: #fff; padding: 0 3px; border-radius: 4px; }
