@@ -30,8 +30,8 @@ export const CUES: Record<SoundCue, (arg?: number | string) => void> = {
   rPerfect: (c) => sfx.rPerfect(Number(c ?? 0)), rGreat: (c) => sfx.rGreat(Number(c ?? 0)), rGood: () => sfx.rGood(), rMiss: () => sfx.rMiss(),
   mPop: (a) => { const [ch, co] = String(a ?? '1:0').split(':').map(Number); sfx.mPop(ch || 1, co || 0); }, mBlast: () => sfx.mBlast(), mFail: () => sfx.mFail(),
   tRight: (c) => sfx.tRight(Number(c ?? 0)), tWrong: () => sfx.tWrong(), tClear: () => sfx.tClear(), burst: (n) => sfx.burst(Number(n ?? 2)),
-  drum: (a) => { const [k, v, at] = String(a ?? '1:1').split(':'); drum(Number(k) || 0, Number(v) || 1, at === undefined || at === '' ? undefined : Number(at)); },
-  rHit: (a) => { const [k, v, at] = String(a ?? 'tap:1').split(':'); hitSe((['tap', 'flick', 'tail', 'empty', 'star'].includes(k) ? k : 'tap') as HitSe, Number(v) || 1, at === undefined || at === '' ? undefined : Number(at)); },
+  drum: (a) => { const [k, v] = String(a ?? '1:1').split(':'); drum(Number(k) || 0, Number(v) || 1); },
+  rHit: (a) => { const [k, v] = String(a ?? 'tap:1').split(':'); hitSe((['tap', 'flick', 'tail', 'empty', 'star'].includes(k) ? k : 'tap') as HitSe, Number(v) || 1); },
 };
 
 /** 버튼을 누르면 '톡' (또는 data-sfx 로 정한 소리) */

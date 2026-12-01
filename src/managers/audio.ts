@@ -300,11 +300,7 @@ export function say(char: string, key: VoiceKey, minGap = 1500) {
 
 // ===== 리듬 게임 드럼 타격음 =====
 // 노트를 치면 효과음 대신 드럼(킥 · 스네어 · 하이햇 · 크래시)이 울린다. 노트마다 곡의 그 순간 실제 타악기에 맞춘 종류를 쓴다.
-// 박자 맞추기: 노트보다 조금 일찍 쳤으면 그 노트의 정확한 박자에, 곡과 같은 오디오 시계로 울린다(곡 시작 시각 + 노트 시각).
-// 늦게 쳤으면 바로 울린다. 그래서 타격음이 곡 리듬에 붙어서 들린다.
-let songT0: number | null = null; // 지금 연주 중인 곡이 시작된 오디오 시각
-/** 타격음을 박에 붙이는 범위(초): 박보다 이만큼 안으로 일찍 치면 박에 맞춰 울리고, 더 일찍 치면 바로 울린다 (누른 순간의 반응이 먼저) */
-const SNAP = 0.04;
+// 누른 순간 바로 울린다. (예전엔 박보다 40ms 안으로 일찍 치면 박까지 기다렸다 울렸는데, 폰에서는 출력 지연에 더해져 소리가 늦게 들렸다)
 function noiseAt(c: BaseAudioContext, dest: AudioNode, when: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 0.7, atk = 0.0005) {
   const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -319,14 +315,13 @@ function toneAt(c: BaseAudioContext, dest: AudioNode, when: number, type: Oscill
   g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + atk); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g).connect(dest); o.start(when); o.stop(when + dur + 0.02);
 }
-/** 드럼 한 번. kind 0 킥 · 1 스네어 · 2 하이햇 · 3 크래시, vel 0~1, songAt: 곡 안의 박자 시각(초) */
-export function drum(kind: number, vel = 1, songAt?: number) {
+/** 드럼 한 번. kind 0 킥 · 1 스네어 · 2 하이햇 · 3 크래시, vel 0~1 */
+export function drum(kind: number, vel = 1) {
   if (!enabled) return;
   const c = ac();
   if (!c || !master) return;
   const now = c.currentTime;
-  let when = now;
-  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < SNAP) when = t; }
+  const when = now;
   drumAt(c, kind, vel, when);
 }
 function drumAt(c: AudioContext, kind: number, vel: number, when: number) {
@@ -369,14 +364,13 @@ export function synthDrum(c: BaseAudioContext, out: AudioNode, kind: number, whe
 // 7.4k · 10.3k · 12.4kHz 근처에 금속성 봉우리가 있었다. 저음 · 중음은 거의 늘지 않았다 → 드럼의 '쿵 탁'이 아니라 짧고 높은 '칭/찰칵'.
 // 그 특징에 맞춰 새로 합성한다: 아주 높은 잡음 '찰' + 짧은 금속 배음 '칭' + 아주 작은 저음 '톡'.
 export type HitSe = 'tap' | 'flick' | 'tail' | 'empty' | 'star';
-/** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6), songAt: 곡 안의 박자 시각(초) */
-export function hitSe(type: HitSe, vel = 1, songAt?: number) {
+/** type: 노트 종류, vel: 판정 세기(PERFECT 1 · GREAT 0.8 · GOOD 0.6) */
+export function hitSe(type: HitSe, vel = 1) {
   if (!enabled) return;
   const c = ac();
   if (!c || !master) return;
   const now = c.currentTime;
-  let when = now;
-  if (songAt !== undefined && songT0 !== null) { const t = songT0 + songAt; if (t > now && t - now < SNAP) when = t; }
+  const when = now;
   const bus = drums ?? master;
   const out = c.createGain();
   out.gain.value = type === 'empty' ? 0.3 : Math.max(0.35, Math.min(1, vel));
@@ -469,7 +463,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   out.gain.value = 0.9;
   out.connect(music ?? master);
   const t0 = c.currentTime + 0.05;
-  songT0 = t0;
+
   // 첫 박이 스피커에서 실제로 들리는 시각 (출력 지연 포함, 부를 때마다 오디오 시계로 다시 잰다)
   onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   const sec = stepSec(song);
@@ -512,7 +506,7 @@ export function playSong(song: Song, seconds: number, onStart?: (startPerf: numb
   let stopped = false;
   return () => {
     if (stopped) return; stopped = true;
-    songT0 = null;
+
     const now = c.currentTime;
     out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25);
     window.setTimeout(() => out.disconnect(), 400);
@@ -554,12 +548,12 @@ export function playTrack(file: string, onStart?: (startPerf: number, heard?: ()
     src = c.createBufferSource(); src.buffer = buf; src.connect(out);
     const t0 = c.currentTime + 0.08;
     src.start(t0);
-    songT0 = t0;
+
     onStart?.(heardAt(c, t0), () => heardAt(c, t0));
   });
   return () => {
     if (stopped) return; stopped = true;
-    songT0 = null;
+
     if (out && src) { const now = c.currentTime; out.gain.setValueAtTime(out.gain.value, now); out.gain.linearRampToValueAtTime(0, now + 0.25); const s = src; window.setTimeout(() => { try { s.stop(); } catch { /* 이미 멈춤 */ } }, 300); }
     restore();
   };

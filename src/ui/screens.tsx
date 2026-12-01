@@ -174,7 +174,7 @@ export function SettingsScreen({ meta, setMeta, inGame, onTitle, onWipe, onInsta
         <input type="range" min={-300} max={300} step={5} value={s.rhythmSync ?? 0} aria-label="리듬 게임 소리 지연 보정"
           style={{ ['--v' as string]: `${((s.rhythmSync ?? 0) + 300) / 6}%` }} onChange={(e) => { set({ rhythmSync: Number(e.currentTarget.value) }); }} />
         <b>{(s.rhythmSync ?? 0) > 0 ? '+' : ''}{s.rhythmSync ?? 0}</b>
-        <small>소리에 맞춰 쳤는데 EARLY가 자주 뜨면 − 쪽, LATE가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
+        <small>판정에만 쓰여요(노트는 늘 소리에 맞춰 내려와요). 소리에 맞춰 쳤는데 FAST가 자주 뜨면 − 쪽, SLOW가 자주 뜨면 + 쪽. 아래 자동 맞추기가 제일 정확해요</small>
         <button type="button" className="btn small" disabled={!s.sound} onClick={(e) => { e.preventDefault(); setCalib(true); }}>🎯 자동으로 맞추기</button>
       </label>
       <div className="toggle seg-pick">
@@ -264,7 +264,7 @@ function SyncCalibrate({ onDone }: { onDone: (ms: number | null) => void }) {
       {phase === 'ready' && <p>평소 리듬 게임 할 때처럼(이어폰이면 이어폰 그대로) 소리를 켜고,<br />들리는 '틱' 소리에 맞춰 아래를 톡 쳐 주세요. 화면은 안 봐도 돼요. {CAL_N}번 울려요.</p>}
       {phase !== 'ready' && (
         <div className="cal-pad" onPointerDown={tap} role="button" data-sfx="off" aria-label="소리에 맞춰 톡">
-          {phase === 'run' ? <><b>톡!</b><small>{n}번 쳤어요</small></> : result === null ? <b>조금 더 쳐 주세요</b> : <><b>{result > 0 ? '+' : ''}{result}ms</b><small>{result < 0 ? '소리가 화면보다 빨리 들려요' : result > 0 ? '소리가 화면보다 늦게 들려요' : '딱 맞아요'}</small></>}
+          {phase === 'run' ? <><b>톡!</b><small>{n}번 쳤어요</small></> : result === null ? <b>조금 더 쳐 주세요</b> : <><b>{result > 0 ? '+' : ''}{result}ms</b><small>{result < 0 ? '터치가 소리보다 빨리 잡혀요 · 판정에 그만큼 더해요' : result > 0 ? '터치가 소리보다 늦게 잡혀요 · 판정에서 그만큼 빼요' : '딱 맞아요'}</small></>}
         </div>
       )}
       <div className="row">

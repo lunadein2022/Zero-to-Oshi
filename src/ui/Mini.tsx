@@ -1,5 +1,5 @@
 import '../mini.css';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { cue } from './cue';
 import { emit } from '../core/bus';
@@ -228,7 +228,7 @@ function MiniSession(props: MiniProps): JSX.Element {
       <div className="mg-stage-row">
         <CrowdSide list={crowd} side={0} />
         <div className="mg-stage-main">
-          {props.topic === 'song' && chart && <SongStage {...stageProps} chart={chart} onFinish={finish} />}
+          {props.topic === 'song' && chart && <SongStage active={active} onProgress={report} onEvent={onEvent} chart={chart} onFinish={finish} />}
           {props.topic === 'game' && <MatchStage {...stageProps} />}
           {props.topic === 'talk' && <TalkStage {...stageProps} />}
         </div>
@@ -293,7 +293,9 @@ const barAt = (score: number) => { const i = Math.max(1, RANK_AT.findIndex(([v])
 /** 노트가 판정선까지 오는 시간(초): 설정의 노트 속도 */
 const TRAVEL = { slow: 2.0, normal: RHYTHM.travel, fast: 1.25 } as const;
 const LINE = 93; // 트랙 위 판정선 위치(%)
-function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps & { chart: Chart; onFinish: () => void }): JSX.Element {
+// 위 막대(남은 시간)가 1초에 30번 바뀌어도 리듬 판은 다시 그리지 않는다: 판은 자기 프레임마다 직접 그린다
+const SongStage = memo(SongStageView);
+function SongStageView({ active, onProgress, onEvent, chart, onFinish }: Pick<StageProps, 'active' | 'onProgress' | 'onEvent'> & { chart: Chart; onFinish: () => void }): JSX.Element {
   const SONG_END = chart.song.duration;
   const beats = useMemo(() => chart.song.beats ?? [], [chart]);
   const notes = useMemo<(Note & { sub: number })[]>(() => chart.notes.map((n, id, all) => ({
@@ -328,8 +330,10 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
     if (startEst.current === null || Math.abs(h - startEst.current) > 40) startEst.current = h;
     else startEst.current += (h - startEst.current) * 0.08;
   };
-  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 들리고 있었나 */
-  const songNow = (at = performance.now()) => (startEst.current === null ? -1 : Math.min(SONG_END + 1, (at - startEst.current) / 1000 - sync));
+  /** 곡 시계(초): at(performance 시각, 기본은 지금)에 곡의 몇 초가 스피커에서 들리고 있었나. 노트 · 연출은 이 시계로 그린다 (들리는 박에 노트가 판정선에 닿는다) */
+  const songNow = (at = performance.now()) => (startEst.current === null ? -1 : Math.min(SONG_END + 1, (at - startEst.current) / 1000));
+  /** 판정 시계(초): 누른 시각에서 리듬 싱크(터치가 늦게 잡히는 만큼)를 뺀다. 싱크는 판정에만 쓰고 화면은 늦추지 않는다 */
+  const judgeNow = (at = performance.now()) => { const t = songNow(at); return t < 0 ? -1 : t - sync; };
   useEffect(() => {
     if (!active) return;
     emit('song:play', { songId: chart.song.id, file: chart.song.file, seconds: SONG_END + 0.5, onStart: (t, h) => { songStart.current = t; heard.current = h ?? null; startEst.current = null; syncClock(); } });
@@ -357,17 +361,17 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
     onProgress(rhythmScore(s.perfect, s.great, s.good, total, s.best), `${chart.song.title} · ${chart.name} 채보 · PERFECT ${s.perfect} · GREAT ${s.great} · GOOD ${s.good} · MISS ${s.miss} · 최대 ${s.best}콤보`);
   }, [chart, total, onProgress]);
   const burst = (lane: number, kind: HitFx['kind'], now: number, dir = 0) => setFx((old) => [...old.filter((f) => now - f.at < 0.6), { id: ++serial.current, lane, kind, at: now, dir }].slice(-10));
-  /** 타격음: 박에 아주 조금(40ms 안) 이르면 박에 맞춰, 더 이르거나 늦으면 바로 울린다 (손을 댄 순간 반응) */
-  const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, at: number, drumKind: number, milestone: boolean) => {
-    if (drumKit) { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}:${at}`); return; }
-    cue('rHit', `${se}:${DRUM_VEL[kind]}:${at}`);
-    if (milestone) cue('rHit', `star:1:${at}`);
+  /** 타격음: 누른 순간 바로 울린다 */
+  const hitSound = useCallback((se: 'tap' | 'flick' | 'tail', kind: Hit, drumKind: number, milestone: boolean) => {
+    if (drumKit) { cue('drum', `${milestone ? 3 : se === 'tail' ? 2 : drumKind}:${DRUM_VEL[kind]}`); return; }
+    cue('rHit', `${se}:${DRUM_VEL[kind]}`);
+    if (milestone) cue('rHit', 'star:1');
   }, [drumKit]);
-  const addHit = useCallback((kind: Hit, lane: number, now: number, dt: number, at: number, drumKind: number, se: 'tap' | 'flick' | 'tail' = 'tap', dir = 0) => {
+  const addHit = useCallback((kind: Hit, lane: number, now: number, dt: number, drumKind: number, se: 'tap' | 'flick' | 'tail' = 'tap', dir = 0) => {
     const s = stats.current;
     s[kind]++; s.combo++; s.best = Math.max(s.best, s.combo); setCombo(s.combo);
     const milestone = s.combo % 10 === 0;
-    hitSound(se, kind, at, drumKind, milestone);
+    hitSound(se, kind, drumKind, milestone);
     if (milestone) onEvent({ kind: 'combo', combo: s.combo, text: s.combo >= 30 ? '미쳤다!!!' : s.combo >= 20 ? '두근두근!!!' : '좋아좋아!!!', silent: true });
     else onEvent({ kind: kind === 'perfect' ? 'nice' : 'good', combo: s.combo });
     const off = kind !== 'perfect' && dt !== 0;
@@ -393,22 +397,23 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
     const ok = swiped !== 0 && Math.sign(swiped) === f.n.flick;
     const kind: Hit = ok ? f.kind : 'good';
     f.n.state = kind;
-    addHit(kind, lane, songNow(), f.dt, f.n.at, f.n.drum, ok ? 'flick' : 'tap', ok ? f.n.flick : 0);
+    addHit(kind, lane, songNow(), f.dt, f.n.drum, ok ? 'flick' : 'tap', ok ? f.n.flick : 0);
   }, [addHit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** at: 누른 순간(이벤트 시각). 화면 그리기로 손이 늦게 처리돼도 실제 누른 시각으로 판정한다. x: 누른 곳(플릭용, 키보드는 없음) */
   const tapLane = useCallback((lane: number, at?: number, x?: number) => {
     if (!activeRef.current) return;
     const p = performance.now();
-    const now = songNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
-    if (now < 0) return;
-    flashAt.current[lane] = now;
+    const now = judgeNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
+    const vis = songNow(p); // 연출은 지금 화면 시각에
+    if (now < 0 || vis < 0) return;
+    flashAt.current[lane] = vis;
     const n = pickNote(notes.filter((q) => q.lane === lane && q.state === 'pending'), now);
     if (!n) { if (drumKit) cue('drum', `${LANE_DRUM[lane]}:0.35`); else cue('rHit', 'empty:1'); return; } // 빈 곳을 쳐도 작게
     const kind = (judgeOffset(n.at - now) ?? 'good') as Hit;
     if (n.flick && x !== undefined) { n.state = 'flicking'; flicking.current[lane] = { n, x, t: p, kind, dt: n.at - now }; return; } // 긋기를 기다린다
     n.state = kind;
     if (n.hold) { n.state = 'holding'; setHold(lane, n); }
-    addHit(kind, lane, now, n.at - now, n.at, n.drum, n.flick ? 'flick' : 'tap', n.flick);
+    addHit(kind, lane, vis, n.at - now, n.drum, n.flick ? 'flick' : 'tap', n.flick);
   }, [addHit, notes, drumKit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** 누른 채로 움직였을 때: 플릭 노트면 옆으로 충분히 그었나 */
   const moveLane = useCallback((lane: number, x: number) => {
@@ -424,7 +429,7 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
     if (!n) return;
     setHold(lane, null);
     const p = performance.now();
-    const now = songNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
+    const now = judgeNow(at && at > 0 && Math.abs(p - at) < 500 ? at : p);
     if (now < n.at + n.hold - HOLD_RELEASE_GRACE) { n.tail = 'miss'; n.state = 'miss'; addMiss(); }
   }, [addMiss, endFlick]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -439,14 +444,15 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
     const step = () => {
       syncClock();
       const t = songNow();
+      const tj = t - sync; // 놓침은 판정 시계로 (싱크만큼 늦게 눌러도 판정 안이면 놓친 게 아니다)
       const L = logic.current;
       if (t >= 0) {
         for (const n of notes) {
           if (n.at - t > 0.5) break; // 노트는 시간 순서
-          if (n.state === 'pending' && t - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; L.addMiss(n.hold ? 2 : 1); }
+          if (n.state === 'pending' && tj - n.at > RHYTHM.good) { n.state = 'miss'; if (n.hold) n.tail = 'miss'; L.addMiss(n.hold ? 2 : 1); }
           else if (n.state === 'holding' && t >= n.at + n.hold) {
             n.state = 'perfect'; n.tail = 'ok'; setHold(n.lane, null);
-            L.addHit('perfect', n.lane, t, 0, n.at + n.hold, 2, 'tail');
+            L.addHit('perfect', n.lane, t, 0, 2, 'tail');
           }
         }
         for (let l = 0; l < 4; l++) { const f = flicking.current[l]; if (f && performance.now() - f.t > FLICK_WAIT * 1000) L.endFlick(l, 0); }
@@ -484,7 +490,7 @@ function SongStage({ active, onProgress, onEvent, chart, onFinish }: StageProps 
   // 원근 트랙: 레인을 바닥에 눕혀 멀리서 다가오게 한다. 화면에 들어온 노트 · 박자선만 그린다
   const t = songNow();
   const yOf = (time: number) => LINE - ((time - t) / travel) * LINE;
-  const live = t >= 0 ? notes.filter((n) => (n.state === 'pending' && n.at - t < travel && t - n.at < RHYTHM.good + 0.02) || n.state === 'holding') : [];
+  const live = t >= 0 ? notes.filter((n) => (n.state === 'pending' && n.at - t < travel && t - sync - n.at < RHYTHM.good + 0.02) || n.state === 'holding') : [];
   let beatNo = -1;
   const beatLines: { i: number; b: number }[] = [];
   if (t >= -travel) for (let i = 0; i < beats.length; i++) { const b = beats[i]; if (b <= t) beatNo = i; if (b < t - 0.05) continue; if (b - t > travel) break; beatLines.push({ i, b }); }
