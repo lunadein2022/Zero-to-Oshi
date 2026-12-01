@@ -45,13 +45,13 @@ export function Hud({ g, onProfile, onMyLevel }: { g: GameState; onProfile: () =
           <span>{titleName(g, g.title) ? `🏅 ${titleName(g, g.title)}` : tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
           <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
-        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="내 레벨"><i>👑</i><b>{ovLv(g)}</b></button>
+        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="내 레벨"><img src={asset('cur_crown')} alt="" /><b>{ovLv(g)}</b></button>
         <div className="hud-day" title={calLabel(g.day)}><b>{calOf(g.day).month}월</b><span>{calOf(g.day).year}년차</span></div>
       </div>
       <div className="hud-cur">
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_heart')} alt="" /><b><CountUp value={g.hearts} fmt={short} /></b></span>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_star')} alt="" /><b><CountUp value={g.stars} fmt={short} /></b></span>
-        <span className="pill gem" data-skin="hud_pill" title="보석: 뽑기권이 없을 때 뽑기에 써요"><i>💎</i><b><CountUp value={g.gems ?? 0} fmt={short} /></b></span>
+        <span className="pill gem" data-skin="hud_pill" title="보석: 뽑기권이 없을 때 뽑기에 써요"><img src={asset('cur_gem')} alt="" /><b><CountUp value={g.gems ?? 0} fmt={short} /></b></span>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_ticket')} alt="" /><b>{g.tickets}</b></span>
         <span className="pill" data-skin="hud_pill"><i>🎟️</i><b><CountUp value={g.p} fmt={short} /></b></span>
         <span className={'pill money' + (g.money < 0 ? ' neg' : '')} data-skin="hud_pill"><i>💰</i><b>{short(g.money)}</b></span>
@@ -103,7 +103,8 @@ export function QuestBar({ g, act, got }: { g: GameState; act: Act; got: Got }) 
 // ===================================================================
 // 🏠 내 방 청결: 바닥 쓰레기를 톡톡 (src/game/places.ts)
 // ===================================================================
-const TRASH = ['🧦', '📦', '🍜', '🥤', '📄', '🍕', '🧻', '🍪', '👕', '🥡', '📰', '🧃', '🍙'];
+/** 쓰레기 그림 12종 (public/assets/trash_0~11) */
+const TRASH_N = 12;
 function RoomTrash({ g, act, onSay }: { g: GameState; act: Act; onSay: (t: string) => void }) {
   const n = trashCount(g);
   if (!n) return roomMood(g) === 'shiny' ? <div className="room-shine" aria-hidden>✨</div> : null;
@@ -111,7 +112,7 @@ function RoomTrash({ g, act, onSay }: { g: GameState; act: Act; onSay: (t: strin
     {Array.from({ length: Math.min(n, 13) }, (_, i) => {
       const x = (i * 37 + 11) % 86, y = 62 + ((i * 53) % 30);
       return <button key={i} type="button" className="trash" style={{ left: `${x + 4}%`, top: `${y}%`, animationDelay: `${i * 0.12}s` }} aria-label="치우기"
-        onPointerDown={(e) => { e.stopPropagation(); let r: { done: boolean; hearts: number } | null = null; act((s) => { r = tidy(s); }); const res = r as { done: boolean; hearts: number } | null; cue('pop'); if (res?.done) { cue('bonus'); onSay(`반짝반짝! 💖+${res.hearts}`); } }}>{TRASH[i % TRASH.length]}</button>;
+        onPointerDown={(e) => { e.stopPropagation(); let r: { done: boolean; hearts: number } | null = null; act((s) => { r = tidy(s); }); const res = r as { done: boolean; hearts: number } | null; cue('pop'); if (res?.done) { cue('bonus'); onSay(`반짝반짝! 💖+${res.hearts}`); } }}><img src={asset(`trash_${(i * 5) % TRASH_N}`)} alt="" draggable={false} /></button>;
     })}
     {roomMood(g) === 'filthy' && <div className="room-dust" aria-hidden />}
   </div>;

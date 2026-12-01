@@ -4,7 +4,7 @@ import { fmtLeft, now } from '../game/clock';
 import { ML, ovBuilding, ovChecks, ovLeft, ovLv, ovMax, ovNext, ovSkip, ovSkipCost, ovTick, ovUpBlock, ovUpStart } from '../game/mylevel';
 import { wsLv } from '../game/gear';
 import type { GameState } from '../game/types';
-import { won } from './common';
+import { asset, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
@@ -22,7 +22,7 @@ export function MyLevelScreen({ g, act, toast }: { g: GameState; act: Act; toast
   const G = ML.gift;
   return <div className="mylv">
     <div className="ml-hero">
-      <span className="ml-crown">👑</span>
+      <img className="ml-crown" src={asset('cur_crown')} alt="" />
       <div><small>내 레벨</small><b>Lv.{lv}</b><small>/ {ovMax()}</small></div>
       <p className="muted">성장 전체의 중심이에요. 아이템마다 <b>뽑은 뒤 올린 별은 내 레벨까지</b>, 🔧 공방 같은 장소도 <b>내 레벨까지</b> 올릴 수 있어요. (지금 공방 Lv.{wsLv(g)})</p>
     </div>

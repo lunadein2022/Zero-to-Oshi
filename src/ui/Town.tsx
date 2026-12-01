@@ -5,12 +5,14 @@ import { PL, PLACES, clean, crisisName, iv, ivAmount, ivBlock, ivCost, ivLeft, m
 import { wsBuilding, wsLv } from '../game/gear';
 import { ovLv } from '../game/mylevel';
 import type { GameState } from '../game/types';
-import { won } from './common';
+import { asset, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
 type Toast = (m: string) => void;
 const dur = (min: number) => (min >= 60 ? `${Math.round((min / 60) * 10) / 10}시간` : `${min}분`);
+const PLACE_ART: Record<PlaceId | 'workshop', string> = { room: 'place_room', workshop: 'place_workshop', hospital: 'place_hospital', shop: 'place_shop' };
+const PlaceArt = ({ id }: { id: PlaceId | 'workshop' }) => <img className="pl-art" src={asset(PLACE_ART[id])} alt="" />;
 const MOOD: Record<string, string> = { shiny: '✨ 반짝반짝', ok: '🙂 보통', messy: '😣 지저분', filthy: '🤢 엉망' };
 
 export function TownScreen({ g, act, toast, onWorkshop }: { g: GameState; act: Act; toast: Toast; onWorkshop: () => void }) {
@@ -26,7 +28,7 @@ export function TownScreen({ g, act, toast, onWorkshop }: { g: GameState; act: A
     <p className="muted">장소는 💰 와 시간을 들여 키워요. 레벨은 👑 내 레벨(Lv.{ovLv(g)})까지.</p>
     <div className="town-grid">
       {PLACES.map((p) => <PlaceCard key={p.id} g={g} id={p.id} act={act} toast={toast} on={open === p.id} onOpen={() => setOpen(open === p.id ? null : p.id)} />)}
-      <button type="button" className="place" onClick={onWorkshop}><span className="pl-ic">🔧</span><b>장비 공방 <em>Lv.{wsLv(g)}</em></b><small>{wsBuilding(g) ? '🏗️ 공사 중' : '장비 키우기 · 돌깎기 · 계승 · 합성'}</small><small className="pl-go">장비 탭으로 →</small></button>
+      <button type="button" className="place" onClick={onWorkshop}><PlaceArt id="workshop" /><b>장비 공방 <em>Lv.{wsLv(g)}</em></b><small>{wsBuilding(g) ? '🏗️ 공사 중' : '장비 키우기 · 돌깎기 · 계승 · 합성'}</small><small className="pl-go">장비 탭으로 →</small></button>
     </div>
     {open === 'room' && <RoomPanel g={g} />}
     {open === 'hospital' && <HospitalPanel g={g} act={act} toast={toast} />}
@@ -37,9 +39,9 @@ export function TownScreen({ g, act, toast, onWorkshop }: { g: GameState; act: A
 function PlaceCard({ g, id, act, toast, on, onOpen }: { g: GameState; id: PlaceId; act: Act; toast: Toast; on: boolean; onOpen: () => void }) {
   const p = PLACES.find((x) => x.id === id)!;
   const lv = placeLv(g, id), n = placeNext(g, id), why = placeUpBlock(g, id);
-  if (!placeOpen(g, id)) return <div className="place locked"><span className="pl-ic">{p.icon}</span><b>{p.name}</b><small>🔒 방송인 Lv.{PL.open[id]} 부터</small></div>;
+  if (!placeOpen(g, id)) return <div className="place locked"><PlaceArt id={id} /><b>{p.name}</b><small>🔒 방송인 Lv.{PL.open[id]} 부터</small></div>;
   return <div className={'place' + (on ? ' on' : '')}>
-    <button type="button" className="pl-main" onClick={onOpen}><span className="pl-ic">{p.icon}</span><b>{p.name} <em>Lv.{lv}</em></b><small>{p.desc}</small>
+    <button type="button" className="pl-main" onClick={onOpen}><PlaceArt id={id} /><b>{p.name} <em>Lv.{lv}</em></b><small>{p.desc}</small>
       {id === 'room' && <small className="pl-stat">{MOOD[roomMood(g)]} · 청결 {clean(g)}</small>}</button>
     {placeBuilding(g, id) ? <div className="pl-build"><small>🏗️ Lv.{lv + 1} 공사 중 · {fmtLeft(placeLeft(g, id, now()))}</small>
       <button className="btn small" onClick={() => { let ok = false; act((s) => { ok = placeSkip(s, id); }); if (ok) cue('ssr'); else { cue('miss'); toast(`💎 ${placeSkipCost(g, id)} 필요`); } }}>💎{placeSkipCost(g, id)} 완료</button></div>
