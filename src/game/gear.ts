@@ -3,7 +3,8 @@
 // 칸마다 장비 하나를 장착: 장비 등급 = 칸 효과 세기(s.gear[칸]), 줄의 ◆ 개수 = 보너스.
 // 데이터: src/data/gearItems.ts
 import { GEAR } from '../data/gear';
-import { BAD, GEAR_DROP, GEAR_NAMES, GOOD, GRADES, RESULT_TIERS, UPGRADE } from '../data/gearItems';
+import { BAD, GEAR_DROP, GEAR_NAMES, GEAR_SHOP, GOOD, GRADES, RESULT_TIERS, UPGRADE } from '../data/gearItems';
+import { myLevel } from './level';
 import { rand } from './store';
 import { track } from './progress';
 import type { BonusKind, GameState, GearPiece } from './types';
@@ -70,6 +71,25 @@ export function giftPiece(s: GameState, grade: number): GearGain {
   const slots = openSlots(s);
   const p = addPiece(s, newPiece(s, slots[Math.floor(rand(s) * slots.length)] ?? 'mic', grade));
   return { slot: p.slot, grade: p.grade, id: p.id };
+}
+
+// ===== 업글 전 장비 사기 (용돈) =====
+export const shopPrice = (grade: number) => GEAR_SHOP.money[grade] ?? Infinity;
+export const shopOpen = (s: GameState, grade: number) => grade < 3 || myLevel(s) >= GEAR_SHOP.shopSsrLv;
+export const canBuyPiece = (s: GameState, slot: string, grade: number) => openSlots(s).includes(slot) && shopOpen(s, grade) && s.money >= shopPrice(grade);
+export function buyPiece(s: GameState, slot: string, grade: number) {
+  if (!canBuyPiece(s, slot, grade)) return null;
+  s.money -= shopPrice(grade);
+  return addPiece(s, newPiece(s, slot, grade));
+}
+/** 장비 업글이 생기기 전 세이브: 업글을 마친 장비로 옮겼으니, 바로 해 볼 수 있게 업글 전 장비를 선물로 */
+export function upgradeGift(s: GameState) {
+  if (s.flags.includes('gear_upgrade_gift') || !(s.gearBag ?? []).length) return;
+  s.flags.push('gear_upgrade_gift');
+  const top = Math.max(0, ...(s.gearBag ?? []).map((p) => p.grade));
+  for (const slot of ['mic', 'cam', 'light']) addPiece(s, newPiece(s, slot, top));
+  s.noticeQueue.push({ id: 'gear_upgrade_gift', title: '🎁 장비 업글 오픈 선물', speaker: '매니저',
+    body: `장비 강화가 '장비 업글'로 바뀌었어요! 지금 쓰던 장비는 업글을 마친 장비로 옮겨 두었어요.\n\n바로 해 볼 수 있게 업글 전 장비 3개(마이크 · 웹캠 · 조명)를 넣어 뒀어요. 장비 탭에서 줄을 골라 업글! 업글 전 장비는 방송이 끝나면 떨어지고, 장비 탭에서 용돈으로 살 수도 있어요.` });
 }
 
 // ===== 업글 =====

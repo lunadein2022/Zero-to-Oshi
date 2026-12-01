@@ -62,6 +62,8 @@ export const GEAR_DROP = {
   base: 1,
   goodGrade: 1,
 };
+/** 업글 전 장비 사기 (💰 용돈): 등급별 값 · 영웅은 방송인 레벨 shopSsrLv 부터 */
+export const GEAR_SHOP = { money: [50_000, 300_000, 2_000_000, 15_000_000], shopSsrLv: 40 };
 /** 콘서트 공연장 번호(0~)별 받는 장비 등급: 작은 공연장은 고급, 소공연장부터 희귀, 대극장부터 영웅 */
 export const CONCERT_GEAR = [1, 1, 2, 3, 3, 3, 3];
 

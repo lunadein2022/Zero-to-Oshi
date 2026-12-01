@@ -77,3 +77,30 @@ describe('장비 업글', () => {
     expect(glv(s, 'cam')).toBe(GRADES[0].power);
   });
 });
+
+describe('업글할 장비 얻기', async () => {
+  const { buyPiece, upgradeGift, shopPrice } = await import('./gear');
+  const { GEAR_SHOP } = await import('../data/gearItems');
+  it('업글 전 장비를 용돈으로 산다 (영웅은 방송인 레벨이 되어야)', () => {
+    const s = fresh(); s.lv = 1;
+    const m0 = s.money;
+    const p = buyPiece(s, 'mic', 1)!;
+    expect(pieceDone(p)).toBe(false);
+    expect(s.money).toBe(m0 - shopPrice(1));
+    expect(buyPiece(s, 'mic', 3)).toBeNull();
+    expect(GEAR_SHOP.money[3]).toBeGreaterThan(GEAR_SHOP.money[0] * 100);
+    s.money = 0;
+    expect(buyPiece(s, 'mic', 0)).toBeNull();
+  });
+  it('예전 세이브(업글을 마친 장비만 있음)는 업글 전 장비 3개를 한 번 받는다, 새 게임은 아니다', () => {
+    const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' });
+    const n0 = s.gearBag!.length;
+    upgradeGift(s);
+    expect(s.gearBag!.length).toBe(n0); // 새 게임
+    const o = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' });
+    delete o.gearBag; o.gearEquip = {}; o.gear = { mic: 10 }; o.flags = o.flags.filter((f) => f !== 'gear_upgrade_gift');
+    migrateGear(o); upgradeGift(o); upgradeGift(o);
+    expect(o.gearBag!.filter((p) => !pieceDone(p))).toHaveLength(3);
+    expect(o.noticeQueue.some((n) => n.id === 'gear_upgrade_gift')).toBe(true);
+  });
+});

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { CREW } from '../data/crew';
 import { BONUS_LABEL, CARD_DEF, CARD_IDS, FAN_BY_ID, GACHA, RARITY_COLOR } from '../data/fans';
 import { GEAR, GEAR_BY_ID } from '../data/gear';
-import { BAD, GOOD, UPGRADE } from '../data/gearItems';
-import { canFocus, canTap, equipPiece, equippedIn, focusPiece, gearName, gradeOf, lineFull, pieceById, pieceDone, resultOf, resultTier, scrapPiece, succ, tapCost, tapLine, type GearGain, type TapResult } from '../game/gear';
+import { BAD, GOOD, GRADES, UPGRADE } from '../data/gearItems';
+import { buyPiece, shopOpen, shopPrice, canFocus, canTap, equipPiece, equippedIn, focusPiece, gearName, gradeOf, lineFull, pieceById, pieceDone, resultOf, resultTier, scrapPiece, succ, tapCost, tapLine, type GearGain, type TapResult } from '../game/gear';
 import { createPortal } from 'react-dom';
 import { MODEL_COST, buyModel } from '../game/engine';
 import {
@@ -77,7 +77,16 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
       <div className="gear-detail up-detail" data-skin="panel">
         <div className="up-bag">
           <b>{d.name} 장비 {pieces.length}개 <small>{d.eff}</small></b>
-          {pieces.length === 0 && <small className="muted">방송이 끝나면 업글 전 장비가 떨어져요 · 콘서트를 하면 좋은 장비를 받아요</small>}
+          {!pieces.some((p) => !pieceDone(p)) && <small className="up-hint">업글할 장비가 없어요 · 방송이 끝나면 떨어지고, 아래에서 살 수도 있어요</small>}
+          <div className="up-shop">
+            <small>🛒 업글 전 장비 사기</small>
+            {GRADES.map((G, gi) => shopOpen(g, gi) && (
+              <button key={G.id} className="btn small" style={{ ['--gc' as string]: G.color }} disabled={d.ch > g.chapter} onClick={() => {
+                let p: GearPiece | null = null; act((s2) => { p = buyPiece(s2, d.id, gi); });
+                if (p) { cue('coin'); setSel((p as GearPiece).id); toast(`🛒 ${G.name} ${gearName(d.id, gi)} 구매! 줄을 골라 업글해요`); } else { cue('miss'); toast(`💰 ${won(shopPrice(gi))} 필요`); }
+              }}><em>{G.name}</em> {won(shopPrice(gi))}</button>
+            ))}
+          </div>
           <div className="up-chips">{pieces.map((p) => (
             <button key={p.id} className={'up-chip' + (p.id === cur?.id ? ' on' : '') + (g.gearEquip?.[p.slot] === p.id ? ' eq' : '')} style={{ ['--gc' as string]: gradeOf(p.grade).color }} onClick={() => setSel(p.id)}>
               <em>{gradeOf(p.grade).id}</em>{pieceDone(p) ? resultOf(p).join('·') : p.marks.some((m) => m.length) ? '업글 중' : '업글 전'}

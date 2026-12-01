@@ -330,7 +330,7 @@ export function RecapOverlay({ g, onNext, reduce }: { g: GameState; onNext: () =
 export type TabKey = 'gear' | 'cards' | 'home' | 'crew' | 'menu';
 export function TabBar({ tab, onTab, badges }: { tab: TabKey; onTab: (t: TabKey) => void; badges: Partial<Record<TabKey, boolean>> }) {
   const items: [TabKey, string, string, string][] = [
-    ['gear', '강화', 'tab_upgrade', 'tab_upgrade'],
+    ['gear', '장비', 'tab_upgrade', 'tab_upgrade'],
     ['cards', '뽑기', 'tab_cards', 'tab_cards'],
     ['home', '홈', 'tab_home', 'tab_home'],
     ['crew', '동료', 'tab_crew', 'tab_crew'],

@@ -5,7 +5,7 @@ import { GEAR, GEAR_FX } from '../data/gear';
 import { RULES } from '../data/rules';
 import { lessonBonus, lessonQuality, migrateLessons } from './lesson';
 import { clubBonus, levelGifts } from './stage';
-import { addPiece, gearBonus, migrateGear, newPiece } from './gear';
+import { addPiece, gearBonus, migrateGear, newPiece, upgradeGift } from './gear';
 import { BALANCE } from '../data/balance';
 import { persona } from './persona';
 import { rand } from './store';
@@ -573,6 +573,7 @@ export function initV3(s: GameState) {
   s.gear ??= {};
   for (const g of GEAR) if (g.item && s.items.includes(g.item) && !s.gear[g.id]) s.gear[g.id] = 1;
   migrateGear(s); // 예전 장비 레벨 → 장비 아이템
+  upgradeGift(s); // 업글 전 장비 선물 (한 번)
   s.research ??= { done: [], active: [] };
   migrateLessons(s); // 예전 단계식 레슨 → 레슨 맵
   s.cards ??= {};
@@ -607,6 +608,7 @@ export function initV3(s: GameState) {
 }
 export function welcomeGifts(s: GameState) {
   if (!(s.gearBag ?? []).length) addPiece(s, newPiece(s, 'mic', 0)); // 첫 장비: 업글 전 마이크 (튜토리얼)
+  if (!s.flags.includes('gear_upgrade_gift')) s.flags.push('gear_upgrade_gift'); // 새 게임은 업글 오픈 선물 대상이 아니다
   sendMail(s, 'welcome', '데뷔 축하 선물', '운영팀', { tickets: 10, stars: 500, hearts: 500 });
   sendMail(s, 'starter', '새싹 응원 패키지', '운영팀', { p: 6, hearts: 300 });
 }
