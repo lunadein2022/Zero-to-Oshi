@@ -1,7 +1,7 @@
 // 🚶 외출: 홈의 [외출] → 거리(건물을 눌러 이동) → 장소(실내 배경 · 캐릭터 방문 · 오른쪽에 할 일)
 // 거리 · 실내 그림은 src/data/outing.ts 에서 바꿔 끼운다. 그림이 없으면 임시 그림(건물 블록 · 그러데이션)으로 그린다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_STREET_BOARD, type OutDef, type OutPlace } from '../data/outing';
+import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_STREET_BOARD, OUT_STREET_ZOOM, type OutDef, type OutPlace } from '../data/outing';
 import { fmtLeft, now } from '../game/clock';
 import { PL, placeBuilding, placeLeft, placeLv, placeNext, placeOpen, placeSkip, placeSkipCost, placeUp, placeUpBlock, placesTick, type PlaceId } from '../game/places';
 import { agencyOpen, AGENCY } from '../game/agency';
@@ -49,7 +49,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
   };
   if (view === 'street') return <>
     <div className={'out-world tod-' + tod}>
-      <CoverBox ar={OUT_STREET_AR}>
+      <StreetStrip>
         {OUT_STREET_ART ? <img className="out-art" src={asset(OUT_STREET_ART)} alt="" draggable={false} /> : <TmpStreet />}
         {OUT_STREET_ART && <Billboard g={g} at={OUT_STREET_BOARD} small />}
         {OUT_PLACES.map((p) => { const lock = outLock(g, p.id); return <button key={p.id} type="button" className={'out-spot' + (lock ? ' locked' : '') + (OUT_STREET_ART ? '' : ' tmp')} onClick={() => go(p.id)}
@@ -57,7 +57,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
           {!OUT_STREET_ART && <TmpBuilding p={p} />}
           <span className="out-tag"><b>{p.name}</b><small>{lock ? `🔒 ${lock}` : spotState(g, p.id)}</small></span>
         </button>; })}
-      </CoverBox>
+      </StreetStrip>
       <div className="out-tint" />
     </div>
     <div className="outing at-street">
@@ -88,6 +88,23 @@ function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState
         <PlaceBody g={g} act={act} toast={toast} id={p.id} onGear={onGear} />
       </div>
     </div>
+  </>;
+}
+
+/** 거리 띠: 화면 높이에 맞춰 그리고(조금 확대) 옆으로 밀어서 본다. 마지막 위치를 기억한다 */
+let streetScroll = 0;
+function StreetStrip({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: true });
+  const look = () => { const el = ref.current; if (!el) return; streetScroll = el.scrollLeft; setEdge({ l: el.scrollLeft > 8, r: el.scrollLeft < el.scrollWidth - el.clientWidth - 8 }); };
+  useEffect(() => { const el = ref.current; if (el) { el.scrollLeft = streetScroll; look(); } }, []);
+  const go = (d: number) => { const el = ref.current; if (el) { cue('tap'); el.scrollBy({ left: d * el.clientWidth * 0.6, behavior: 'smooth' }); } };
+  return <>
+    <div ref={ref} className="out-scroll" onScroll={look}>
+      <div className="out-strip" style={{ height: `${OUT_STREET_ZOOM * 100}%`, top: `${-(OUT_STREET_ZOOM - 1) * 50}%`, aspectRatio: String(OUT_STREET_AR) }}>{children}</div>
+    </div>
+    {edge.l && <button type="button" className="out-arrow l" onClick={() => go(-1)} aria-label="왼쪽으로">‹</button>}
+    {edge.r && <button type="button" className="out-arrow r" onClick={() => go(1)} aria-label="오른쪽으로">›</button>}
   </>;
 }
 

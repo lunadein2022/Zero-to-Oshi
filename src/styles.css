@@ -1999,3 +1999,10 @@ button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
 .out-board.small .ob-run span { font-size: clamp(9px, 2vh, 15px); color: #fff4c8; }
 @keyframes ob-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .ob-run { animation: none; } }
+/* 옆으로 밀어 보는 거리 띠 */
+.out-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.out-scroll::-webkit-scrollbar { display: none; }
+.out-strip { position: relative; width: auto; }
+.out-arrow { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 40px; height: 64px; border: 0; border-radius: 14px; background: rgba(16, 16, 26, .55); color: #fff; font: 700 34px/1 var(--body, sans-serif); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); animation: out-arrow 1.6s ease-in-out infinite; }
+.out-arrow.l { left: calc(var(--safe-l, 0px) + 8px); } .out-arrow.r { right: calc(var(--safe-r, 0px) + 8px); }
+@keyframes out-arrow { 50% { opacity: .65; } }
