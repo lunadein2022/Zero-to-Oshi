@@ -6,7 +6,7 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { cancelUpcomingHits, drum, hitAt, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio } from './audio';
+import { cancelUpcomingHits, drum, hitAt, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio, onVisibility } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
@@ -59,6 +59,11 @@ let stopSong: (() => void) | null = null;
 /** 앱 시작 때 한 번. 돌려준 함수로 구독을 끊는다 */
 export function startSoundManager() {
   window.addEventListener('pointerdown', onPointerDown, true);
+  // iPhone 은 손을 뗄 때 · 클릭 · 키 입력에서만 소리를 허락한다: 그때마다 오디오를 깨운다
+  const wake = () => unlockAudio();
+  for (const ev of ['touchend', 'click', 'keydown'] as const) window.addEventListener(ev, wake, true);
+  const vis = () => onVisibility(document.hidden);
+  document.addEventListener('visibilitychange', vis);
   const offs = [
     on('ui:scene', (e) => { scene = e.scene; if (e.phase) phase = e.phase; apply(); }),
     on('phase:change', (e) => { phase = e.to; apply(); }),
@@ -72,5 +77,5 @@ export function startSoundManager() {
     on('song:stop', () => { stopSong?.(); stopSong = null; }),
     on('sync:clicks', (e) => { stopSong?.(); stopSong = playClicks(e.n, e.interval, e.onReady); }),
   ];
-  return () => { window.removeEventListener('pointerdown', onPointerDown, true); offs.forEach((off) => off()); };
+  return () => { window.removeEventListener('pointerdown', onPointerDown, true); for (const ev of ['touchend', 'click', 'keydown'] as const) window.removeEventListener(ev, wake, true); document.removeEventListener('visibilitychange', vis); offs.forEach((off) => off()); };
 }

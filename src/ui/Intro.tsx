@@ -1,3 +1,4 @@
+import { audioUnlocked } from '../managers/audio';
 import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
@@ -19,9 +20,17 @@ const TITLE_SEQ: { expr: Expr; pose?: Pose; motion: string }[] = [
   { expr: 'laugh', motion: 'm-bounce' },
   { expr: 'neutral', pose: 'cheer', motion: 'm-jump' },
 ];
-export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed, reduce }: {
-  save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean; reduce: boolean;
+export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed, reduce, soundOn = true }: {
+  save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean; reduce: boolean; soundOn?: boolean;
 }) {
+  // 브라우저는 화면을 한 번 만지기 전엔 소리를 못 낸다: 그동안 '눌러서 음악 켜기' 안내
+  const [mute, setMute] = useState(() => soundOn && !audioUnlocked());
+  useEffect(() => {
+    if (!mute) return;
+    const off = () => setMute(false);
+    window.addEventListener('pointerup', off, { once: true });
+    return () => window.removeEventListener('pointerup', off);
+  }, [mute]);
   // 1.5초마다 표정 · 포즈가 바뀌고, 3초(두 번)마다 다음 캐릭터로
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -67,6 +76,7 @@ export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstal
         </div>
       </nav>
       <div className="title-dots">{CHARACTERS.map((x, i) => <i key={x.id} className={i === ci ? 'on' : ''} />)}</div>
+      {mute && <button type="button" className="title-sound" data-sfx="off" onClick={() => setMute(false)}>🔊 화면을 누르면 음악이 나와요</button>}
     </div>
   );
 }

@@ -243,7 +243,7 @@ export default function App() {
   if (view === 'title' || (view === 'game' && !g)) {
     return (
       <div className="app">
-        <Title save={g} installed={installed} reduce={reduce}
+        <Title save={g} installed={installed} reduce={reduce} soundOn={meta.settings.sound !== false}
           onContinue={() => { setView('game'); setTab('home'); }}
           onNew={() => setView('debut')}
           onEndings={() => setView('endings')}

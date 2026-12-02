@@ -58,13 +58,29 @@ export function setVolumes(bgm: number, fx: number) {
   if (bgmEl && !fading) setVol(bgmEl, bgmTarget * bgmVol);
 }
 export function unlockAudio() {
-  if (unlocked) return;
+  if (unlocked) { kickAudio(); return; }
   unlocked = true;
   ac();
   preloadSamples();
   if (bgmEl) setVol(bgmEl, volOf(bgmEl)); // 오디오가 생겼으니 배경음악을 Web Audio 크기 조절로 옮긴다
-  if (enabled && bgmEl) bgmEl.play().catch(() => {});
+  kickAudio();
 }
+/**
+ * 사용자가 화면을 만질 때마다: 멈춰 있는 오디오를 다시 깨운다.
+ * - iPhone Safari 는 터치를 '뗄 때'(touchend · click)만 소리를 허락하고, 처음 시도가 막히면 그대로 멈춰 있다 → 매번 다시 시도
+ * - 오디오 장치(AudioContext)가 잠들어 있으면 배경음악도 Web Audio 로 흐르므로 같이 소리가 안 난다 → resume
+ */
+export function kickAudio() {
+  if (!unlocked || document.hidden) return;
+  if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
+  if (enabled && bgmEl && bgmEl.paused) bgmEl.play().catch(() => {});
+}
+/** 앱이 뒤로 가면(홈 화면 · 다른 앱) 배경음악을 멈추고, 돌아오면 다시 */
+export function onVisibility(hidden: boolean) {
+  if (hidden) { bgmEl?.pause(); return; }
+  kickAudio();
+}
+export const audioUnlocked = () => unlocked;
 
 // ===== 녹음 효과음 (public/audio/sfx, 사용자가 준 파일을 앞 무음을 잘라 넣었다) =====
 // hit: 카툰 '퍽' (리듬 타격음 기본) · pop1~3: 반짝 '퐁' 세 음 (리듬 '반짝' 타격음 · 애교 탭, 차례로 올라간다)

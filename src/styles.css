@@ -2021,3 +2021,6 @@ button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
 .news-list li p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: #5d5478; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .dm-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px; } .dm-tools small { color: #8a80a8; font-size: 11px; }
 .hud-mylv .ml-cap { font: 9.5px/1 var(--body, sans-serif); color: #9a6a10; margin: 0 1px 0 1px; letter-spacing: -.02em; }
+/* 타이틀: 첫 터치 전 '음악 켜기' 안내 */
+.title-sound { position: absolute; z-index: 5; right: 16px; bottom: calc(12px + var(--safe-b, 0px)); padding: 6px 14px; border-radius: 99px; background: rgba(20, 12, 40, .62); color: #fff; font: 12.5px var(--font); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .6); animation: title-sound 1.8s ease-in-out infinite; }
+@keyframes title-sound { 50% { opacity: .6; } }
