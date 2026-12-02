@@ -139,10 +139,11 @@ export function Debut({ onStart, onBack, reduce }: {
     }
     setRolling(fields);
     cue('card');
+    const done = new Set<Field>(); // 멈춘 칸은 더 돌리지 않는다 (안 그러면 화면엔 돌던 값이 남고 실제 설정은 다르다)
     const id = window.setInterval(() => {
       setSpin((sp) => {
         const n = { ...sp };
-        for (const f of fields) n[f] = pick(FIELDS.find((x) => x.k === f)!.pool(c.male));
+        for (const f of fields) if (!done.has(f)) n[f] = pick(FIELDS.find((x) => x.k === f)!.pool(c.male));
         return n;
       });
       cue('blip', 300 + Math.random() * 500);
@@ -151,6 +152,7 @@ export function Debut({ onStart, onBack, reduce }: {
     fields.forEach((f, i) => {
       window.setTimeout(() => {
         cue('hit', i + 1);
+        done.add(f);
         setRolling((r) => r.filter((x) => x !== f));
         setSpin((sp) => ({ ...sp, [f]: null }));
         if (i === fields.length - 1) {
