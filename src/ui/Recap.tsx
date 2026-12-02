@@ -3,7 +3,8 @@
 // 이 기능 이전 기록에는 없는 값은 '—', 실제 0 은 0 으로 보여 준다.
 import { GearGains } from './Pages';
 import type { GearGain } from '../game/gear';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { cue } from './cue';
 import { createPortal } from 'react-dom';
 import { CHAR_BY_ID } from '../data/characters';
 import type { GameState, GrowthSnap, LogEntry } from '../game/types';
@@ -20,6 +21,7 @@ const signed = (v: number) => (v > 0 ? `+${v.toLocaleString()}명` : v < 0 ? `�
 
 export function StreamRecap({ g, log, onNext, nextLabel = '저녁으로', reduce }: { g: GameState; log: LogEntry; onNext: () => void; nextLabel?: string; reduce: boolean }) {
   const [tab, setTab] = useState(0);
+  useEffect(() => { const t = window.setTimeout(() => cue('victory'), 250); return () => clearTimeout(t); }, []); // 방종 결산: 승리 징글 (사용자가 준 Victory)
   const ch = CHAR_BY_ID[log.outfit] ?? CHAR_BY_ID.luna;
   const room = log.topic === 'game'; // B: 방송실 기록 분위기 · A: 콘서트 포스터
   const grade = log.grade ?? DASH;

@@ -77,6 +77,15 @@ describe('사운드 매니저', () => {
     expect(bgmFor('game', 'live')).toBe('live');
     expect(bgmFor('game', 'evening')).toBe('room');
   });
+  it('외출 · 합방 · 위기 곡: 방송 · 합방이 외출 · 위기보다 먼저, 타이틀은 언제나 기본 곡', async () => {
+    const { bgmFor } = await import('../managers/soundManager');
+    expect(bgmFor('game', 'day', 'outing')).toBe('street');
+    expect(bgmFor('game', 'collab', null)).toBe('collab');
+    expect(bgmFor('game', 'day', 'crisis')).toBe('crisis');
+    expect(bgmFor('game', 'live', 'crisis')).toBe('live');
+    expect(bgmFor('game', 'collab', 'outing')).toBe('collab');
+    expect(bgmFor('title', 'day', 'outing')).toBe('room');
+  });
 });
 
 describe('소리는 사운드 매니저만', () => {
@@ -89,7 +98,7 @@ describe('소리는 사운드 매니저만', () => {
     const { CUES } = await import('../managers/soundManager');
     const names = ['tap', 'chat', 'hit', 'miss', 'block', 'follow', 'tip', 'combo', 'perfect', 'good', 'card', 'raid', 'levelup', 'grade', 'coin', 'mission', 'live', 'blip', 'gachaSpin', 'boing', 'shower', 'ssr',
       'rPerfect', 'rGreat', 'rGood', 'rMiss', 'mPop', 'mBlast', 'mFail', 'tRight', 'tWrong', 'tClear', 'burst', 'drum', 'rHit',
-      'toon', 'smack', 'collect', 'redeem', 'bonus', 'pop', 'slam', 'reveal', 'swipe'];
+      'toon', 'smack', 'collect', 'redeem', 'bonus', 'pop', 'slam', 'reveal', 'swipe', 'fanfare', 'victory'];
     expect(Object.keys(CUES).sort()).toEqual(names.sort());
   });
 });

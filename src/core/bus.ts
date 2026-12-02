@@ -27,13 +27,13 @@ export interface GameEvents {
   'sync:clicks': { n: number; interval: number; onReady: (heard: (i: number) => number) => void };
   'settings:audio': { sound: boolean; voice: boolean; bgm: number; sfx: number }; // 크기는 0~1
   // 화면 쪽에서 알리는 장면 (매니저가 배경음악 등을 고른다)
-  'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase };
+  'ui:scene': { scene: 'title' | 'game' | 'finale' | 'silent'; phase?: Phase; mood?: 'outing' | 'crisis' | null };
 }
 export type GameEvent = keyof GameEvents;
 /** 효과음 이름 (사운드 매니저가 소리로 바꾼다) */
 export type SoundCue =
   | 'tap' | 'chat' | 'hit' | 'miss' | 'block' | 'follow' | 'tip' | 'combo' | 'perfect' | 'good' | 'card' | 'raid'
-  | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr'
+  | 'levelup' | 'grade' | 'coin' | 'mission' | 'live' | 'blip' | 'gachaSpin' | 'boing' | 'shower' | 'ssr' | 'fanfare' | 'victory'
   // 미니게임: 리듬(r) · 굿즈 맞추기(m) · 글자 퍼즐(t) 각각 다른 소리, 콤보 폭발(burst)
   | 'rPerfect' | 'rGreat' | 'rGood' | 'rMiss' | 'mPop' | 'mBlast' | 'mFail' | 'tRight' | 'tWrong' | 'tClear' | 'burst'
   // 리듬 게임 드럼 타격음: arg = '종류:세기:곡 안 박자 시각' (src/managers/audio.ts drum)

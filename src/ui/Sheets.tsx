@@ -292,7 +292,7 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
     return () => clearTimeout(t);
   }, [open, intro, sp, res]);
   const all = open >= res.length;
-  useEffect(() => { if (all && res.length > 1 && best !== 'R') cue('shower', 1); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (all && res.length > 1 && best !== 'R') cue('shower', 1); if (all && (best !== 'R' || res.length > 1)) cue('fanfare'); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={'pull-reveal best-' + best + (res.length > 1 ? ' ten' : ' one')} onClick={() => { if (!all && sp < 0 && !intro) setOpen(res.length); }}>
       {intro && (

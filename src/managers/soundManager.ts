@@ -6,19 +6,27 @@
 import { on, type SoundCue } from '../core/bus';
 import { SONGS } from '../data/songs';
 import type { Phase } from '../game/types';
-import { cancelUpcomingHits, drum, hitAt, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio, onVisibility } from './audio';
+import { cancelUpcomingHits, drum, hitAt, type HitSe, playBgm, playSample, pop, sparkHit, toonHit, playClicks, playSong, playTrack, preloadTrack, say, setSoundEnabled, setVoiceEnabled, setVolumes, sfx, unlockAudio, onVisibility, type BgmName } from './audio';
 
 type Scene = 'title' | 'game' | 'finale' | 'silent';
 let scene: Scene = 'title';
 let phase: Phase | null = null;
+let mood: 'outing' | 'crisis' | null = null;
 
-export function bgmFor(sc: Scene, ph: Phase | null): 'room' | 'live' | 'finale' | '' {
+/**
+ * 곡 고르기: 마지막 무대 > 방송 · 합방 > 외출 · 위기 > 기본(타이틀 · 홈 = ON AIR 곡)
+ * - 외출(거리 · 장소): Sunny Afternoon Walk · 합방: Rivalry Rumble · 위기(번아웃 등): Rainy Window Hope
+ */
+export function bgmFor(sc: Scene, ph: Phase | null, md: 'outing' | 'crisis' | null = null): BgmName {
   if (sc === 'finale') return 'finale';
   if (sc === 'silent') return '';
   if (sc === 'game' && ph === 'live') return 'live';
+  if (sc === 'game' && ph === 'collab') return 'collab';
+  if (sc === 'game' && md === 'outing') return 'street';
+  if (sc === 'game' && md === 'crisis') return 'crisis';
   return 'room';
 }
-const apply = () => playBgm(bgmFor(scene, phase));
+const apply = () => playBgm(bgmFor(scene, phase, mood));
 
 /** 효과음 이름 → 소리. 모든 이름이 빠짐없이 있어야 한다(타입 검사) */
 export const CUES: Record<SoundCue, (arg?: number | string) => void> = {
@@ -27,6 +35,7 @@ export const CUES: Record<SoundCue, (arg?: number | string) => void> = {
   card: () => sfx.card(), raid: () => sfx.raid(), levelup: () => sfx.levelup(), grade: (g) => sfx.grade(String(g ?? 'B')), coin: () => sfx.coin(),
   mission: () => { if (!playSample('msg1')) sfx.mission(); }, live: () => sfx.live(), blip: (p) => sfx.blip(Number(p ?? 300)), gachaSpin: (b) => sfx.gachaSpin(!!b),
   boing: (k) => sfx.boing(Number(k ?? 0)), shower: (a) => sfx.shower(Number(a ?? 1)), ssr: () => sfx.ssr(),
+  fanfare: () => { if (!playSample('fanfare')) sfx.ssr(); }, victory: () => { if (!playSample('victory')) sfx.levelup(); },
   rPerfect: (c) => sfx.rPerfect(Number(c ?? 0)), rGreat: (c) => sfx.rGreat(Number(c ?? 0)), rGood: () => sfx.rGood(), rMiss: () => sfx.rMiss(),
   mPop: (a) => { const [ch, co] = String(a ?? '1:0').split(':').map(Number); sfx.mPop(ch || 1, co || 0); }, mBlast: () => sfx.mBlast(), mFail: () => sfx.mFail(),
   tRight: (c) => sfx.tRight(Number(c ?? 0)), tWrong: () => sfx.tWrong(), tClear: () => sfx.tClear(), burst: (n) => sfx.burst(Number(n ?? 2)),
@@ -65,7 +74,7 @@ export function startSoundManager() {
   const vis = () => onVisibility(document.hidden);
   document.addEventListener('visibilitychange', vis);
   const offs = [
-    on('ui:scene', (e) => { scene = e.scene; if (e.phase) phase = e.phase; apply(); }),
+    on('ui:scene', (e) => { scene = e.scene; if (e.phase) phase = e.phase; if (e.mood !== undefined) mood = e.mood; apply(); }),
     on('phase:change', (e) => { phase = e.to; apply(); }),
     on('sound', (e) => CUES[e.cue]?.(e.arg)),
     on('sound:hitAt', (e) => e.done(hitAt(e.kit, e.type, e.at, e.drum))),

@@ -72,6 +72,7 @@ pnpm check      # 타입체크 + 테스트 + 밸런스 한 번에
 - **데이터 분리**: 가격 · 확률 · 보상 · 비용 · 쿨타임 · 미니게임 난이도 같은 숫자는 `public/data/balance.json` 하나에 있다. 게임이 켜질 때 배포된 최신 파일을 받아 적용하므로 수치만 바꿀 때는 JSON만 고쳐 올린다(`src/data/balance.ts`).
 - **상태 머신**: 하루 진행 단계(낮 → 방송 준비 → 라이브/합방 → 결산 → 저녁 → 밤)는 `src/game/fsm.ts`의 전환표로만 바꾼다(`goPhase`). 표에 없는 전환은 기록되고 테스트에서 잡힌다.
 - **이벤트 버스 · 매니저**: 게임 로직은 일어난 일만 알리고(`src/core/bus.ts`: 단계 전환 · 방송 시작/종료 · 레벨업 · 위기 · 합방), 사운드 같은 매니저(`src/managers/`)가 구독해서 반응한다. 기능을 더할 때 로직 코드 대신 구독자를 더한다.
+- **배경음악 · 장면별 곡** (`src/managers/soundManager.ts` 의 `bgmFor`): 타이틀 · 홈 = ON AIR 곡(`bgm_room`), 라이브 = `bgm_live`, 합방 = `bgm_collab`(Rivalry Rumble), 외출 거리 · 장소 = `bgm_street`(Sunny Afternoon Walk), 위기(번아웃 등) = `bgm_crisis`(Rainy Window Hope), 마지막 무대 = `bgm_finale`. 효과음 `sfx/fanfare`(뽑기 결과, Magical Reveal) · `sfx/victory`(방종 결산, Victory). 곡은 모두 제작자가 Suno로 만들어 준 것이다. 브라우저는 첫 터치 전엔 소리를 못 내므로 타이틀에 '음악 켜기' 안내가 뜨고, 앱이 뒤로 가면 음악을 멈춘다.
 - **소리는 사운드 매니저만**: 화면(`src/ui`)은 소리 모듈을 직접 부르지 않는다. 효과음 · 음성은 `src/ui/cue.ts`의 `cue('levelup')` · `voice(...)`로 알리고, 버튼 '톡' 소리는 매니저가 모든 버튼에서 알아서 낸다(다른 소리는 `data-sfx="이름"`, 끄려면 `data-sfx="off"`). 배경음악 · 리듬 곡 · 소리 설정도 매니저가 맡는다(`src/managers/soundManager.ts`, 합성은 `src/managers/audio.ts`). 테스트가 이 규칙을 지킨다.
 
 ```

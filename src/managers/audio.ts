@@ -88,14 +88,15 @@ export const audioUnlocked = () => unlocked;
 // collect: 반짝 줍기 (보상 받기) · tip: 후원 '띠링' · reveal: 공개 (뽑기 결과 · 업글 결과)
 // swipe: '휙' (리듬 플릭 · 굿즈 밀어 바꾸기)
 // redeem: 교환 '찰랑' (사기 · 제작 · 레슨 시작) · bonus: 보너스 저장 (강화 · 완료) · msg1: 미션 달성 알림 · msg2: 팔로우 알림
-export type Sample = 'swipe' | 'hit' | 'pop1' | 'pop2' | 'pop3' | 'smack' | 'slam' | 'collect' | 'tip' | 'reveal' | 'redeem' | 'bonus' | 'msg1' | 'msg2';
+export type Sample = 'swipe' | 'hit' | 'pop1' | 'pop2' | 'pop3' | 'smack' | 'slam' | 'collect' | 'tip' | 'reveal' | 'redeem' | 'bonus' | 'msg1' | 'msg2' | 'fanfare' | 'victory';
 const SAMPLE_FILE: Record<Sample, string> = {
   swipe: 'swipe.wav', hit: 'hit.wav', pop1: 'pop1.wav', pop2: 'pop2.wav', pop3: 'pop3.wav', smack: 'smack.mp3', slam: 'slam.mp3', collect: 'collect.mp3', tip: 'tip.mp3',
   reveal: 'reveal.mp3', redeem: 'redeem.mp3', bonus: 'bonus.mp3', msg1: 'msg1.mp3', msg2: 'msg2.mp3',
+  fanfare: 'fanfare.mp3', victory: 'victory.mp3', // 사용자가 준 곡: 뽑기 결과 반짝 팡파레 · 방종 결산 승리 징글
 };
 /** 파일마다 크기 맞춤 (모두 -1dBFS 로 맞춘 뒤, 들리는 크기를 비슷하게) */
 const SAMPLE_GAIN: Record<Sample, number> = {
-  swipe: 0.8, hit: 0.85, pop1: 1, pop2: 1, pop3: 1, smack: 0.75, slam: 0.7, collect: 0.95, tip: 0.85, reveal: 0.9, redeem: 0.95, bonus: 0.8, msg1: 0.9, msg2: 0.9,
+  swipe: 0.8, hit: 0.85, pop1: 1, pop2: 1, pop3: 1, smack: 0.75, slam: 0.7, collect: 0.95, tip: 0.85, reveal: 0.9, redeem: 0.95, bonus: 0.8, msg1: 0.9, msg2: 0.9, fanfare: 0.75, victory: 0.7,
 };
 const POPS: Sample[] = ['pop1', 'pop2', 'pop3'];
 /** 지금 연주 중인 리듬 곡이 시작된 오디오 시각 (곡이 없으면 null) */
@@ -304,7 +305,8 @@ export const sfx = {
 };
 
 // ===== BGM =====
-export function playBgm(name: 'room' | 'live' | 'finale' | '') {
+export type BgmName = 'room' | 'live' | 'finale' | 'street' | 'collab' | 'crisis' | '';
+export function playBgm(name: BgmName) {
   if (name === bgmName) return;
   bgmName = name;
   const prev = bgmEl;
@@ -315,7 +317,7 @@ export function playBgm(name: 'room' | 'live' | 'finale' | '') {
   setVol(el, 0);
   bgmEl = el;
   if (enabled && unlocked) el.play().catch(() => {});
-  bgmTarget = name === 'live' ? 0.32 : 0.38;
+  bgmTarget = name === 'live' || name === 'collab' ? 0.32 : 0.38;
   fade(el, bgmTarget * bgmVol, 700);
 }
 let bgmTarget = 0.38;

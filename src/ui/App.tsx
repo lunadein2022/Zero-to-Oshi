@@ -146,8 +146,9 @@ export default function App() {
   useEffect(() => { document.documentElement.style.setProperty('--av-filter', g ? avatarStyle(g) : 'none'); }, [g?.equip]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (g && view === 'game') { const t = window.setTimeout(() => voice(g.outfit, 'hello', 0), 900); return () => clearTimeout(t); } }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // 배경음악은 사운드 매니저가 고른다: 여기서는 지금 장면만 알린다
+  const bgmMood: 'outing' | 'crisis' | null = outing && tab === 'home' ? 'outing' : g?.crisis ? 'crisis' : null;
   const scene = !g || view !== 'game' ? 'title' : g.ending?.kind === 'true' || finale ? 'finale' : g.ending ? 'silent' : 'game';
-  useEffect(() => { emit('ui:scene', { scene, phase: gRef.current?.phase }); }, [scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { emit('ui:scene', { scene, phase: gRef.current?.phase, mood: bgmMood }); }, [scene, bgmMood]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 접속 출석 (게임 화면 진입 시)
   useEffect(() => {
