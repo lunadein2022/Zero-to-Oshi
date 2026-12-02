@@ -4,6 +4,7 @@
 export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '3.57', date: '2026-12-02', notes: ['새 타이틀에서 방송 시작을 누르면 첫 데뷔 또는 저장된 게임으로 들어가요.'] },
   {
     version: '3.57', date: '2026-12-02',
     notes: [
