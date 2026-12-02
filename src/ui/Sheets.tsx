@@ -341,7 +341,7 @@ export function PullReveal({ res, onClose, onAgain, canAgain }: { res: PullResul
 // ===================================================================
 // 튜토리얼 가이드 (손가락 + 말풍선, 화면 조작은 막지 않음)
 // ===================================================================
-export function Guide({ text, target, onSkip }: { text: string; target: string; onSkip: () => void }) {
+export function Guide({ text, target, onSkip, skipLabel = '건너뛰기' }: { text: string; target: string; onSkip: () => void; skipLabel?: string }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [boxH, setBoxH] = useState(120);
@@ -382,7 +382,7 @@ export function Guide({ text, target, onSkip }: { text: string; target: string; 
       <div className="guide-box" ref={box} style={style}>
         <img src={asset('comp_manager')} alt="" />
         <div className="bubble">
-          <small>가이드 · 한별 <button className="guide-skip" onClick={onSkip}>건너뛰기</button></small>
+          <small>가이드 · 한별 <button className="guide-skip" onClick={onSkip}>{skipLabel}</button></small>
           <p>{text}</p>
         </div>
       </div>

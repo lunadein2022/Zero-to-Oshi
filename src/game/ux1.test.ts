@@ -37,3 +37,43 @@ describe('💌 DM 모두 읽음', () => {
     expect(s.dms![1].reply).toBe(0);
   });
 });
+
+describe('튜토리얼 순서 바꾸기 (첫 방송 먼저)', () => {
+  it('새 게임은 0부터, 예전 순서로 진행 중이던 저장은 같은 안내로 옮긴다', async () => {
+    const { initV3 } = await import('./progress');
+    const s = fresh();
+    expect(s.tut).toBe(0);
+    expect(s.flags.filter((f) => f === 'tut_v2').length).toBe(1);
+    const old = fresh();
+    old.flags = old.flags.filter((f) => f !== 'tut_v2');
+    old.tut = 9; // 예전: 첫 방송 안내
+    initV3(old);
+    expect(old.tut).toBe(1);
+    const old2 = fresh();
+    old2.flags = old2.flags.filter((f) => f !== 'tut_v2');
+    old2.tut = 1; // 예전: 우편 안내
+    initV3(old2);
+    expect(old2.tut).toBe(2);
+    initV3(old2); // 두 번 불러도 그대로
+    expect(old2.tut).toBe(2);
+  });
+});
+
+describe('기능 해금 안내', () => {
+  it('튜토리얼 중엔 없고, 끝나면 하나씩 · 본 것은 다시 안 나온다 · 조건이 안 되면 건너뛴다', async () => {
+    const { nextGuide, markGuide } = await import('./guides');
+    const s = fresh();
+    expect(nextGuide(s)).toBeNull();
+    s.tut = 99;
+    expect(nextGuide(s)?.id).toBe('out');
+    markGuide(s, 'out');
+    expect(nextGuide(s)?.id).toBe('phone');
+    markGuide(s, 'phone');
+    expect(nextGuide(s)).toBeNull(); // 1일차: 내 레벨 안내는 2일차부터
+    s.day = 3;
+    expect(nextGuide(s)?.id).toBe('mylv');
+    markGuide(s, 'mylv'); markGuide(s, 'mylv');
+    expect(s.flags.filter((f) => f === 'guide_mylv').length).toBe(1);
+    expect(nextGuide(s)?.id).toBe('setup');
+  });
+});

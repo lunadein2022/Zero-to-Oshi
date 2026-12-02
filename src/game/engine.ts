@@ -50,6 +50,7 @@ export function newGame(opts: { name: string; outfit: Outfit; favorite: Skill; r
   initV3(g);
   if (opts.profile) g.profile = opts.profile;
   g.tut = 0;
+  if (!g.flags.includes('tut_v2')) g.flags.push('tut_v2'); // 새 튜토리얼 순서 (첫 방송 먼저)
   g.idleAt = Date.now();
   welcomeGifts(g);
   checkLogin(g);

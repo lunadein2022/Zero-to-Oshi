@@ -45,7 +45,7 @@ export function Hud({ g, onProfile, onMyLevel, onGems }: { g: GameState; onProfi
           <span>{titleName(g, g.title) ? `🏅 ${titleName(g, g.title)}` : tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
           <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
-        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="👑 내 레벨: 성장의 중심 (조건을 채워 직접 올림)"><img src={asset('cur_crown')} alt="" /><span className="ml-cap">내 레벨</span><b>{ovLv(g)}</b></button>
+        <button type="button" data-tut="mylv" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="👑 내 레벨: 성장의 중심 (조건을 채워 직접 올림)"><img src={asset('cur_crown')} alt="" /><span className="ml-cap">내 레벨</span><b>{ovLv(g)}</b></button>
         <div className="hud-day" title={calLabel(g.day)}><b>{calOf(g.day).month}월</b><span>{calOf(g.day).year}년차</span></div>
       </div>
       <div className="hud-cur">
@@ -240,8 +240,8 @@ export function CrisisCard({ g, act, toast }: { g: GameState; act: Act; toast: (
 // ===================================================================
 // 페이즈 패널 (낮 · 방송 준비 · 저녁 · 밤)
 // ===================================================================
-export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, onEvening, onEnergy, msg }: {
-  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip?: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void;
+export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, onEvening, onEnergy, onSetup, msg }: {
+  g: GameState; onDay: (id: string) => void; onLive: (t: Topic) => void; onSkip?: () => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void; onSetup?: () => void;
   onEvening: (id: string, arg: EveningPick) => void; onSleep?: () => void; msg: string | null;
 }) {
   // 실제 시간: 홈은 늘 같은 판. 위엔 ⚡ 에너지 · 방송, 아래엔 현생 · 활동 (활동마다 쿨타임)
@@ -251,7 +251,7 @@ export function PhasePanel({ g, onDay, onLive, onFinale, onChallenge, onCollab, 
   return (
     <div className="phase-panel hub-panel" data-skin="panel">
       <EventStrip />
-      <StudioRow g={g} onLive={onLive} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} onEnergy={onEnergy} />
+      <StudioRow g={g} onLive={onLive} onFinale={onFinale} onChallenge={onChallenge} onCollab={onCollab} onEnergy={onEnergy} onSetup={onSetup} />
       <ActivityTabs g={g} onDay={onDay} onEvening={onEvening} msg={msg} />
     </div>
   );
@@ -271,7 +271,7 @@ function EnergyBuy({ g, onBuy }: { g: GameState; onBuy?: () => void }) {
   if (left <= 0 || !onBuy) return null;
   return <button type="button" className="btn small energy-buy" onClick={onBuy}>💎{energyGemCost(g)} 가득 충전 <small>오늘 {left}번</small></button>;
 }
-function StudioRow({ g, onLive, onFinale, onChallenge, onCollab, onEnergy }: { g: GameState; onLive: (t: Topic) => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void }) {
+function StudioRow({ g, onLive, onFinale, onChallenge, onCollab, onEnergy, onSetup }: { g: GameState; onLive: (t: Topic) => void; onFinale: () => void; onChallenge: (v: boolean) => void; onCollab: () => void; onEnergy?: () => void; onSetup?: () => void }) {
   const topic = autoTopic(g); // 방송 종류는 고르지 않는다 (채팅 분위기만 정함)
   const q = baseQuality(g, topic);
   const stars = Math.max(1, Math.min(5, Math.round(q * 3.2)));
@@ -292,10 +292,11 @@ function StudioRow({ g, onLive, onFinale, onChallenge, onCollab, onEnergy }: { g
       </div>
       {streamsToday(g) > 0 && <small className="hub-fatigue">오늘 {streamsToday(g) + 1}번째 방송 · 시청자 피로로 새 시청자 · 수익 ×{fatigue(g)}</small>}
       <div className="studio-row">
-        <span className="stars">{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
+        <span className="stars" title="오늘 컨디션으로 예상하는 방송 품질 (멘탈 · 체력 · 현생 · 장비 · 응원단)"><span className="stars-row">{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span><em className="stars-cap">예상 품질</em></span>
+        {onSetup && (g.tut ?? 99) >= 99 && <button className="btn small setup-go" data-tut="setup-go" onClick={onSetup}>📺 세팅</button>}
         {g.promise && <span className="promise ok">🤙 약속한 방송</span>}
         {no >= 3 && <button className={'challenge' + (g.challengeNext ? ' on' : '')} onClick={() => { onChallenge(!g.challengeNext); }}>🔥 도전 {g.challengeNext ? 'ON' : 'OFF'}</button>}
-        {npcCollabOpen(g) && <button className="btn small collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>⚔️ 합방</button>}
+        {npcCollabOpen(g) && <button className="btn small collab-go" data-tut="collab-go" disabled={!canCollab(g)} onClick={() => { onCollab(); }}>⚔️ 합방</button>}
       </div>
       {ready && !g.finaleDone && <button className="btn finale" data-skin="btn_finale" onClick={onFinale}>✦ 대형 기념 라이브 ✦</button>}
       <button className={'btn live big' + (canStream(g, topic) ? ' pulse' : '')} data-skin="btn_live" data-tut="onair" data-sfx="live" onClick={() => { onLive(topic); }} disabled={!canStream(g, topic)}>

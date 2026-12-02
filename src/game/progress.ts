@@ -632,6 +632,12 @@ export function initV3(s: GameState) {
   s.quests ??= 0;
   s.questCh ??= s.chapter;
   s.tut ??= 99;
+  // 튜토리얼 순서가 '첫 방송 먼저'로 바뀌었다: 예전 순서로 진행 중이던 저장을 새 칸으로 옮긴다
+  if (!s.flags.includes('tut_v2')) {
+    const OLD_TO_NEW: Record<number, number> = { 0: 0, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 8, 9: 1, 10: 50 };
+    if (s.tut < 99) s.tut = OLD_TO_NEW[s.tut] ?? 99;
+    s.flags.push('tut_v2');
+  }
   s.pulls ??= 0;
   s.missions = [];
 }

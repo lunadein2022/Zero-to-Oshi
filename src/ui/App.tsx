@@ -37,6 +37,7 @@ import { MyLevelScreen } from './MyLevel';
 import { TownScreen } from './Town';
 import { AgencyScreen, GemShop, RankScreen } from './Online';
 import { Outing, type OutView } from './Outing';
+import { markGuide, nextGuide } from '../game/guides';
 import { LifeEventModal, MonthReportModal, PhoneSheet } from './Phone';
 import { dueNow } from '../game/life2';
 import { buyEnergy, energyBlock } from '../game/mylevel';
@@ -62,19 +63,20 @@ const PRELOAD = [
 ];
 
 // 튜토리얼 단계
+// 튜토리얼 순서: 게임의 꿈인 '방송'을 먼저 → 결산 뒤 선물 · 뽑기 · 장비 → 현생 (예전 순서 저장은 src/game/progress.ts 에서 옮긴다)
 const TUT: { target: string; text: string }[] = [
   { target: 'char', text: '반가워요! 매니저 한별이에요. 캐릭터를 톡톡 눌러 💖하트를 모아 봐요! (5번)' },
-  { target: 'side-mail', text: '데뷔 축하 선물이 우편함에 도착했어요! 열어 볼까요?' },
+  { target: 'onair', text: '그럼 바로 첫 방송! 시청자는 아직 0명이지만, 누군가는 꼭 들어와요. ON AIR!' },
+  { target: 'side-mail', text: '첫 방송 수고했어요! 데뷔 축하 선물이 우편함에 와 있어요. 열어 볼까요?' },
   { target: 'tab-cards', text: '받은 🎫뽑기권으로 팬카드를 뽑아요. 시청자들이 응원단이 돼 줘요!' },
   { target: 'pull1', text: '1회 뽑기를 눌러요! (10회 뽑기는 SR 이상 확정)' },
   { target: 'tab-gear', text: '방송 장비를 업글해 볼까요? 장비는 방송이 끝나면 떨어지고, 업글하면 강해져요.' },
   { target: 'gear-up', text: '줄을 골라 업글! ◆ 성공하면 확률이 10% 내려가고, ✕ 실패하면 10% 올라가요. 확률이 낮을 땐 빨간 줄(나쁜 효과)에 쓰는 게 요령!' },
   { target: 'tab-home', text: '좋아요! 홈으로 돌아가요.' },
-  { target: 'char', text: '매일 아침엔 주사위가 저절로 떠요. 톡 눌러 굴리면 보너스! 6이 나오면 EXP 2배!' },
-  { target: 'phase', text: '현생 활동은 실제 시간으로 쿨타임이 있어요. 하나 해 볼까요? (⚡ 에너지는 8시간이면 가득 차요)' },
-  { target: 'onair', text: '드디어 첫 방송! ⚡ 에너지만 있으면 하루에 몇 번이든 방송할 수 있어요. ON AIR!' },
+  { target: 'phase', text: '방송만큼 현생도 중요해요. 현생 활동은 실제 시간으로 쿨타임이 있어요. 하나 해 볼까요? (⚡ 에너지는 8시간이면 가득 차요)' },
 ];
-const TUT_LIVE = TUT.length; // 10: 라이브 안내
+/** 첫 방송 중 (라이브 화면 안내) */
+const TUT_LIVE = 50;
 const TUT_DONE = 99;
 
 export default function App() {
@@ -130,9 +132,8 @@ export default function App() {
   const tutAt = (n: number) => gRef.current?.tut === n;
   const tutNext = (n: number) => {
     if (tutAt(n)) act((s) => {
-      let nx = n + 1;
-      if (nx === 8 && s.phase !== 'day') nx = 9; // 첫날은 바로 방송 준비라 낮 안내 생략
-      s.tut = nx >= TUT_LIVE + 1 ? TUT_DONE : nx;
+      const nx = n + 1;
+      s.tut = nx >= TUT.length ? TUT_DONE : nx;
     });
   };
   const got = (r: Reward | null | undefined, title = '획득!') => {
@@ -161,8 +162,10 @@ export default function App() {
     // 업데이트 내역: 이 기기에서 아직 못 본 버전이면 먼저 보여 주고, 닫으면 출석을 연다 (막 데뷔한 새 세이브는 건너뜀)
     const m = metaRef.current;
     const brandNew = !m.seenVersion && s.day <= 1 && !s.logs.length;
-    if (m.seenVersion !== APP_VERSION && !brandNew) { setUpdateNotes(unseenReleases(m.seenVersion)); attendAfter.current = wantAttend; }
-    else { if (brandNew) setMeta({ ...m, seenVersion: APP_VERSION }); if (wantAttend) setSide('attend'); }
+    // 출석은 바로 열지 않고 '줄을 세운다': 업데이트 내역 → 오늘의 소식 · 알림 → 출석 순서로 하나씩 (아래 효과가 연다)
+    attendAfter.current = wantAttend;
+    if (m.seenVersion !== APP_VERSION && !brandNew) setUpdateNotes(unseenReleases(m.seenVersion));
+    else if (brandNew) setMeta({ ...m, seenVersion: APP_VERSION });
     setVer((v) => v + 1);
   }, [view]);
 
@@ -207,6 +210,15 @@ export default function App() {
     const t = window.setInterval(() => act(() => {}), 15000);
     return () => clearInterval(t);
   }, [crisisId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 접속 출석: 다른 창(업데이트 내역 · 알림 · 레벨업 · 보고)이 모두 닫힌 뒤에 연다
+  useEffect(() => {
+    const st = gRef.current;
+    if (!attendAfter.current || !st || view !== 'game' || st.phase === 'live') return;
+    if (side || menu || report || cutin || lvup || updateNotes || gotR || pullRes || finale || collabRes || fandomOpen || st.noticeQueue.length > 0) return;
+    if (st.chapter >= 2 && !st.fandomName && !st.flags.includes('fandom_asked') && st.phase === 'day') return; // 팬덤 이름 정하기가 먼저
+    attendAfter.current = false;
+    setSide('attend');
+  });
   // 아침 주사위: 자고 일어나 첫 화면이 비면(보고 · 알림 · 다른 창 없음) 저절로 뜬다. 톡 누르면 굴러간다.
   // 닫으면 그날은 다시 띄우지 않는다 (관리자 도구로 주사위를 되돌리면 다시 뜬다)
   const autoDice = useRef('');
@@ -215,9 +227,9 @@ export default function App() {
     if (!st || view !== 'game' || !canDice(st) || st.phase === 'collab') return;
     const key = `${st.day}:${st.diceDay}`;
     if (autoDice.current === key) return;
-    const busy = side || menu || report || cutin || lvup || updateNotes || gotR || pullRes || finale || collabRes || st.noticeQueue.length > 0
+    const busy = side || menu || report || cutin || lvup || updateNotes || gotR || pullRes || finale || collabRes || attendAfter.current || st.noticeQueue.length > 0
       || (st.chapter >= 2 && !st.fandomName && !st.flags.includes('fandom_asked')) || (st.finaleDone && !st.flags.includes('debut_seen'));
-    const tutOk = st.tut >= TUT_DONE || (st.tut === 7 && tab === 'home');
+    const tutOk = st.tut >= TUT_DONE;
     if (busy || !tutOk) return;
     autoDice.current = key;
     setSide('dice');
@@ -280,7 +292,7 @@ export default function App() {
   if (s.phase === 'live' && s.live) {
     return (
       <div className="app">
-        <LiveScreen g={s} meta={meta} setMeta={setMeta} act={act} tut={s.tut === TUT_LIVE} onTut={() => act((x) => { x.tut = TUT_DONE; })}
+        <LiveScreen g={s} meta={meta} setMeta={setMeta} act={act} tut={s.tut === TUT_LIVE} onTut={() => act((x) => { if (x.tut === TUT_LIVE) x.tut = 2; })}
           onFinish={() => act((x) => { finishLive(x); })} />
       </div>
     );
@@ -332,9 +344,11 @@ export default function App() {
   const roomBg = eqBg && s.phase !== 'day' && s.phase !== 'night' ? eqBg : s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
   const tutStep = s.tut < TUT.length ? TUT[s.tut] : null;
   // 튜토리얼 대상이 지금 화면에 없으면 숨김
-  const tutVisible = tutStep && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
+  const tutVisible = tutStep && s.phase !== 'live' && s.phase !== 'recap' && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
     && (tutStep.target === 'pull1' ? tab === 'cards' : tutStep.target === 'gear-up' ? tab === 'gear' : tutStep.target === 'tab-home' ? tab !== 'home' : tutStep.target.startsWith('tab-') ? tab === 'home' : tab === 'home')
     && (tutStep.target !== 'phase' || s.phase === 'day') && (tutStep.target !== 'onair' || s.phase === 'day' || s.phase === 'studio');
+  // 기능 해금 안내: 튜토리얼이 끝난 뒤, 홈이 한가할 때 하나씩
+  const unlockGuide = !tutStep && tab === 'home' && !outing && (s.phase === 'day' || s.phase === 'studio') && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !noticeResult && !report && !cutin && !s.monthReport && !dueNow(s)[0] ? nextGuide(s) : null;
   const idleExpr = s.mental < 25 ? 'sad' : s.stamina < 25 ? 'panic' : s.phase === 'night' ? 'shy' : 'neutral';
   const badges = { gear: (s.gearBag ?? []).some((p) => !pieceDone(p) && canTap(s, p.id, [0, 1, 2].find((i) => !lineFull(p, i)) ?? 0)), cards: canPull(s, 1) };
 
@@ -356,8 +370,9 @@ export default function App() {
               <CrisisCard g={s} act={act} toast={toast.show} />
               <PhasePanel g={s}
                 onDay={(id) => { act((x) => doDayAction(x, id)); tutNext(8); }}
-                onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 9) x.tut = TUT_LIVE; }); }}
+                onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 1) x.tut = TUT_LIVE; }); }}
                 onFinale={() => setFinale(true)}
+                onSetup={() => setMenu('setup')}
                 onChallenge={(v) => act((x) => { x.challengeNext = v; })}
                 onCollab={() => (careerStage(s) >= 1 ? setPvpOpen(true) : setCollabPick(true))}
                 onEnergy={() => { const why = energyBlock(s); if (why) { cue('miss'); toast.show(why); return; } act((x) => { buyEnergy(x); }); cue('bonus'); toast.show('⚡ 에너지 가득!'); }}
@@ -367,8 +382,8 @@ export default function App() {
           </>
         )}
         {tab !== 'home' && <div className="ls-side-avatar" aria-hidden><Avatar frame="bust" outfit={s.outfit} expr="happy" reduce={reduce} model2={s.flags.includes('model2')} /></div>}
-        {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(5); }} toast={toast.show} />}
-        {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(3); }} onGear={() => setTab('gear')} />}
+        {tab === 'gear' && <GearPage g={s} act={(fn, o) => { act(fn, o); tutNext(6); }} toast={toast.show} />}
+        {tab === 'cards' && <GachaPage g={s} act={act} toast={toast.show} onPull={(res, n) => { setPullRes({ res, n }); tutNext(4); }} onGear={() => setTab('gear')} />}
         {tab === 'crew' && <CrewPage g={s} act={act} toast={toast.show} />}
         {tab === 'menu' && <MenuPage badge={{ book: CARD_IDS.filter((id) => storyUnread(s, id)).length, drawer: collectionClaimable(s), stage: (canConcert(s) && VENUES.some((v) => venueOpen(s, v)) ? 1 : 0) + (canFanMeet(s) ? 1 : 0) }} onOpen={(k) => {
           if (k === 'install') setInstall(true);
@@ -377,9 +392,9 @@ export default function App() {
         }} />}
         <TabBar tab={tab} badges={badges} onTab={(t) => {
           setTab(t);
-          if (t === 'cards') tutNext(2);
-          if (t === 'gear') tutNext(4);
-          if (t === 'home') tutNext(6);
+          if (t === 'cards') tutNext(3);
+          if (t === 'gear') tutNext(5);
+          if (t === 'home') tutNext(7);
         }} />
         {s.phase === 'recap' && tab === 'home' && <RecapOverlay g={s} reduce={reduce} onNext={() => act((x) => goPhase(x, 'day'))} />}
       </div>
@@ -389,9 +404,9 @@ export default function App() {
       {collabRes && <CollabResultModal g={s} res={collabRes} onClose={() => setCollabRes(null)} />}
       {side === 'mission' && <MissionSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
       {side === 'attend' && <AttendSheet g={s} act={act} got={got} onClose={() => setSide(null)} />}
-      {side === 'dice' && <DiceSheet g={s} act={(fn, o) => { act(fn, o); tutNext(7); }} onClose={() => { setSide(null); tutNext(7); }} />}
+      {side === 'dice' && <DiceSheet g={s} act={act} onClose={() => setSide(null)} />}
       {side === 'phone' && <PhoneSheet g={s} act={act} toast={toast.show} onOpen={(k) => setSide(k)} onClose={() => setSide(null)} />}
-      {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
+      {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(2); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
         <Sheet title={{ gemshop: '💎 보석 상점', rank: '🏆 랭킹', agency: '🏢 소속사', town: '🏙️ 동네', mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '극복 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'setup' && <SetupScreen g={s} act={act} toast={toast.show} />}
@@ -456,12 +471,23 @@ export default function App() {
       <CloudConflict />
       <UpdateBanner hidden={s.phase === 'live'} />
       {gotR && <GotPopup r={gotR.r} title={gotR.title} onClose={() => setGotR(null)} />}
-      {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); if (attendAfter.current) setSide('attend'); }} />}
+      {updateNotes && <UpdateNotes list={updateNotes} onClose={() => { setUpdateNotes(null); setMeta({ ...metaRef.current, seenVersion: APP_VERSION }); }} />}
       {lvup && !cutin && <LevelUp lv={lvup.lv} from={lvup.from} tier={lvup.tier} onDone={() => setLvup(null)} />}
       {tutVisible && tutStep && <Guide target={tutStep.target} text={tutStep.text} onSkip={() => act((x) => { x.tut = TUT_DONE; })} />}
+      {unlockGuide && <UnlockGuide id={unlockGuide.id} target={unlockGuide.target} text={unlockGuide.text} onDone={(id) => act((x) => markGuide(x, id))} />}
       {admin && <AdminButton onOpen={() => setAdminOpen(true)} />}
       {admin && adminOpen && <AdminPanel g={s} act={act} replace={replaceGame} toast={toast.show} onClose={() => setAdminOpen(false)} />}
       {toast.node}
     </div>
   );
+}
+
+/** 기능 해금 안내 한 장: '알겠어요'를 누르거나 가리킨 버튼을 누르면 다시 안 나온다 */
+function UnlockGuide({ id, target, text, onDone }: { id: string; target: string; text: string; onDone: (id: string) => void }) {
+  useEffect(() => {
+    const hit = (e: Event) => { if ((e.target as Element | null)?.closest?.(`[data-tut="${target}"]`)) onDone(id); };
+    document.addEventListener('click', hit, true);
+    return () => document.removeEventListener('click', hit, true);
+  }, [id, target]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Guide target={target} text={text} skipLabel="알겠어요" onSkip={() => onDone(id)} />;
 }
