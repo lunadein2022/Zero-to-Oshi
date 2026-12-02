@@ -4,9 +4,8 @@
 export interface Release { version: string; date: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
-  { version: '3.57', date: '2026-12-02', notes: ['새 타이틀에서 방송 시작을 누르면 첫 데뷔 또는 저장된 게임으로 들어가요.'] },
   {
-    version: '3.57', date: '2026-12-02',
+    version: '3.58', date: '2026-12-02',
     notes: [
       '🏠 홈이 내 방으로! 하꼬 자취방 → 장비가 늘어난 방 → 방송방 → 전문 스튜디오, 장이 오를수록 방도 커져요',
       '🌙 실제 시각이 저녁 · 밤이면 모니터 불빛만 켜진 밤의 방으로 바뀌어요',
@@ -14,6 +13,7 @@ export const CHANGELOG: Release[] = [
       '🌇 외출 거리가 낮 · 노을 · 밤 그림으로 바뀌어요 (가로등 · 간판 불빛까지)',
     ],
   },
+  { version: '3.57', date: '2026-12-02', notes: ['새 타이틀에서 방송 시작을 누르면 첫 데뷔 또는 저장된 게임으로 들어가요.'] },
   {
     version: '3.56', date: '2026-12-02',
     notes: [
