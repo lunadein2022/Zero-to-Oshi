@@ -2003,6 +2003,7 @@ button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
 .out-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .out-scroll::-webkit-scrollbar { display: none; }
 .out-strip { position: relative; width: auto; }
-.out-arrow { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 40px; height: 64px; border: 0; border-radius: 14px; background: rgba(16, 16, 26, .55); color: #fff; font: 700 34px/1 var(--body, sans-serif); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); animation: out-arrow 1.6s ease-in-out infinite; }
-.out-arrow.l { left: calc(var(--safe-l, 0px) + 8px); } .out-arrow.r { right: calc(var(--safe-r, 0px) + 8px); }
-@keyframes out-arrow { 50% { opacity: .65; } }
+.out-scroll { touch-action: none; cursor: grab; } .out-scroll:active { cursor: grabbing; }
+.out-strip img { -webkit-user-drag: none; pointer-events: none; }
+.out-hint { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 99px; background: rgba(16, 16, 26, .62); color: #fff; font: 14px var(--font); pointer-events: none; animation: out-hint 3.2s ease-in-out both; }
+@keyframes out-hint { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 30% { transform: translate(-58%, -50%); } 55% { transform: translate(-42%, -50%); } 100% { opacity: 0; transform: translate(-50%, -50%); } }

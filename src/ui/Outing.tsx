@@ -91,20 +91,57 @@ function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState
   </>;
 }
 
-/** 거리 띠: 화면 높이에 맞춰 그리고(조금 확대) 옆으로 밀어서 본다. 마지막 위치를 기억한다 */
+/** 거리 띠: 화면 높이에 맞춰 그리고(조금 확대) 손가락(마우스)으로 끌어서 옆으로 본다. 놓으면 조금 미끄러진다. 마지막 위치를 기억한다 */
 let streetScroll = 0;
+let streetHinted = false;
 function StreetStrip({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ l: false, r: true });
-  const look = () => { const el = ref.current; if (!el) return; streetScroll = el.scrollLeft; setEdge({ l: el.scrollLeft > 8, r: el.scrollLeft < el.scrollWidth - el.clientWidth - 8 }); };
-  useEffect(() => { const el = ref.current; if (el) { el.scrollLeft = streetScroll; look(); } }, []);
-  const go = (d: number) => { const el = ref.current; if (el) { cue('tap'); el.scrollBy({ left: d * el.clientWidth * 0.6, behavior: 'smooth' }); } };
+  const drag = useRef<{ id: number; x: number; left: number; moved: boolean; vx: number; t: number; lx: number } | null>(null);
+  const spin = useRef(0);
+  const swallow = useRef(false);
+  const [hint, setHint] = useState(!streetHinted);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollLeft = streetScroll;
+    if (!streetHinted) { streetHinted = true; const t = window.setTimeout(() => setHint(false), 3200); return () => { clearTimeout(t); cancelAnimationFrame(spin.current); }; }
+    return () => cancelAnimationFrame(spin.current);
+  }, []);
+  const down = (e: React.PointerEvent) => {
+    cancelAnimationFrame(spin.current);
+    const el = ref.current;
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag.current = { id: e.pointerId, x: e.clientX, left: el.scrollLeft, moved: false, vx: 0, t: performance.now(), lx: e.clientX };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current, el = ref.current;
+    if (!d || !el || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 6) { d.moved = true; setHint(false); try { el.setPointerCapture(e.pointerId); } catch { /* 이미 놓음 */ } }
+    if (!d.moved) return;
+    el.scrollLeft = d.left - dx;
+    const now = performance.now(), dt = Math.max(1, now - d.t);
+    d.vx = 0.8 * ((e.clientX - d.lx) / dt) + 0.2 * d.vx; d.t = now; d.lx = e.clientX;
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current, el = ref.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    if (!el) return;
+    streetScroll = el.scrollLeft;
+    if (!d.moved) return;
+    swallow.current = true; // 끌기 끝에 붙는 클릭은 건물을 누른 게 아니다
+    window.setTimeout(() => { swallow.current = false; }, 0);
+    let v = -d.vx * 16; // 픽셀/프레임
+    const glide = () => { if (Math.abs(v) < 0.4) { streetScroll = el.scrollLeft; return; } el.scrollLeft += v; v *= 0.93; spin.current = requestAnimationFrame(glide); };
+    if (performance.now() - d.t < 80) spin.current = requestAnimationFrame(glide);
+  };
   return <>
-    <div ref={ref} className="out-scroll" onScroll={look}>
+    <div ref={ref} className="out-scroll" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      onClickCapture={(e) => { if (swallow.current) { e.stopPropagation(); e.preventDefault(); } }}
+      onScroll={() => { if (!drag.current) streetScroll = ref.current?.scrollLeft ?? 0; }}>
       <div className="out-strip" style={{ height: `${OUT_STREET_ZOOM * 100}%`, top: `${-(OUT_STREET_ZOOM - 1) * 50}%`, aspectRatio: String(OUT_STREET_AR) }}>{children}</div>
     </div>
-    {edge.l && <button type="button" className="out-arrow l" onClick={() => go(-1)} aria-label="왼쪽으로">‹</button>}
-    {edge.r && <button type="button" className="out-arrow r" onClick={() => go(1)} aria-label="오른쪽으로">›</button>}
+    {hint && <div className="out-hint" aria-hidden>👆 밀어서 거리 둘러보기</div>}
   </>;
 }
 
