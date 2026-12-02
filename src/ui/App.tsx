@@ -37,6 +37,7 @@ import { MyLevelScreen } from './MyLevel';
 import { TownScreen } from './Town';
 import { AgencyScreen, GemShop, RankScreen } from './Online';
 import { Outing, type OutView } from './Outing';
+import { Regulars } from './Regulars';
 import { markGuide, nextGuide } from '../game/guides';
 import { LifeEventModal, MonthReportModal, PhoneSheet } from './Phone';
 import { dueNow } from '../game/life2';
@@ -367,6 +368,7 @@ export default function App() {
             <SideIcons g={s} onOpen={openSide} />
             <div className="phase-dock">
               <CrisisCard g={s} act={act} toast={toast.show} />
+              {(s.tut ?? 99) >= 99 && <Regulars g={s} />}
               <PhasePanel g={s}
                 onDay={(id) => { act((x) => doDayAction(x, id)); tutNext(8); }}
                 onLive={(t) => { act((x) => { startLive(x, t); if (x.tut === 1) x.tut = TUT_LIVE; }); }}

@@ -5,6 +5,7 @@ import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_
 import { fmtLeft, now } from '../game/clock';
 import { PL, placeBuilding, placeLeft, placeLv, placeNext, placeOpen, placeSkip, placeSkipCost, placeUp, placeUpBlock, placesTick, type PlaceId } from '../game/places';
 import { agencyOpen, AGENCY } from '../game/agency';
+import { PATH, pathOf, pathSwitchBlock, switchPath, type Path } from '../game/path';
 import { ovLv } from '../game/mylevel';
 import { wsBuilding, wsLv } from '../game/gear';
 import type { GameState } from '../game/types';
@@ -175,11 +176,29 @@ function PlaceBody({ g, act, toast, id, onGear }: { g: GameState; act: Act; toas
       <button className="btn big primary" onClick={onGear}>🔧 작업대 열기 (장비)</button></div>;
     case 'hospital': return <div className="out-body"><PlaceBar g={g} act={act} toast={toast} id="hospital" /><HospitalPanel g={g} act={act} toast={toast} /></div>;
     case 'shop': return <div className="out-body"><PlaceBar g={g} act={act} toast={toast} id="shop" /><ShopPanel g={g} act={act} toast={toast} /><h4 className="out-h">💎 보석 코너</h4><GemShop g={g} act={act} toast={toast} /></div>;
-    case 'agency': return <div className="out-body"><AgencyScreen g={g} act={act} toast={toast} /></div>;
+    case 'agency': return <div className="out-body"><PathPanel g={g} act={act} toast={toast} /><AgencyScreen g={g} act={act} toast={toast} /></div>;
     case 'academy': return <div className="out-body"><LessonMap g={g} act={act} toast={toast} /></div>;
     case 'hall': return <div className="out-body"><StageScreen g={g} act={act} toast={toast} /></div>;
     case 'plaza': return <div className="out-body"><RankScreen g={g} /></div>;
   }
+}
+
+/** 🛤️ 개인세 · 기획사 계약 (실장님 사무실) */
+function PathPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
+  const cur = pathOf(g), why = pathSwitchBlock(g);
+  const A = PATH.agency, I = PATH.indie;
+  const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  const go = (to: Path) => { let ok = false; act((s) => { ok = switchPath(s, to); }); if (ok) { cue(to === 'agency' ? 'ssr' : 'redeem'); toast(to === 'agency' ? '🤝 기획사와 계약했어요!' : '🌱 개인세로 독립했어요!'); } else { cue('miss'); toast(why ?? ''); } };
+  return <div className="pl-panel path-panel">
+    <h4>🛤️ 활동 방식 <small>{cur === 'agency' ? '🤝 기획사 소속' : cur === 'indie' ? '🌱 개인세' : g.chapter < PATH.offerChapter ? `${PATH.offerChapter}장에 실장님이 제안해요` : '아직 정하지 않았어요'}</small></h4>
+    <div className="path-cmp">
+      <div className={'path-opt' + (cur === 'indie' ? ' on' : '')}><b>🌱 개인세</b><small>후원 수익 {pct(I.tip - 1)} · 생활은 내 힘으로</small>
+        {cur !== 'indie' && g.chapter >= PATH.offerChapter && <button className="btn small" onClick={() => go('indie')}>{cur ? '독립하기' : '개인세로'}</button>}</div>
+      <div className={'path-opt' + (cur === 'agency' ? ' on' : '')}><b>🤝 기획사</b><small>고정 지출 {pct(A.fixed - 1)} · 새 팔로워 {pct(A.follow)} · 후원 수익 {pct(A.tip - 1)}{g.flags.includes('path_bonus') ? '' : ` · 계약금 💎${A.bonus.gems}`}</small>
+        {cur !== 'agency' && g.chapter >= PATH.offerChapter && <button className="btn small primary" onClick={() => go('agency')}>계약하기</button>}</div>
+    </div>
+    {cur && why && <small className="muted">{why}</small>}
+  </div>;
 }
 
 /** 장소 레벨 · 공사 (병원 · 상점) */

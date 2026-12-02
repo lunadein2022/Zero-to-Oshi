@@ -2,6 +2,7 @@
 // - 고정 지출 = 기본(월세 · 관리비 · 휴대폰) + 지난달 방송 수입의 일부. 들어온 달에만 낸다 (며칠 쉬어도 한 달치).
 // - 정산 결과는 가계부(s.ledger)에 남고, 다음에 켜면 '지난달 결산' 창으로 보여 준다 (s.monthReport).
 // 수치: public/data/balance.json 의 month
+import { pathFixedMul } from './path';
 import { BALANCE } from '../data/balance';
 import { CREW_FX } from '../data/crew';
 import { GEAR_FX } from '../data/gear';
@@ -27,7 +28,7 @@ export interface FixedLine { name: string; won: number }
 /** 이번 달 고정 지출 내역 (지난달 방송 수입 income 기준) */
 export function fixedCosts(s: GameState, income = s.lastIncome ?? 0): FixedLine[] {
   const cut = 1 - Math.min(BALANCE.gearTier.capChair, glv(s, 'planner') * GEAR_FX.plannerCost + clv(s, 'manager') * CREW_FX.managerCost);
-  const mul = persona(s).costMul * cut;
+  const mul = persona(s).costMul * cut * pathFixedMul(s); // 기획사 계약이면 회사가 일부 부담
   const r = (v: number) => Math.round((v * mul) / 1000) * 1000;
   const base = MO.fixed;
   const lines: FixedLine[] = [

@@ -8,6 +8,7 @@ import { pay, paymentProvider } from '../server/billing';
 import { serverEnabled } from '../server/config';
 import { agencyNotice, createAgency, fetchRankTop, joinAgency, leaveAgency, listAgencies, type Agency, type AgencyMember, type RankRow } from '../server/remote';
 import { refreshAgency, useAccount } from './Account';
+import { crewName } from '../game/path';
 import { Portrait, asset } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
@@ -85,6 +86,7 @@ export function RankScreen({ g }: { g: GameState }) {
 // ===== 🏢 소속사 =====
 export function AgencyScreen({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
   const a = useAccount();
+  const C = crewName(g);
   const [mine, setMine] = useState<{ agency: Agency; members: AgencyMember[] } | null | undefined>(undefined);
   const [list, setList] = useState<(Agency & { members: number })[]>([]);
   const [name, setName] = useState('');
@@ -107,26 +109,26 @@ export function AgencyScreen({ g, act, toast }: { g: GameState; act: Act; toast:
     cue('redeem'); toast(okMsg);
     await load();
   };
-  const perks = <ul className="pl-list"><li>소속사 레벨마다 모든 멤버 팔로워 유입 +{AGENCY.followPerLv * 100}% (최대 Lv.{AGENCY.maxLv})</li><li>방송이 끝나면 기여 +10 (새 팔로워 50명마다 +1, 한 번에 200까지) · 합방에서 이기면 +20</li><li>내가 보낸 기여 {AGENCY.personalEvery}점마다 개인 보상 💎 {AGENCY.personalReward.gems} · 🎫 {AGENCY.personalReward.tickets} (우편){g.agencyGiven ? ` · 지금 ${g.agencyGiven.toLocaleString()}점` : ''}</li><li>최대 {AGENCY.maxMembers}명 · 한 사람은 소속사 하나</li></ul>;
-  // 아직 못 들어갈 때도 소속사가 무엇인지 · 무엇이 좋은지는 보여 준다
+  const perks = <ul className="pl-list"><li>{C} 레벨마다 모든 멤버 팔로워 유입 +{AGENCY.followPerLv * 100}% (최대 Lv.{AGENCY.maxLv})</li><li>방송이 끝나면 기여 +10 (새 팔로워 50명마다 +1, 한 번에 200까지) · 합방에서 이기면 +20</li><li>내가 보낸 기여 {AGENCY.personalEvery}점마다 개인 보상 💎 {AGENCY.personalReward.gems} · 🎫 {AGENCY.personalReward.tickets} (우편){g.agencyGiven ? ` · 지금 ${g.agencyGiven.toLocaleString()}점` : ''}</li><li>최대 {AGENCY.maxMembers}명 · 한 사람은 소속사 하나</li></ul>;
+  // 아직 못 들어갈 때도 모임이 무엇인지 · 무엇이 좋은지는 보여 준다
   const why = !agencyOpen(g) ? `🔒 👑 내 레벨 ${AGENCY.unlockLv} 부터 들어갈 수 있어요. (지금 Lv.${ovLv(g)})` : !serverEnabled() ? '이 빌드는 서버가 없어서 소속사를 쓸 수 없어요.' : a.status !== 'signedIn' ? '설정 → 계정에서 로그인하면 소속사에 들어갈 수 있어요.' : null;
   if (why) return <div className="agency">
-    <div className="pl-panel"><h4>🏢 소속사란?</h4><p>다른 버튜버들과 함께 키우는 모임이에요. 같이 방송할수록 소속사가 커지고, 모두의 팔로워 유입이 늘어나요.</p>{perks}</div>
+    <div className="pl-panel"><h4>🏢 {C}란?</h4><p>다른 버튜버들과 함께 키우는 모임이에요. 같이 방송할수록 {C}가 커지고, 모두의 팔로워 유입이 늘어나요.</p>{perks}</div>
     <p className="note">{why}</p>
   </div>;
   if (mine === undefined) return <p className="muted">불러오는 중…</p>;
   if (!mine) return <div className="agency">
     {perks}
-    <div className="pl-panel"><h4>🏢 소속사 만들기 <small>💎 {AGENCY.createGems}</small></h4>
-      <div className="pl-row"><input className="input" maxLength={16} placeholder="소속사 이름 (2~16자)" value={name} onChange={(e) => setName(e.target.value)} />
+    <div className="pl-panel"><h4>🏢 {C} 만들기 <small>💎 {AGENCY.createGems}</small></h4>
+      <div className="pl-row"><input className="input" maxLength={16} placeholder={`${C} 이름 (2~16자)`} value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn small primary" disabled={busy} onClick={() => {
           const n = name.trim();
           if (n.length < 2) { cue('miss'); toast('이름을 2자 이상 적어 주세요'); return; }
           if ((g.gems ?? 0) < AGENCY.createGems) { cue('miss'); toast(`💎 ${AGENCY.createGems} 필요`); return; }
           void run(() => createAgency(n, g.outfit), `🏢 ${n} 설립!`, () => act((s) => { s.gems = (s.gems ?? 0) - AGENCY.createGems; }));
         }}>만들기</button></div></div>
-    <h4>들어갈 수 있는 소속사</h4>
-    {list.length === 0 ? <p className="muted">아직 소속사가 없어요. 첫 소속사를 만들어 보세요!</p>
+    <h4>들어갈 수 있는 {C}</h4>
+    {list.length === 0 ? <p className="muted">아직 없어요. 첫 {C}를 만들어 보세요!</p>
       : <ul className="ag-list">{list.map((x) => <li key={x.id}><div><b>{x.name}</b> <em>Lv.{agencyLvOf(x.exp)}</em><small>{x.members}/{AGENCY.maxMembers}명{x.notice ? ` · ${x.notice}` : ''}</small></div>
         <button className="btn small" disabled={busy || x.members >= AGENCY.maxMembers} onClick={() => void run(() => joinAgency(x.id, g.outfit), `🏢 ${x.name} 에 들어갔어요!`)}>{x.members >= AGENCY.maxMembers ? '가득' : '들어가기'}</button></li>)}</ul>}
   </div>;
@@ -136,7 +138,7 @@ export function AgencyScreen({ g, act, toast }: { g: GameState; act: Act; toast:
   const wk = periodKey('week');
   const sorted = [...members].sort((x, y) => (y.week === wk ? y.week_contrib : 0) - (x.week === wk ? x.week_contrib : 0) || y.total_contrib - x.total_contrib);
   return <div className="agency">
-    <div className="ml-hero"><div><small>소속사</small><b>{ag.name}</b><small>Lv.{lv}</small></div>
+    <div className="ml-hero"><div><small>{C}</small><b>{ag.name}</b><small>Lv.{lv}</small></div>
       <p className="muted">팔로워 유입 +{Math.min(AGENCY.maxLv, lv) * AGENCY.followPerLv * 100}% · 경험치 {ag.exp.toLocaleString()}{next ? ` / ${next.toLocaleString()}` : ' (최고)'}{(g.agencyPts ?? 0) > 0 ? ` · 보낼 기여 ${g.agencyPts}` : ''}</p></div>
     {next && <div className="pl-bar"><i style={{ width: `${Math.min(100, ((ag.exp - (AGENCY.exp[lv - 1] ?? 0)) / (next - (AGENCY.exp[lv - 1] ?? 0))) * 100)}%` }} /></div>}
     <div className="pl-panel"><h4>📢 공지</h4>

@@ -37,7 +37,7 @@ export const OUT_PLACES: OutDef[] = [
     hello: ['간호사: 어디 불편한 데 있으세요?', '간호사: 요즘 밤새 방송하시죠? 얼굴에 다 써 있어요.', '소독약 냄새. 대기실이 조용하다.'] },
   { id: 'shop', name: '편의점', sub: '하루 한도 상품 · 💎 보석', icon: 'place_shop', npc: { art: 'npc_shop', name: '알바생' }, hit: [34.94, 42.73, 7.45, 36.69], tmp: { color: '#5d8fb8', floors: 1 }, art: 'out_shop', tmpBg: ['#f4f1e8', '#b9c6cf'],
     hello: ['알바생: 어서 오세요~', '알바생: 또 에너지 드링크요? 오늘 벌써 두 번째예요.', '딩동— 문이 열리고 냉장고 소리가 웅웅 울린다.'] },
-  { id: 'agency', name: '기획사 빌딩', sub: '🏢 소속사', icon: 'ic_chest', npc: { art: 'npc_agency', name: '실장님' }, hit: [42.47, 23.73, 5.81, 55.69], tmp: { color: '#4b5263', floors: 4 }, art: 'out_agency', tmpBg: ['#d9dde3', '#7c8796'],
+  { id: 'agency', name: '기획사 빌딩', sub: '계약 · 🏢 소속사 · 연합', icon: 'ic_chest', npc: { art: 'npc_agency', name: '실장님' }, hit: [42.47, 23.73, 5.81, 55.69], tmp: { color: '#4b5263', floors: 4 }, art: 'out_agency', tmpBg: ['#d9dde3', '#7c8796'],
     hello: ['실장님: 오, 왔어? 요즘 반응 좋더라.', '사무실 블라인드 사이로 오후 햇빛이 들어온다.', '실장님: 다음 달 스케줄 얘기 좀 할까?'] },
   { id: 'academy', name: '보컬 · 방송 학원', sub: '레슨 맵', icon: 'ic_mission', npc: { art: 'npc_academy', name: '선생님' }, hit: [48.56, 40.25, 14.94, 38.83], tmp: { color: '#b89a6e', floors: 3 }, art: 'out_academy', tmpBg: ['#f1d9c0', '#9a6f5a'],
     hello: ['선생님: 오늘도 발성부터 갈까요?', '연습실 거울에 노을이 비친다.', '선생님: 저번보다 호흡이 길어졌네요!'] },

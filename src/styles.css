@@ -2038,3 +2038,18 @@ button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
 .out-npc.in { animation: out-npc .6s .2s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes out-npc { from { opacity: 0; transform: translateX(12%); } to { opacity: 1; transform: none; } }
 .out-world .out-say { z-index: 2; }
+/* 🛤️ 개인세 · 기획사 */
+.path-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.path-opt { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #eadfff; }
+.path-opt.on { background: #fff6e0; box-shadow: inset 0 0 0 2px #ffc36b; }
+.path-opt b { font: 13px var(--font); color: #4b2f7c; } .path-opt small { font-size: 11px; color: #7a6f96; line-height: 1.35; }
+/* 📺 지난 방송 단골 (홈 방송 준비 칸 위) */
+.regulars { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, .9); box-shadow: inset 0 0 0 1.5px #eadfff; }
+.rg-cap { font: 11px var(--font); color: #7b55c7; }
+.rg-faces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.rg-face { flex: none; display: flex; flex-direction: column; align-items: center; width: 50px; padding: 0; border: 0; background: none; }
+.rg-face img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #d9c8ff; }
+.rg-face.squad img { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #ff9ac0; }
+.rg-face.on img { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffb43f; }
+.rg-face span { max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: #5d5478; }
+.rg-say { padding: 6px 8px; border-radius: 10px; background: #f8f2ff; font-size: 12px; } .rg-say small { color: #8a80a8; font-size: 10.5px; } .rg-say p { margin: 2px 0 0; color: #4b2f7c; }

@@ -18,7 +18,8 @@ import type { Act } from './Sheets';
 
 export type PhoneApp = 'home' | 'cal' | 'money' | 'dm' | 'promo';
 /** 폰 아이콘 알림 수: 출석 · 미션 · 읽지 않은 DM · 오늘 처리할 일 */
-export const phoneBadge = (g: GameState) => (g.loginClaimed ? 0 : 1) + claimableCount(g) + unreadDms(g) + dueNow(g).length;
+/** 폰 배지: 출석 · 할 일 · 이벤트 + 이름 있는 단골이 보낸 안 읽은 DM 만 (일반 팬레터는 DM 탭 숫자로) */
+export const phoneBadge = (g: GameState) => (g.loginClaimed ? 0 : 1) + claimableCount(g) + (g.dms ?? []).filter((d) => !d.read && d.fan).length + dueNow(g).length;
 
 function useClock() { const [, t] = useState(0); useEffect(() => { const id = window.setInterval(() => t((n) => n + 1), 1000); return () => clearInterval(id); }, []); }
 

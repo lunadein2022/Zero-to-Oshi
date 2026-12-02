@@ -26,6 +26,7 @@ import { crewFx } from './loadout';
 import { addIncome, settleMonth } from './month';
 import { addAgencyPoints, agencyBonus, streamPoints } from './agency';
 import { consumePromo, promoFollowMul } from './spend';
+import { pathChosen, pathFollow, pathOffer, pathTipMul } from './path';
 import { passDaily } from './billing';
 import { consumeLifeBuff, lifeDaily, lifeFollowMul, lifeTipMul } from './life2';
 import { afterStreamFans, dailyFans } from './fanmail';
@@ -265,6 +266,7 @@ export function resolveNoticeChoice(s: GameState, idx: number | null) {
   if (c.flag) {
     if (!s.flags.includes(c.flag)) s.flags.push(c.flag);
     if (c.flag === 'fulltime') s.fullTime = true;
+    pathChosen(s, c.flag);
   }
   return c.result ?? null;
 }
@@ -718,7 +720,7 @@ export function finishLive(s: GameState): LogEntry | null {
     f.promiseKept = false;
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
-  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow + agencyBonus(s)) * promoFollowMul(s));
+  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow + agencyBonus(s) + pathFollow(s)) * promoFollowMul(s));
   // 같은 날 여러 번 방송하면 새 시청자 · 수익 · EXP 가 줄어든다 (시청자 피로)
   const fat = fatigue(s);
   if (newF > 0) newF = Math.round(newF * fat);
@@ -732,7 +734,7 @@ export function finishLive(s: GameState): LogEntry | null {
   s.donated = (s.donated ?? 0) + tipsWon;
   const LB = BALANCE.live; // 방종 정산 수치 (public/data/balance.json 의 live)
   const tipsP = LB.p.base + s.chapter * LB.p.perChapter + Math.floor(peak * LB.p.peak * qFinal);
-  const won = Math.round(lifeTipMul(s) * tipsWon) + (s.monetized ? Math.round(lifeTipMul(s) * peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + crewFx(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
+  const won = Math.round(pathTipMul(s) * lifeTipMul(s) * tipsWon) + (s.monetized ? Math.round(pathTipMul(s) * lifeTipMul(s) * peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + crewFx(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
   s.stars += Math.round((tipsP + bonusP) * fat); // 후원 포인트는 ⭐ 로
   // 후원받은 만큼 장비 업글쿠폰 (🛠️): P 이만큼마다 1장, 한 방송에 (기본 + 장) 장까지
@@ -940,6 +942,7 @@ export function rolloverDay(s: GameState, days = 1): { report: string[]; chapter
   }
   for (let i = 0; i < days; i++) { s.day++; stageDaily(s); } // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
   passDaily(s); // 🗓️ 보석 패스
+  pathOffer(s); // 🛤️ 3장: 개인세 vs 기획사 제안
   lifeDaily(s); // 현생 이벤트: 지난 일정 처리 · 다가오는 일정 · 돌발
   roomDaily(s, days); // 🏠 내 방이 더러워지고, 청결에 따라 멘탈 ±
   dailyFans(s, days - 1); // 오래 쉬다 오면 반가움 편지 · 데뷔 기념일 축하

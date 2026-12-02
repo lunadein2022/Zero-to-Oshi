@@ -129,3 +129,33 @@ describe('3.56 경제 정리', () => {
     expect(s.mail.find((m) => m.id === 'agency_1')?.reward).toEqual(AGENCY.personalReward);
   });
 });
+
+describe('🛤️ 개인세 vs 기획사', () => {
+  it('3장이 되면 한 번 제안 · 고르면 효과 · 기획사는 계약금 한 번 · 12달 뒤에 바꿀 수 있다', async () => {
+    const { pathOffer, pathOf, pathTipMul, pathFollow, pathFixedMul, switchPath, pathSwitchBlock, crewName, PATH } = await import('./path');
+    const { resolveNoticeChoice } = await import('./engine');
+    const s = fresh();
+    pathOffer(s);
+    expect(s.noticeQueue.some((n) => n.id === 'path_offer')).toBe(false); // 1장
+    s.chapter = 3; s.noticeQueue = [];
+    pathOffer(s); pathOffer(s);
+    expect(s.noticeQueue.filter((n) => n.id === 'path_offer').length).toBe(1);
+    resolveNoticeChoice(s, 1); // 기획사
+    expect(pathOf(s)).toBe('agency');
+    expect(pathTipMul(s)).toBe(PATH.agency.tip);
+    expect(pathFollow(s)).toBe(PATH.agency.follow);
+    expect(pathFixedMul(s)).toBe(PATH.agency.fixed);
+    expect(crewName(s)).toBe('소속사');
+    expect(s.mail.filter((m) => m.id === 'path_bonus').length).toBe(1);
+    expect(pathSwitchBlock(s)).toMatch(/달 뒤/);
+    expect(switchPath(s, 'indie')).toBe(false);
+    s.day += PATH.switchDays;
+    expect(switchPath(s, 'indie')).toBe(true);
+    expect(pathOf(s)).toBe('indie');
+    expect(crewName(s)).toBe('개인세 연합');
+    expect(pathTipMul(s)).toBe(PATH.indie.tip);
+    s.day += PATH.switchDays;
+    switchPath(s, 'agency');
+    expect(s.mail.filter((m) => m.id === 'path_bonus').length).toBe(1); // 계약금은 처음 한 번만
+  });
+});
