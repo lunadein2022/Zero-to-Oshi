@@ -12,6 +12,8 @@ export interface OutDef {
   art?: string; tmpBg: [string, string];
   /** 그림 속 전광판 화면 (%: 왼쪽 · 위 · 너비 · 높이) — 게임 글자를 띄운다 */
   board?: [number, number, number, number];
+  /** 그 장소 사람 (그림 public/assets/npc_*.webp · 이름) */
+  npc?: { art: string; name: string };
   /** 캐릭터 서는 곳: 기본은 왼쪽 가운데, 'edge' 는 화면 왼쪽 끝 (그림 속 볼거리를 가리지 않게) */
   charSide?: 'edge';
   /** 들어가면 들리는 한마디 */
@@ -27,17 +29,17 @@ export const OUT_ROOM_AR = 1672 / 941;
 /** 거리 그림 속 전광판 화면 */
 export const OUT_STREET_BOARD: [number, number, number, number] = [79.56, 42.08, 9.81, 17.23];
 export const OUT_PLACES: OutDef[] = [
-  { id: 'workshop', name: '장비 공방', sub: '돌깎기 · 성장 · 계승 · 합성', icon: 'place_workshop', hit: [10.89, 42.69, 9.81, 29.54], tmp: { color: '#8a7f73', floors: 1 }, art: 'out_workshop', tmpBg: ['#6f655c', '#2f2a26'],
+  { id: 'workshop', name: '장비 공방', sub: '돌깎기 · 성장 · 계승 · 합성', icon: 'place_workshop', npc: { art: 'npc_workshop', name: '사장님' }, hit: [10.89, 42.69, 9.81, 29.54], tmp: { color: '#8a7f73', floors: 1 }, art: 'out_workshop', tmpBg: ['#6f655c', '#2f2a26'],
     hello: ['사장님: 오늘은 뭘 손봐 줄까?', '사장님: 마이크 소리 좀 튀지? 가져와 봐.', '납땜 냄새가 난다. 작업대가 오늘도 어수선하다.'] },
-  { id: 'hospital', name: '동네 의원', sub: '위기 치료 · 수액', icon: 'place_hospital', hit: [20.96, 37.77, 10.07, 34.46], tmp: { color: '#dfe7ea', floors: 2 }, art: 'out_hospital', tmpBg: ['#e9f1f2', '#a9bfc4'],
+  { id: 'hospital', name: '동네 의원', sub: '위기 치료 · 수액', icon: 'place_hospital', npc: { art: 'npc_hospital', name: '간호사' }, hit: [20.96, 37.77, 10.07, 34.46], tmp: { color: '#dfe7ea', floors: 2 }, art: 'out_hospital', tmpBg: ['#e9f1f2', '#a9bfc4'],
     hello: ['간호사: 어디 불편한 데 있으세요?', '간호사: 요즘 밤새 방송하시죠? 얼굴에 다 써 있어요.', '소독약 냄새. 대기실이 조용하다.'] },
-  { id: 'shop', name: '편의점', sub: '하루 한도 상품 · 💎 보석', icon: 'place_shop', hit: [31.29, 37.77, 9.91, 34.46], tmp: { color: '#5d8fb8', floors: 1 }, art: 'out_shop', tmpBg: ['#f4f1e8', '#b9c6cf'],
+  { id: 'shop', name: '편의점', sub: '하루 한도 상품 · 💎 보석', icon: 'place_shop', npc: { art: 'npc_shop', name: '알바생' }, hit: [31.29, 37.77, 9.91, 34.46], tmp: { color: '#5d8fb8', floors: 1 }, art: 'out_shop', tmpBg: ['#f4f1e8', '#b9c6cf'],
     hello: ['알바생: 어서 오세요~', '알바생: 또 에너지 드링크요? 오늘 벌써 두 번째예요.', '딩동— 문이 열리고 냉장고 소리가 웅웅 울린다.'] },
-  { id: 'agency', name: '기획사 빌딩', sub: '🏢 소속사', icon: 'ic_chest', hit: [41.09, 23.46, 8.0, 48.77], tmp: { color: '#4b5263', floors: 4 }, art: 'out_agency', tmpBg: ['#d9dde3', '#7c8796'],
+  { id: 'agency', name: '기획사 빌딩', sub: '🏢 소속사', icon: 'ic_chest', npc: { art: 'npc_agency', name: '실장님' }, hit: [41.09, 23.46, 8.0, 48.77], tmp: { color: '#4b5263', floors: 4 }, art: 'out_agency', tmpBg: ['#d9dde3', '#7c8796'],
     hello: ['실장님: 오, 왔어? 요즘 반응 좋더라.', '사무실 블라인드 사이로 오후 햇빛이 들어온다.', '실장님: 다음 달 스케줄 얘기 좀 할까?'] },
-  { id: 'academy', name: '보컬 · 방송 학원', sub: '레슨 맵', icon: 'ic_mission', hit: [49.92, 36.54, 16.88, 35.69], tmp: { color: '#b89a6e', floors: 3 }, art: 'out_academy', tmpBg: ['#f1d9c0', '#9a6f5a'],
+  { id: 'academy', name: '보컬 · 방송 학원', sub: '레슨 맵', icon: 'ic_mission', npc: { art: 'npc_academy', name: '선생님' }, hit: [49.92, 36.54, 16.88, 35.69], tmp: { color: '#b89a6e', floors: 3 }, art: 'out_academy', tmpBg: ['#f1d9c0', '#9a6f5a'],
     hello: ['선생님: 오늘도 발성부터 갈까요?', '연습실 거울에 노을이 비친다.', '선생님: 저번보다 호흡이 길어졌네요!'] },
-  { id: 'hall', name: '라이브 홀', sub: '콘서트 · 팬미팅 · 굿즈', icon: 'bg_stage', hit: [67.17, 44.23, 9.96, 28.0], tmp: { color: '#3b2f45', floors: 2 }, art: 'out_hall', tmpBg: ['#3a2b45', '#120c18'],
+  { id: 'hall', name: '라이브 홀', sub: '콘서트 · 팬미팅 · 굿즈', icon: 'bg_stage', npc: { art: 'npc_hall', name: '음향 감독' }, hit: [67.17, 44.23, 9.96, 28.0], tmp: { color: '#3b2f45', floors: 2 }, art: 'out_hall', tmpBg: ['#3a2b45', '#120c18'],
     hello: ['음향 감독: 리허설 한 번 맞춰 볼까?', '빈 객석에 조명 하나가 켜져 있다.', '스태프: 오늘 무대 체크 끝났어요!'] },
   { id: 'plaza', name: '광장 전광판', sub: '🏆 일간 · 주간 · 월간 랭킹', icon: 'ic_star', hit: [79.19, 40.85, 10.84, 27.23], tmp: { color: '#2d3a4f', floors: 5 }, art: 'out_plaza', board: [12.32, 39.53, 32.66, 21.04], charSide: 'edge', tmpBg: ['#f0b67f', '#4a4e7a'],
     hello: ['노을 진 광장, 전광판에 순위가 흘러간다.', '퇴근길 사람들이 전광판을 올려다본다.', '저기… 언젠가 내 이름도 저기 1위에!'] },

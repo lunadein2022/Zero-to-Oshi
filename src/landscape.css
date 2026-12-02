@@ -213,3 +213,8 @@
 }
 
 .hub .hub-avatar.wear-safe, .ls-side-avatar .avatar.wear-safe { height: 98%; max-width: 100%; margin-bottom: 0; }
+@media (min-aspect-ratio: 5/4) {
+  /* 🚶 장소 NPC: 왼쪽 칸에서 내 캐릭터는 왼편, 그 장소 사람은 오른편에 나란히 */
+  .out-world .out-char.with-npc { width: calc(var(--left-w) * .6); }
+  .out-world .out-npc { position: absolute; z-index: 1; bottom: 0; left: calc(var(--safe-l) + var(--left-w) * .52); width: calc(var(--left-w) * .48); height: 80%; object-fit: contain; object-position: center bottom; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .35)); }
+}

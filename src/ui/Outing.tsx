@@ -81,8 +81,9 @@ function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState
   return <>
     <div className={'out-world at-place p-' + p.id} style={p.art ? undefined : { background: `radial-gradient(120% 90% at 30% 85%, ${p.tmpBg[0]}, ${p.tmpBg[1]})` }}>
       {p.art ? <CoverBox ar={OUT_ROOM_AR}><img className="out-art" src={asset(p.art)} alt="" draggable={false} />{p.board && <Billboard g={g} at={p.board} />}</CoverBox> : <TmpRoom id={p.id} />}
-      <div className={'out-char' + (reduce ? '' : ' walk') + (p.charSide ? ' side-' + p.charSide : '')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
-      <div className="out-say"><b>{p.name}</b><span>{hello}</span></div>
+      <div className={'out-char' + (reduce ? '' : ' walk') + (p.charSide ? ' side-' + p.charSide : '') + (p.npc ? ' with-npc' : '')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
+      {p.npc && <img className={'out-npc' + (reduce ? '' : ' in')} src={asset(p.npc.art)} alt={p.npc.name} draggable={false} />}
+      <div className="out-say"><b>{speaker(hello, p)}</b><span>{line(hello)}</span></div>
     </div>
     <div className="outing at-place">
       <button type="button" className="btn small out-back" onClick={onBack}>← 거리로</button>
@@ -162,6 +163,10 @@ function CoverBox({ ar, children }: { ar: number; children: React.ReactNode }) {
   }, [ar]);
   return <div ref={ref} className="out-cover" style={box ? { width: box.w, height: box.h } : undefined}>{children}</div>;
 }
+
+/** 대사 '사장님: 오늘은…' → 말한 사람 · 대사. 설명 문장이면 장소 이름 */
+const speaker = (h: string, p: OutDef) => (/^[^:]{1,8}: /.test(h) ? h.split(': ')[0] : p.name);
+const line = (h: string) => (/^[^:]{1,8}: /.test(h) ? h.slice(h.indexOf(': ') + 2) : h);
 
 function PlaceBody({ g, act, toast, id, onGear }: { g: GameState; act: Act; toast: Toast; id: OutPlace; onGear: () => void }) {
   switch (id) {

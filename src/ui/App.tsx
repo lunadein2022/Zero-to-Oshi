@@ -59,7 +59,7 @@ import { UpdateBanner } from './UpdateBanner';
 type View = 'title' | 'debut' | 'game' | 'endings' | 'settings';
 
 const PRELOAD = [
-  'bg_title', 'bg_room0', 'bg_studio', 'life_day', 'life_night', 'prop_gacha', 'ic_heart', 'ic_star', 'ic_ticket', 'ic_chest', 'comp_manager',
+  'bg_title', 'home_1_day', 'home_1_night', 'prop_gacha', 'ic_heart', 'ic_star', 'ic_ticket', 'ic_chest', 'comp_manager',
 ];
 
 // 튜토리얼 단계
@@ -341,7 +341,7 @@ export default function App() {
     if (res) setPullRes({ res, n: pullRes.n });
   };
   const eqBg = COS_BY_ID[s.equip?.bg ?? '']?.art;
-  const roomBg = eqBg && s.phase !== 'day' && s.phase !== 'night' ? eqBg : s.phase === 'day' ? 'life_day' : s.phase === 'night' || s.phase === 'evening' ? 'life_night' : s.chapter >= 5 ? 'bg_studio' : `bg_room${Math.min(3, s.chapter - 1)}`;
+  const roomBg = eqBg && s.phase === 'studio' ? eqBg : homeBg(s.chapter, s.phase);
   const tutStep = s.tut < TUT.length ? TUT[s.tut] : null;
   // 튜토리얼 대상이 지금 화면에 없으면 숨김
   const tutVisible = tutStep && s.phase !== 'live' && s.phase !== 'recap' && !updateNotes && !side && !menu && !pullRes && !gotR && !lvup && !notice && !report && !cutin
@@ -490,4 +490,15 @@ function UnlockGuide({ id, target, text, onDone }: { id: string; target: string;
     return () => document.removeEventListener('click', hit, true);
   }, [id, target]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Guide target={target} text={text} skipLabel="알겠어요" onSkip={() => onDone(id)} />;
+}
+
+/**
+ * 🏠 홈 배경 = 내 방. 방송인으로 크는 만큼 방도 바뀐다 (1장 자취방 → 2~3장 장비 방 → 4장 방송방 → 5장~ 스튜디오)
+ * 실제 시각이 저녁 6시 ~ 아침 6시이거나 게임이 저녁 · 밤이면 밤 그림 (모니터 불빛만 켜진 방)
+ */
+function homeBg(chapter: number, phase: GameState['phase']) {
+  const stage = chapter >= 5 ? 4 : chapter >= 4 ? 3 : chapter >= 2 ? 2 : 1;
+  const h = new Date().getHours();
+  const night = phase === 'night' || phase === 'evening' || h < 6 || h >= 18;
+  return `home_${stage}_${night ? 'night' : 'day'}`;
 }
