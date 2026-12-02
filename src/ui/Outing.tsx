@@ -1,7 +1,7 @@
 // 🚶 외출: 홈의 [외출] → 거리(건물을 눌러 이동) → 장소(실내 배경 · 캐릭터 방문 · 오른쪽에 할 일)
 // 거리 · 실내 그림은 src/data/outing.ts 에서 바꿔 끼운다. 그림이 없으면 임시 그림(건물 블록 · 그러데이션)으로 그린다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_STREET_BOARD, OUT_STREET_ZOOM, type OutDef, type OutPlace } from '../data/outing';
+import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_STREET_BOARD, OUT_STREET_TIMES, OUT_STREET_ZOOM, type OutDef, type OutPlace } from '../data/outing';
 import { fmtLeft, now } from '../game/clock';
 import { PL, placeBuilding, placeLeft, placeLv, placeNext, placeOpen, placeSkip, placeSkipCost, placeUp, placeUpBlock, placesTick, type PlaceId } from '../game/places';
 import { agencyOpen, AGENCY } from '../game/agency';
@@ -52,7 +52,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
   if (view === 'street') return <>
     <div className={'out-world tod-' + tod}>
       <StreetStrip>
-        {OUT_STREET_ART ? <img className="out-art" src={asset(OUT_STREET_ART)} alt="" draggable={false} /> : <TmpStreet />}
+        {OUT_STREET_ART ? <img className="out-art" src={asset(OUT_STREET_TIMES[tod])} alt="" draggable={false} /> : <TmpStreet />}
         {OUT_STREET_ART && <Billboard g={g} at={OUT_STREET_BOARD} small />}
         {OUT_PLACES.map((p) => { const lock = outLock(g, p.id); return <button key={p.id} type="button" className={'out-spot' + (lock ? ' locked' : '') + (OUT_STREET_ART ? '' : ' tmp')} onClick={() => go(p.id)}
           style={{ left: `${p.hit[0]}%`, top: `${p.hit[1]}%`, width: `${p.hit[2]}%`, height: `${p.hit[3]}%`, ['--bc' as string]: p.tmp.color }}>
@@ -60,7 +60,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
           <span className="out-tag"><b>{p.name}</b><small>{lock ? `🔒 ${lock}` : spotState(g, p.id)}</small></span>
         </button>; })}
       </StreetStrip>
-      <div className="out-tint" />
+      {!OUT_STREET_ART && <div className="out-tint" />}
     </div>
     <div className="outing at-street">
       <button type="button" className="btn out-home" onClick={() => { cue('tap'); onHome(); }}>🏠 집으로</button>
