@@ -23,7 +23,7 @@ type Tab = 'rank' | 'concert' | 'meet' | 'goods';
 export function StageScreen({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
   const [tab, setTab] = useState<Tab>('rank');
   const lv = myLevel(g);
-  const tabs: [Tab, string, number][] = [['rank', '🏆 랭킹', STAGE_UNLOCK.concert], ['concert', '🎤 콘서트', STAGE_UNLOCK.concert], ['meet', '🎪 팬미팅', STAGE_UNLOCK.fanmeet], ['goods', '🧸 굿즈', STAGE_UNLOCK.goods]];
+  const tabs: [Tab, string, number][] = [['rank', '📊 스트리머 순위', STAGE_UNLOCK.concert], ['concert', '🎤 콘서트', STAGE_UNLOCK.concert], ['meet', '🎪 팬미팅', STAGE_UNLOCK.fanmeet], ['goods', '🧸 굿즈', STAGE_UNLOCK.goods]];
   return (
     <div className="stage-screen">
       <div className="seg">
@@ -33,7 +33,7 @@ export function StageScreen({ g, act, toast }: { g: GameState; act: Act; toast: 
       </div>
       <p className="stage-club">💜 팬클럽 Lv.{clubLv(g)} · 팔로워 · 후원 +{Math.round(clubBonus(g, 'follow') * 1000) / 10}% · 💠 한계돌파석 {g.shards ?? 0}</p>
       {tab === 'rank' && <RankTab g={g} />}
-      {tab === 'concert' && (lv >= STAGE_UNLOCK.concert ? <ConcertTab g={g} act={act} toast={toast} /> : <Locked lv={STAGE_UNLOCK.concert} text="랭킹 안에 들면 작은 공연장부터 콘서트를 열 수 있어요" />)}
+      {tab === 'concert' && (lv >= STAGE_UNLOCK.concert ? <ConcertTab g={g} act={act} toast={toast} /> : <Locked lv={STAGE_UNLOCK.concert} text="스트리머 순위 안에 들면 작은 공연장부터 콘서트를 열 수 있어요" />)}
       {tab === 'meet' && (lv >= STAGE_UNLOCK.fanmeet ? <MeetTab g={g} act={act} toast={toast} /> : <Locked lv={STAGE_UNLOCK.fanmeet} text="응원단과 단골 팬을 초대해 팬클럽을 키워요" />)}
       {tab === 'goods' && (lv >= STAGE_UNLOCK.goods ? <GoodsTab g={g} act={act} toast={toast} /> : <Locked lv={STAGE_UNLOCK.goods} text="굿즈를 만들어 팔면 판매 정산이 우편으로 와요" />)}
     </div>
@@ -52,7 +52,7 @@ function RankTab({ g }: { g: GameState }) {
   const next = VENUES.find((v) => !venueOpen(g, v));
   return (
     <div className="rank-tab">
-      <p className="muted">팔로워 순 스트리머 랭킹 · 매주 순위 보상이 우편으로 와요{next ? ` · 다음 공연장 ${next.icon}${next.name}: 랭킹 ${next.rank}위 · Lv.${next.lv}` : ''}</p>
+      <p className="muted">팔로워 순 스트리머 순위 (게임 속 스트리머들과 비교) · 매주 순위 보상이 우편으로 와요. 실제 유저 랭킹은 광장 전광판에서{next ? ` · 다음 공연장 ${next.icon}${next.name}: 랭킹 ${next.rank}위 · Lv.${next.lv}` : ''}</p>
       <ol className="rank-list">
         {rows.map((i, k) => (
           <li key={board[i].id} className={(board[i].me ? 'me' : '') + (board[i].rival ? ' rival' : '') + (k > 0 && rows[k - 1] !== i - 1 ? ' gap' : '')}>
@@ -82,7 +82,7 @@ function ConcertTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: stri
   const rank = myRank(g);
   const toggle = (id: string) => setTeam((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length >= v.team ? x : [...x, id]));
   const start = () => {
-    if (!venueOpen(g, v)) { toast(`🔒 랭킹 ${v.rank}위 안 · 방송인 Lv.${v.lv}`); return; }
+    if (!venueOpen(g, v)) { toast(`🔒 스트리머 순위 ${v.rank}위 안 · 방송인 Lv.${v.lv}`); return; }
     if (!canConcert(g)) { toast(wait ? `다음 공연까지 ${wait}일` : g.phase !== 'day' ? '☀️ 낮에만 공연할 수 있어요' : `⚡ 체력 ${CONCERT.stamina} 필요`); return; }
     if (!t.length) { toast('팀에 카드를 넣어 주세요'); return; }
     let ok = false;

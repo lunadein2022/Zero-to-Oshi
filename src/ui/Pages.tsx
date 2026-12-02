@@ -332,18 +332,16 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 export type MenuKey = 'town' | 'mylv' | 'setup' | 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage' | 'lesson' | 'gemshop' | 'rank' | 'agency';
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
-    ['mylv', '👑 내 레벨', 'ic_star', '성장의 중심 · 레벨업'],
-    ['gemshop', '💎 보석 상점', 'prop_gift', '스타트팩 · 보석 · 패스'],
+    ['mylv', '👑 내 레벨', 'cur_crown', '성장의 중심 · 레벨업'],
+    ['gemshop', '💎 보석 상점', 'cur_gem', '스타트팩 · 보석 · 패스'],
     ['setup', '방송 세팅', 'eq_mic', '방송 · 합방 · 팬미팅 · 콘서트'],
-    ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
+    ['channel', '내 채널', 'eq_cam', '레벨 · 실력'],
     ['book', '추억 도감', 'prop_letter', '팬 사연 · 클립 · 일지'],
-    ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],
-    ['settings', '설정', 'ic_mission', '소리 · 모션'],
+    ['endings', '극복 기록', 'eq_planner', '지나온 위기 · 데뷔 편'],
+    ['settings', '설정', 'ic_mission', '소리 · 계정 · 앱 설치 · 타이틀'],
     ['drawer', '보물창고', 'ic_chest', '팬카드 · 세트 · 꾸미기 · 칭호'],
     ['cafe', '팬카페·SNS', 'ic_heart', '회원수 · 평판'],
     ['closet', '꾸미기 뽑기', 'prop_gacha', '마이크·배경·헤어·옷'],
-    ['install', '앱 설치', 'prop_gift', '홈 화면에 추가'],
-    ['title', '타이틀', 'ic_heart', '처음 화면'],
   ];
   return (
     <div className="page menu-page">

@@ -5,7 +5,7 @@ import { CHOICES } from '../data/lifeEvents';
 import { now, fmtLeft } from '../game/clock';
 import { calLabel, fixedCosts, phoneClock, type MonthReport } from '../game/month';
 import { choiceCost, dueNow, evBody, evCost, evDef, evTitle, life, rentStudio, resolve, studioCost, studioOn, upcoming, type Pending } from '../game/life2';
-import { readDm, replyDm, replyOptions, unreadDms, type Dm } from '../game/fanmail';
+import { readAllDms, readDm, replyDm, replyOptions, unreadDms, type Dm } from '../game/fanmail';
 import { ovBuilding, ovLeft, ovLv } from '../game/mylevel';
 import { wsBuilding, wsLeft, wsLv } from '../game/gear';
 import { LESSONS } from '../data/research';
@@ -113,7 +113,7 @@ function Dms({ g, act }: { g: GameState; act: Act }) {
       {d.reply !== undefined && <p className="muted">답장했어요 · 멘탈 +1{d.fan ? ' · 친밀도 +1' : ''}</p>}
     </div>;
   }
-  return <div className="ph-dms">{list.length ? list.map((d) => <button key={d.id} type="button" className={'dm-row' + (d.read ? '' : ' new')} onClick={() => { act((s) => readDm(s, d.id)); setOpen(d); }}>
+  return <div className="ph-dms">{unreadDms(g) > 0 && <div className="dm-tools"><small>안 읽은 DM {unreadDms(g)}개 · 답장하면 멘탈 +1</small><button type="button" className="btn small" onClick={() => { act((s) => readAllDms(s)); cue('collect'); }}>✓ 모두 읽음</button></div>}{list.length ? list.map((d) => <button key={d.id} type="button" className={'dm-row' + (d.read ? '' : ' new')} onClick={() => { act((s) => readDm(s, d.id)); setOpen(d); }}>
     <b>{d.from}</b><span>{d.text}</span><small>{d.reply !== undefined ? '답장함' : d.read ? '' : 'NEW'}</small>
   </button>) : <p className="muted">방송을 하면 팬들이 DM을 보내요</p>}</div>;
 }

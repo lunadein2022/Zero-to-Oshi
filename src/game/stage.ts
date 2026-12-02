@@ -269,6 +269,6 @@ export function stageDaily(s: GameState) {
     const w = weekOf(s.day);
     if (clubLv(s) >= 2) sendMail(s, `club_${w}`, `팬클럽 주간 선물 (Lv.${clubLv(s)})`, '팬클럽 운영진', CLUB_GIFT(clubLv(s)));
     const rr = RANK_REWARDS.find((r) => rank <= r.rank);
-    if (rr) sendMail(s, `rank_${w}`, `주간 스트리머 랭킹 ${rank}위 보상`, '랭킹 운영팀', rr.reward);
+    if (rr) sendMail(s, `rank_${w}`, `📊 주간 스트리머 순위 ${rank}위 보상`, '라이브 홀', rr.reward);
   }
 }

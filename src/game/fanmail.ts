@@ -52,6 +52,8 @@ export function dailyFans(s: GameState, skipped: number) {
 /** 레벨업 · 기록 경신 등 */
 export const milestoneLetter = (s: GameState) => sendLetter(s, 'milestone');
 export const unreadDms = (s: GameState) => (s.dms ?? []).filter((d) => !d.read).length;
+/** 안 읽은 DM 모두 읽음 (답장은 따로) */
+export function readAllDms(s: GameState) { for (const d of s.dms ?? []) d.read = true; }
 export function readDm(s: GameState, id: string) { const d = s.dms?.find((x) => x.id === id); if (d) d.read = true; }
 /** 답장: 멘탈 +1, 응원단 팬이면 친밀도 +1 */
 export function replyDm(s: GameState, id: string, k: number) {

@@ -28,6 +28,8 @@ export function outLock(g: GameState, id: OutPlace): string | null {
   if (id === 'agency') return agencyOpen(g) ? null : `👑 내 레벨 ${AGENCY.unlockLv} 부터`;
   return null;
 }
+/** 잠겨 있어도 들어가서 구경할 수 있는 곳 (안에서 무엇인지 · 언제 열리는지 보여 준다) */
+const PEEK = new Set<OutPlace>(['agency']);
 const isPlace = (id: OutPlace): id is PlaceId & OutPlace => id === 'hospital' || id === 'shop';
 
 export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: {
@@ -44,7 +46,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
   }, [busy, g, act]);
   const go = (id: OutPlace) => {
     const why = outLock(g, id);
-    if (why) { cue('miss'); toast(`🔒 ${OUT_BY_ID[id].name}: ${why}`); return; }
+    if (why && !PEEK.has(id)) { cue('miss'); toast(`🔒 ${OUT_BY_ID[id].name}: ${why}`); return; }
     cue('tap'); onView(id);
   };
   if (view === 'street') return <>

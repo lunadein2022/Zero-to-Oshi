@@ -249,6 +249,12 @@ export function doDayAction(s: GameState, id: string) {
   if (id !== 'sleep') countLifeAction(s); // 현생 비상: 현생 행동 횟수
 }
 
+/** 그림 · 선택지가 없는 알림 (한 장에 모아 보여 줄 수 있는 것) */
+export const plainNotice = (n: Notice) => !n.art && !n.choices;
+/** 맨 앞에 이어진 단순 알림 개수 */
+export const plainRun = (s: GameState) => { let k = 0; while (k < s.noticeQueue.length && plainNotice(s.noticeQueue[k])) k++; return k; };
+/** 단순 알림 n개를 한꺼번에 확인 */
+export function resolvePlainNotices(s: GameState, n: number) { for (let i = 0; i < n && s.noticeQueue[0] && plainNotice(s.noticeQueue[0]); i++) s.noticeQueue.shift(); }
 export function resolveNoticeChoice(s: GameState, idx: number | null) {
   const n = s.noticeQueue.shift();
   if (!n || idx === null || !n.choices) return null;

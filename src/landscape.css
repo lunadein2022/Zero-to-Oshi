@@ -15,7 +15,7 @@
   /* 상태: 위쪽 한 줄 (프로필 · 재화 · 게이지). 캐릭터 얼굴을 가리지 않는다 */
   :root { --hud-h: 52px; }
   .hub > .hud { position: absolute; z-index: 6; top: 4px; left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); padding: 0; flex-direction: row; align-items: center; gap: 6px; }
-  .hud .hud-top { flex: 0 0 auto; width: 196px; }
+  .hud .hud-top { flex: 0 0 auto; width: 244px; }
   .hud .hud-prof { width: 42px; height: 42px; }
   .hud .hud-name { padding: 2px 8px 4px; } .hud .hud-name span { display: none; }
   .hud .hud-day { width: 42px; height: 42px; }
@@ -132,7 +132,7 @@
 
   /* 위 상태줄: 한 줄 34pt */
   .hub > .hud { top: 3px; gap: 5px; }
-  .hud .hud-top { width: 170px; gap: 4px; }
+  .hud .hud-top { width: 214px; gap: 4px; }
   .hud .hud-prof { width: 32px; height: 32px; border-width: 2px; }
   .hud .hud-prof .hp-lv { font-size: 9px; padding: 0 3px; bottom: -4px; }
   .hud .hud-name { padding: 1px 7px 3px; border-width: 2px; } .hud .hud-name b { font-size: 13px; }

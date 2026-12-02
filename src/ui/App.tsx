@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  checkCrisisNow, completeFinale, doDayAction, doEvening, finishLive, newGame, resolveNoticeChoice,
+  checkCrisisNow, completeFinale, doDayAction, doEvening, finishLive, newGame, resolveNoticeChoice, plainRun, resolvePlainNotices,
   startLive,
 } from '../game/engine';
 import { resolveCrisisIfDue } from '../game/crisis';
@@ -258,7 +258,7 @@ export default function App() {
     return (
       <div className="app">
         <div className="screen outer" style={{ backgroundImage: `url(${asset('bg_title')})` }}>
-          <Sheet title={view === 'endings' ? '위기 · 기록' : '설정'} onClose={() => setView('title')}>
+          <Sheet title={view === 'endings' ? '극복 기록' : '설정'} onClose={() => setView('title')}>
             {view === 'endings' ? <EndingList meta={meta} /> : (
               <SettingsScreen meta={meta} setMeta={setMeta} inGame={false} onTitle={() => setView('title')} onInstall={() => setInstall(true)}
                 onWipe={() => { wipeAll(); gRef.current = null; setVer((v) => v + 1); toast.show('🗑 삭제 완료'); }} />
@@ -392,7 +392,7 @@ export default function App() {
       {side === 'phone' && <PhoneSheet g={s} act={act} toast={toast.show} onOpen={(k) => setSide(k)} onClose={() => setSide(null)} />}
       {side === 'mail' && <MailSheet g={s} act={(fn, o) => { act(fn, o); tutNext(1); }} got={got} onClose={() => setSide(null)} />}
       {menu && (
-        <Sheet title={{ gemshop: '💎 보석 상점', rank: '🏆 랭킹', agency: '🏢 소속사', town: '🏙️ 동네', mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '위기 · 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
+        <Sheet title={{ gemshop: '💎 보석 상점', rank: '🏆 랭킹', agency: '🏢 소속사', town: '🏙️ 동네', mylv: '👑 내 레벨', setup: '📺 방송 세팅', channel: '내 채널', book: '추억 도감', endings: '극복 기록', settings: '설정', install: '', title: '', drawer: '보물창고', cafe: '팬카페 · SNS', closet: '꾸미기 옷장', stage: '무대', lesson: '레슨 맵' }[menu]} onClose={() => setMenu(null)}>
           {menu === 'setup' && <SetupScreen g={s} act={act} toast={toast.show} />}
           {menu === 'gemshop' && <GemShop g={s} act={act} toast={toast.show} />}
           {menu === 'rank' && <RankScreen g={s} />}
@@ -415,7 +415,14 @@ export default function App() {
       )}
       {pullRes && <PullReveal res={pullRes.res} canAgain={canPull(s, pullRes.n)} onAgain={doPullAgain} onClose={() => setPullRes(null)} />}
       {cutin && <CutIn title={cutin.title} sub={cutin.sub} reduce={reduce} onDone={() => setCutin(null)} />}
-      {notice && (
+      {notice && plainRun(s) >= 2 && (
+        <Modal className="notice news">
+          <h2>📰 오늘의 소식 <small>{plainRun(s)}개</small></h2>
+          <ul className="news-list">{s.noticeQueue.slice(0, plainRun(s)).map((n, i) => <li key={n.id + i}>{n.speaker && <em>{n.speaker}</em>}<b>{n.title}</b><p className="pre">{n.body}</p></li>)}</ul>
+          <button className="btn primary big" data-skin="btn_primary" onClick={() => { const k = plainRun(s); act((x) => { resolvePlainNotices(x, k); }); }}>모두 확인</button>
+        </Modal>
+      )}
+      {notice && plainRun(s) < 2 && (
         <Modal className="notice">
           {notice.art && <div className="notice-art" style={{ backgroundImage: `url(${asset(notice.art)})` }} />}
           {notice.speaker && <div className="ec-speaker">{notice.speaker}</div>}

@@ -134,8 +134,8 @@ export function ChannelScreen({ g, onFandom }: { g: GameState; onFandom: () => v
 
 export function EndingList({ meta }: { meta: Meta }) {
   const all: { id: string; title: string; cause: string; icon: string }[] = [
-    ...Object.entries(CRISIS).map(([id, c]) => ({ id, title: `위기 · ${c.name}`, cause: c.cause, icon: c.icon })),
     { id: 'true', title: '데뷔 편 완료 · 하꼬에서 최애까지', cause: '대형 기념 라이브 성공', icon: '✦' },
+    ...Object.entries(CRISIS).map(([id, c]) => ({ id, title: `위기 극복 · ${c.name}`, cause: c.cause, icon: c.icon })),
   ];
   return (
     <div className="list endings">

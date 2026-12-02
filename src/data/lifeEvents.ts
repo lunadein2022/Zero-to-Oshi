@@ -26,7 +26,7 @@ export const FAMILY = [
   { id: 'sib', name: '동생', gift: '갖고 싶다던 이어폰' },
 ];
 export const LIFE_EVENTS: LifeEvDef[] = [
-  { id: 'bday', kind: 'anniv', icon: '🎂', title: '{who} 생일', body: '다음 주면 {who} 생일이다. 뭘 해 드리면 좋을까?' },
+  { id: 'bday', kind: 'anniv', icon: '🎂', title: '{who} 생일', body: '이번 달은 {who} 생일이다. 뭘 해 드리면 좋을까?' },
   { id: 'seollal', kind: 'anniv', icon: '🧧', title: '설날', body: '설날이다. 오랜만에 가족들 얼굴 보러 가야지. 세뱃돈 · 선물은 어떻게 할까?' },
   { id: 'chuseok', kind: 'anniv', icon: '🌕', title: '추석', body: '추석 연휴. 송편 빚으러 본가에 간다. 빈손으로 갈 순 없지.' },
   { id: 'wedding', kind: 'anniv', icon: '💒', title: '친구 결혼식', body: '고등학교 때 단짝이 결혼한다! 청첩장에 "꼭 와 줘"라고 손글씨가 적혀 있다. 축의금은…' },

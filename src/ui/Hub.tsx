@@ -38,14 +38,14 @@ export function Hud({ g, onProfile, onMyLevel, onGems }: { g: GameState; onProfi
       <div className="hud-top">
         <button className="hud-prof" onClick={onProfile} data-skin="hud_profile_frame">
           <span className="hp-face"><Portrait char={g.outfit} frame="face" /></span>
-          <em className="hp-lv" data-skin="hud_level_badge">{sl.lv}</em>
+          <em className="hp-lv" data-skin="hud_level_badge" title="방송인 레벨 (방송할수록 오름)">{sl.lv}</em>
         </button>
         <div className="hud-name" data-skin="hud_nameplate">
           <b>{g.name}</b>
           <span>{titleName(g, g.title) ? `🏅 ${titleName(g, g.title)}` : tierName(g.lv)}{g.buff.xp2 === g.day ? ' · EXP×2' : ''}</span>
           <div className="xpbar" title={`Lv.${sl.lv} → ${sl.lv + 1}: ${Math.floor(sl.frac * 100)}%`}><i style={{ width: `${sl.frac * 100}%` }} /></div>
         </div>
-        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="내 레벨"><img src={asset('cur_crown')} alt="" /><b>{ovLv(g)}</b></button>
+        <button type="button" className={'hud-mylv' + (ovBuilding(g) ? ' busy' : ovUpBlock(g) ? '' : ' ready')} onClick={onMyLevel} title="👑 내 레벨: 성장의 중심 (조건을 채워 직접 올림)"><img src={asset('cur_crown')} alt="" /><span className="ml-cap">내 레벨</span><b>{ovLv(g)}</b></button>
         <div className="hud-day" title={calLabel(g.day)}><b>{calOf(g.day).month}월</b><span>{calOf(g.day).year}년차</span></div>
       </div>
       <div className="hud-cur">
@@ -127,7 +127,7 @@ export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) =>
     ...(tutDone ? [{ k: 'phone' as SideKey, ic: 'ic_calendar', label: '폰', badge: phoneBadge(g) || null, skin: 'side_attend' }] : [
       { k: 'attend' as SideKey, ic: 'ic_calendar', label: '출석', badge: g.loginClaimed ? null : '!', skin: 'side_attend' },
       { k: 'mission' as SideKey, ic: 'ic_mission', label: '미션', badge: claimableCount(g) || null, skin: 'side_mission' }]),
-    ...(tutDone ? [{ k: 'out' as SideKey, ic: 'place_shop', label: '외출', badge: null, skin: 'side_out' }] : []),
+    ...(tutDone ? [{ k: 'out' as SideKey, ic: 'eq_shoes', label: '외출', badge: null, skin: 'side_out' }] : []),
     { k: 'mail', ic: 'prop_letter', label: '우편', badge: g.mail.length || null, skin: 'side_letter' },
     { k: 'idle', ic: 'prop_gift', label: idle > 0 ? short(idle) : '선물', badge: idle >= 30 ? '!' : null, skin: 'side_gift' },
   ];

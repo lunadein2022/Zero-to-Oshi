@@ -107,11 +107,14 @@ export function AgencyScreen({ g, act, toast }: { g: GameState; act: Act; toast:
     cue('redeem'); toast(okMsg);
     await load();
   };
-  if (!agencyOpen(g)) return <p className="note">🔒 👑 내 레벨 {AGENCY.unlockLv} 부터 소속사에 들어갈 수 있어요. (지금 Lv.{ovLv(g)})</p>;
-  if (!serverEnabled()) return <p className="note">이 빌드는 서버가 없어서 소속사를 쓸 수 없어요.</p>;
-  if (a.status !== 'signedIn') return <p className="note">설정 → 계정에서 로그인하면 소속사에 들어갈 수 있어요.</p>;
-  if (mine === undefined) return <p className="muted">불러오는 중…</p>;
   const perks = <ul className="pl-list"><li>소속사 레벨마다 모든 멤버 팔로워 유입 +{AGENCY.followPerLv * 100}% (최대 Lv.{AGENCY.maxLv})</li><li>방송이 끝나면 기여 +10 (새 팔로워 50명마다 +1, 한 번에 200까지) · 합방에서 이기면 +20</li><li>최대 {AGENCY.maxMembers}명 · 한 사람은 소속사 하나</li></ul>;
+  // 아직 못 들어갈 때도 소속사가 무엇인지 · 무엇이 좋은지는 보여 준다
+  const why = !agencyOpen(g) ? `🔒 👑 내 레벨 ${AGENCY.unlockLv} 부터 들어갈 수 있어요. (지금 Lv.${ovLv(g)})` : !serverEnabled() ? '이 빌드는 서버가 없어서 소속사를 쓸 수 없어요.' : a.status !== 'signedIn' ? '설정 → 계정에서 로그인하면 소속사에 들어갈 수 있어요.' : null;
+  if (why) return <div className="agency">
+    <div className="pl-panel"><h4>🏢 소속사란?</h4><p>다른 버튜버들과 함께 키우는 모임이에요. 같이 방송할수록 소속사가 커지고, 모두의 팔로워 유입이 늘어나요.</p>{perks}</div>
+    <p className="note">{why}</p>
+  </div>;
+  if (mine === undefined) return <p className="muted">불러오는 중…</p>;
   if (!mine) return <div className="agency">
     {perks}
     <div className="pl-panel"><h4>🏢 소속사 만들기 <small>💎 {AGENCY.createGems}</small></h4>
