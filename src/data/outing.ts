@@ -12,6 +12,8 @@ export interface OutDef {
   art?: string; tmpBg: [string, string];
   /** 그림 속 전광판 화면 (%: 왼쪽 · 위 · 너비 · 높이) — 게임 글자를 띄운다 */
   board?: [number, number, number, number];
+  /** 캐릭터 서는 곳: 기본은 왼쪽 가운데, 'edge' 는 화면 왼쪽 끝 (그림 속 볼거리를 가리지 않게) */
+  charSide?: 'edge';
   /** 들어가면 들리는 한마디 */
   hello: string[];
 }
@@ -37,7 +39,7 @@ export const OUT_PLACES: OutDef[] = [
     hello: ['선생님: 오늘도 발성부터 갈까요?', '연습실 거울에 노을이 비친다.', '선생님: 저번보다 호흡이 길어졌네요!'] },
   { id: 'hall', name: '라이브 홀', sub: '콘서트 · 팬미팅 · 굿즈', icon: 'bg_stage', hit: [67.17, 44.23, 9.96, 28.0], tmp: { color: '#3b2f45', floors: 2 }, art: 'out_hall', tmpBg: ['#3a2b45', '#120c18'],
     hello: ['음향 감독: 리허설 한 번 맞춰 볼까?', '빈 객석에 조명 하나가 켜져 있다.', '스태프: 오늘 무대 체크 끝났어요!'] },
-  { id: 'plaza', name: '광장 전광판', sub: '🏆 일간 · 주간 · 월간 랭킹', icon: 'ic_star', hit: [79.19, 40.85, 10.84, 27.23], tmp: { color: '#2d3a4f', floors: 5 }, art: 'out_plaza', board: [39.6, 7.6, 22.8, 19.8], tmpBg: ['#f0b67f', '#4a4e7a'],
-    hello: ['전광판에 이번 주 순위가 흘러간다.', '퇴근길 사람들이 전광판을 올려다본다.', '저기… 언젠가 내 이름도 저기 1위에!'] },
+  { id: 'plaza', name: '광장 전광판', sub: '🏆 일간 · 주간 · 월간 랭킹', icon: 'ic_star', hit: [79.19, 40.85, 10.84, 27.23], tmp: { color: '#2d3a4f', floors: 5 }, art: 'out_plaza', board: [12.32, 39.53, 32.66, 21.04], charSide: 'edge', tmpBg: ['#f0b67f', '#4a4e7a'],
+    hello: ['노을 진 광장, 전광판에 순위가 흘러간다.', '퇴근길 사람들이 전광판을 올려다본다.', '저기… 언젠가 내 이름도 저기 1위에!'] },
 ];
 export const OUT_BY_ID = Object.fromEntries(OUT_PLACES.map((p) => [p.id, p])) as Record<OutPlace, OutDef>;

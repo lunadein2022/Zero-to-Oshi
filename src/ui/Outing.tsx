@@ -79,7 +79,7 @@ function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState
   return <>
     <div className={'out-world at-place p-' + p.id} style={p.art ? undefined : { background: `radial-gradient(120% 90% at 30% 85%, ${p.tmpBg[0]}, ${p.tmpBg[1]})` }}>
       {p.art ? <CoverBox ar={OUT_ROOM_AR}><img className="out-art" src={asset(p.art)} alt="" draggable={false} />{p.board && <Billboard g={g} at={p.board} />}</CoverBox> : <TmpRoom id={p.id} />}
-      <div className={'out-char' + (reduce ? '' : ' walk')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
+      <div className={'out-char' + (reduce ? '' : ' walk') + (p.charSide ? ' side-' + p.charSide : '')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
       <div className="out-say"><b>{p.name}</b><span>{hello}</span></div>
     </div>
     <div className="outing at-place">
@@ -190,8 +190,9 @@ function PlaceBar({ g, act, toast, id }: { g: GameState; act: Act; toast: Toast;
 
 /** 그림 속 전광판에 흐르는 글자 (LED 느낌) */
 function Billboard({ g, at, small }: { g: GameState; at: [number, number, number, number]; small?: boolean }) {
-  const msg = small ? `🔴 LIVE · ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · ZERO TO OSHI` : `🏆 이번 주 랭킹 · 오늘도 방송 중인 ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · 언젠가 1위를! · ZERO TO OSHI`;
-  return <div className={'out-board' + (small ? ' small' : '')} style={{ left: `${at[0]}%`, top: `${at[1]}%`, width: `${at[2]}%`, height: `${at[3]}%` }} aria-hidden>
+  const msg = small ? `🔴 LIVE · ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · ZERO TO OSHI` : `이번 주도 방송 중인 ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · 언젠가 1위를! · ZERO TO OSHI`;
+  return <div className={'out-board' + (small ? ' small' : ' big')} style={{ left: `${at[0]}%`, top: `${at[1]}%`, width: `${at[2]}%`, height: `${at[3]}%` }} aria-hidden>
+    {!small && <div className="ob-title">🏆 ZERO TO OSHI 랭킹</div>}
     <div className="ob-run"><span>{msg}</span><span>{msg}</span></div>
   </div>;
 }
