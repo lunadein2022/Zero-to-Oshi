@@ -12,9 +12,19 @@ import type { GameState, Skill } from '../src/game/types';
 
 const POST_DAYS = 60; // 데뷔 편 이후 커리어 1단계를 이만큼 더 플레이
 
+/** 미니게임 · 합방 점수용 난수도 씨앗으로 고정한다 (안 그러면 실행할 때마다 결과가 조금씩 달라 가끔만 실패한다) */
+function seeded(seed: number) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 function run(seed: number, fav: Skill, careless = false) {
+  // 새 게임의 설정(성격 등)도 씨앗으로 뽑는다
+  const mathRandom = Math.random;
+  Math.random = seeded(seed + 7);
   const s: GameState = newGame({ name: '덤덤', outfit: 'luna', favorite: fav, reason: 'x' });
+  Math.random = mathRandom;
   s.rng = seed;
+  const random = seeded(seed);
   const chDay: Record<number, number> = {};
   const lvAt: Record<number, number> = {};
   let gateWait = 0;
@@ -23,7 +33,7 @@ function run(seed: number, fav: Skill, careless = false) {
     if (careless && s.crisisLog?.length) break; // 무리한 플레이는 첫 위기까지만 본다
     const before = s.chapter;
     const r = autoPlayDay(s, {
-      fav, careless,
+      fav, careless, random,
       onFinale: (x) => { chDay[6] = x.day; },
       stop: (x) => !!x.finaleDone && x.day - chDay[6] >= POST_DAYS,
       beforeEndDay: (x) => {
