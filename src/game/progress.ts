@@ -92,7 +92,7 @@ export function grant(s: GameState, r: Reward | undefined) {
   if (r.hearts) s.hearts += r.hearts;
   if (r.stars) s.stars += r.stars;
   if (r.tickets) s.tickets += r.tickets;
-  if (r.p) s.p += r.p;
+  if (r.p) s.stars += r.p; // 🎟️ P 는 ⭐ 별로 합쳤다 (3.56)
   if (r.money) s.money += r.money;
   if (r.shards) s.shards = (s.shards ?? 0) + r.shards;
   if (r.gems) s.gems = (s.gems ?? 0) + r.gems;
@@ -104,7 +104,7 @@ export function rewardText(r: Reward) {
   if (r.tickets) out.push(`🎫${r.tickets}`);
   if (r.stars) out.push(`⭐${r.stars}`);
   if (r.hearts) out.push(`💖${r.hearts}`);
-  if (r.p) out.push(`🎟️${r.p}`);
+  if (r.p) out.push(`⭐${r.p}`);
   if (r.xp) out.push(`EXP ${r.xp}`);
   if (r.money) out.push(`💰${Math.round(r.money / 1000)}k`);
   if (r.shards) out.push(`💠${r.shards}`);

@@ -46,7 +46,7 @@ export function uploadVideo(s: GameState, id: PlatformId): UploadResult {
   ch.views += views;
   ch.best = Math.max(ch.best, views);
   s.money += won;
-  s.p += d.p;
+  s.stars += d.p; // P → ⭐
   s.hearts += hearts;
   s.followers += followers;
   s.stamina = clamp(s.stamina - d.stamina);

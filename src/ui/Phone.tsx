@@ -5,6 +5,7 @@ import { CHOICES } from '../data/lifeEvents';
 import { now, fmtLeft } from '../game/clock';
 import { calLabel, fixedCosts, phoneClock, type MonthReport } from '../game/month';
 import { choiceCost, dueNow, evBody, evCost, evDef, evTitle, life, rentStudio, resolve, studioCost, studioOn, upcoming, type Pending } from '../game/life2';
+import { buyPromo, promoActive, promoBlock, promoCost, SP } from '../game/spend';
 import { readAllDms, readDm, replyDm, replyOptions, unreadDms, type Dm } from '../game/fanmail';
 import { ovBuilding, ovLeft, ovLv } from '../game/mylevel';
 import { wsBuilding, wsLeft, wsLv } from '../game/gear';
@@ -15,7 +16,7 @@ import { Modal, Sheet, won } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
 
-export type PhoneApp = 'home' | 'cal' | 'money' | 'dm';
+export type PhoneApp = 'home' | 'cal' | 'money' | 'dm' | 'promo';
 /** 폰 아이콘 알림 수: 출석 · 미션 · 읽지 않은 DM · 오늘 처리할 일 */
 export const phoneBadge = (g: GameState) => (g.loginClaimed ? 0 : 1) + claimableCount(g) + unreadDms(g) + dueNow(g).length;
 
@@ -34,6 +35,7 @@ export function PhoneSheet({ g, act, toast, onOpen, onClose }: { g: GameState; a
       {app === 'cal' && <Calendar g={g} act={act} toast={toast} />}
       {app === 'money' && <Ledger g={g} />}
       {app === 'dm' && <Dms g={g} act={act} />}
+      {app === 'promo' && <Promo g={g} act={act} toast={toast} />}
     </div>
   </Sheet>;
 }
@@ -47,6 +49,7 @@ function PhoneHome({ g, onOpen, onApp }: { g: GameState; onOpen: (k: 'attend' | 
     ['💌', 'DM', unreadDms(g) || null, () => onApp('dm')],
     ['📅', '캘린더', dueNow(g).length || null, () => onApp('cal')],
     ['💰', '가계부', null, () => onApp('money')],
+    ['📣', '광고', promoActive(g) ? `${g.promo!.n}` : null, () => onApp('promo')],
   ];
   return <div className="ph-home">
     <div className="ph-apps">{apps.map(([ic, l, b, f]) => <button key={l} type="button" className="ph-app" onClick={() => { cue('tap'); f(); }}><span>{ic}</span><small>{l}</small>{b && <em className="dot-badge">{b}</em>}</button>)}</div>
@@ -158,4 +161,18 @@ export function LifeEventModal({ g, p, act, onDone }: { g: GameState; p: Pending
       {d.installs && <button type="button" className="opt" onClick={() => pickIt('install')}><b>{d.installs}달 할부</b><small>한 달 {won(Math.ceil(evCost(g, d) / d.installs / 1000) * 1000)} · 월말 정산 때 (돈이 모자라면 미뤄요)</small></button>}
     </div>}
   </Modal>;
+}
+
+/** 📣 유료 광고: 💰 + ⭐ 로 다음 방송 몇 번 새 팔로워 ↑ (하루 한 번) */
+function Promo({ g, act, toast }: { g: GameState; act: Act; toast: (m: string) => void }) {
+  const c = promoCost(g), why = promoBlock(g);
+  return <div className="ph-promo">
+    <h4>📣 유료 광고</h4>
+    <p>SNS · 영상 플랫폼에 내 방송 광고를 걸어요. 다음 방송 <b>{SP.promo.streams}번</b> 동안 새 팔로워 <b>+{Math.round(SP.promo.follow * 100)}%</b>.</p>
+    <p className="muted">광고비는 팔로워가 많을수록 커져요 (팔로워 {g.followers.toLocaleString()}명 기준) · 실제 하루에 한 번</p>
+    {promoActive(g) ? <p className="note">📣 광고 중! 남은 방송 {g.promo!.n}번</p>
+      : <button className={'btn big' + (why ? '' : ' primary')} onClick={() => { let ok = false; act((s) => { ok = buyPromo(s); }); if (ok) { cue('redeem'); toast(`📣 광고 시작! 다음 방송 ${SP.promo.streams}번 새 팔로워 +${Math.round(SP.promo.follow * 100)}%`); } else { cue('miss'); toast(why ?? ''); } }}>
+        광고 걸기 <small>💰 {c.money.toLocaleString()} · ⭐ {c.stars.toLocaleString()}</small>
+      </button>}
+  </div>;
 }

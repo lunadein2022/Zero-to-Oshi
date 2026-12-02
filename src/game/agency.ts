@@ -3,9 +3,10 @@
 // - 방송 · 합방이 끝나면 기여 점수가 쌓이고(서버에 1분에 한 번 · 200점까지), 소속사 경험치가 오르면 소속사 레벨 ↑
 // - 소속사 레벨마다 모든 멤버의 팔로워 유입 +1% (10레벨까지)
 import { ovLv } from './mylevel';
+import { sendMail } from './progress';
 import type { GameState } from './types';
 
-export const AGENCY = { unlockLv: 8, createGems: 300, maxMembers: 20, followPerLv: 0.01, maxLv: 10, exp: [0, 1000, 3000, 7000, 15000, 30000, 60000, 120000, 250000, 500000] };
+export const AGENCY = { personalEvery: 300, personalReward: { gems: 30, tickets: 1 }, unlockLv: 8, createGems: 300, maxMembers: 20, followPerLv: 0.01, maxLv: 10, exp: [0, 1000, 3000, 7000, 15000, 30000, 60000, 120000, 250000, 500000] };
 export const agencyOpen = (s: GameState) => ovLv(s) >= AGENCY.unlockLv;
 export const agencyLvOf = (exp: number) => AGENCY.exp.reduce((lv, need, i) => (exp >= need ? i + 1 : lv), 1);
 export const agencyNextExp = (exp: number) => AGENCY.exp[agencyLvOf(exp)] ?? null;
@@ -15,6 +16,18 @@ export const agencyBonus = (s: GameState) => (s.agency ? Math.min(AGENCY.maxLv, 
 export function addAgencyPoints(s: GameState, pts: number) {
   if (!s.agency) return;
   s.agencyPts = Math.min(1000, (s.agencyPts ?? 0) + Math.max(0, Math.round(pts)));
+}
+/** 서버에 기여를 보냈을 때: 내 기여가 personalEvery 만큼 쌓일 때마다 개인 보상 우편 (소속사를 키운 만큼 나도 받는다) */
+export function agencySent(s: GameState, pts: number) {
+  s.agencyGiven = (s.agencyGiven ?? 0) + Math.max(0, pts);
+  const due = Math.floor(s.agencyGiven / AGENCY.personalEvery);
+  let n = 0;
+  while ((s.agencyPaid ?? 0) < due) {
+    s.agencyPaid = (s.agencyPaid ?? 0) + 1;
+    sendMail(s, `agency_${s.agencyPaid}`, `🏢 소속사 기여 보상 (${(s.agencyPaid * AGENCY.personalEvery).toLocaleString()}점)`, s.agency?.name ?? '소속사', AGENCY.personalReward);
+    n++;
+  }
+  return n;
 }
 export const streamPoints = (newFollowers: number) => Math.min(200, 10 + Math.floor(Math.max(0, newFollowers) / 50));
 /** 서버 기준 PvP 상대 능력치 상한 (말이 되는 범위): 레벨이 높을수록 크게 */

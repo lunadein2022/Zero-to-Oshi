@@ -53,7 +53,6 @@ export function Hud({ g, onProfile, onMyLevel, onGems }: { g: GameState; onProfi
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_star')} alt="" /><b><CountUp value={g.stars} fmt={short} /></b></span>
         <button type="button" className="pill gem" data-skin="hud_pill" title="보석 상점" onClick={onGems}><img src={asset('cur_gem')} alt="" /><b><CountUp value={g.gems ?? 0} fmt={short} /></b><i className="pill-plus">+</i></button>
         <span className="pill" data-skin="hud_pill"><img src={asset('ic_ticket')} alt="" /><b>{g.tickets}</b></span>
-        <span className="pill" data-skin="hud_pill"><i>🎟️</i><b><CountUp value={g.p} fmt={short} /></b></span>
         <span className={'pill money' + (g.money < 0 ? ' neg' : '')} data-skin="hud_pill"><i>💰</i><b>{short(g.money)}</b></span>
       </div>
       <div className="hud-gauges">

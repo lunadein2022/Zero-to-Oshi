@@ -77,3 +77,55 @@ describe('기능 해금 안내', () => {
     expect(nextGuide(s)?.id).toBe('setup');
   });
 });
+
+describe('3.56 경제 정리', () => {
+  it('P 수입은 ⭐ 로 들어오고, 예전 P 는 ⭐ 로 한 번만 옮긴다', async () => {
+    const { grant } = await import('./progress');
+    const { migratePoints } = await import('./spend');
+    const s = fresh();
+    const st0 = s.stars;
+    grant(s, { p: 100 });
+    expect(s.p).toBe(0);
+    expect(s.stars).toBe(st0 + 100);
+    const old = fresh(); old.flags = old.flags.filter((f) => f !== 'p_to_stars'); old.p = 500; const st1 = old.stars;
+    migratePoints(old); migratePoints(old);
+    expect(old.p).toBe(0);
+    expect(old.stars).toBe(st1 + 500);
+    expect(old.noticeQueue.filter((n) => n.id === 'p_to_stars').length).toBe(1);
+  });
+  it('📣 광고: 💰 · ⭐ 를 내고 다음 방송 3번 새 팔로워 +, 하루 한 번', async () => {
+    const { buyPromo, promoBlock, promoCost, promoFollowMul, consumePromo, SP } = await import('./spend');
+    const s = fresh(); s.followers = 10000; s.money = 1e9; s.stars = 1e9;
+    const c = promoCost(s);
+    expect(c.money).toBe(SP.promo.earlyUpTo * SP.promo.moneyEarly); // 1만 명까지는 싼 값
+    s.followers = 20000; expect(promoCost(s).money).toBe(SP.promo.earlyUpTo * SP.promo.moneyEarly + 10000 * SP.promo.moneyPerFollower); s.followers = 10000;
+    expect(buyPromo(s)).toBe(true);
+    expect(promoFollowMul(s)).toBeCloseTo(1 + SP.promo.follow);
+    expect(promoBlock(s)).toMatch(/하루/);
+    for (let i = 0; i < SP.promo.streams; i++) consumePromo(s);
+    expect(promoFollowMul(s)).toBe(1);
+  });
+  it('💖 애청자 선물: 하트를 내고 애청 경험치 · 레벨이 오른다', async () => {
+    const { giftFan, giftBlock, giftCost } = await import('./spend');
+    const s = fresh(); s.hearts = 1e6;
+    const id = Object.keys(s.cards)[0] ?? 'gyul';
+    if (!s.cards[id]) s.cards[id] = { lv: 1, n: 1 };
+    const cost = giftCost(s, id);
+    let up = false;
+    for (let i = 0; i < 3; i++) up = !!giftFan(s, id)?.up || up;
+    expect(up).toBe(true);
+    expect(s.fanExp![id].lv).toBeGreaterThan(1);
+    expect(s.hearts).toBeLessThan(1e6 - cost);
+    s.hearts = 0;
+    expect(giftBlock(s, id)).toMatch(/💖/);
+  });
+  it('🏢 소속사: 보낸 기여 300점마다 개인 보상 우편 (한 번씩)', async () => {
+    const { agencySent, AGENCY } = await import('./agency');
+    const s = fresh(); s.agency = { id: 'a', name: '별빛', exp: 0 };
+    expect(agencySent(s, 250)).toBe(0);
+    expect(agencySent(s, 400)).toBe(2);
+    expect(s.mail.filter((m) => m.id.startsWith('agency_')).length).toBe(2);
+    expect(agencySent(s, 0)).toBe(0);
+    expect(s.mail.find((m) => m.id === 'agency_1')?.reward).toEqual(AGENCY.personalReward);
+  });
+});

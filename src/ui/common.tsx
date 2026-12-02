@@ -27,7 +27,7 @@ export function Ico({ n, e, className }: { n?: string; e?: string; className?: s
 
 // ===== 보상 표시 =====
 export const REWARD_ICON: Record<keyof Reward, { n?: string; e?: string }> = {
-  tickets: { n: 'ic_ticket' }, stars: { n: 'ic_star' }, hearts: { n: 'ic_heart' }, p: { e: '🎟️' }, xp: { e: 'EXP' }, money: { e: '💰' }, shards: { n: 'cur_shard' }, gems: { n: 'cur_gem' }, coupons: { n: 'cur_coupon' },
+  tickets: { n: 'ic_ticket' }, stars: { n: 'ic_star' }, hearts: { n: 'ic_heart' }, p: { n: 'ic_star' }, xp: { e: 'EXP' }, money: { e: '💰' }, shards: { n: 'cur_shard' }, gems: { n: 'cur_gem' }, coupons: { n: 'cur_coupon' },
 };
 export function RewardRow({ r, big }: { r: Reward; big?: boolean }) {
   const keys = (Object.keys(r) as (keyof Reward)[]).filter((k) => r[k]);
@@ -52,7 +52,7 @@ export function deltaChips(d?: StatDelta): { text: string; good: boolean }[] {
   if (d.mental) out.push({ text: `💜${sign(d.mental)}`, good: d.mental > 0 });
   if (d.life) out.push({ text: `🏠${sign(d.life)}`, good: d.life > 0 });
   if (d.money) out.push({ text: `💰${d.money > 0 ? '+' : '−'}${Math.round(Math.abs(d.money) / 1000)}k`, good: d.money > 0 });
-  if (d.p) out.push({ text: `🎟️${sign(d.p)}`, good: d.p > 0 });
+  if (d.p) out.push({ text: `⭐${sign(d.p)}`, good: d.p > 0 });
   if (d.followers) out.push({ text: `👥${sign(d.followers)}`, good: d.followers > 0 });
   if (d.controversy) out.push({ text: `🔥${sign(d.controversy)}`, good: d.controversy < 0 });
   if (d.exp) for (const [k, v] of Object.entries(d.exp)) if (v) out.push({ text: `${SKILL_LABEL[k as 'talk']}${sign(v)}`, good: v > 0 });

@@ -10,10 +10,10 @@ import { npcCollabOpen } from './collab';
 import { CARD_IDS, CARD_DEF } from '../data/fans';
 import type { GameState } from './types';
 
-const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.money = 1e12; s.hearts = 1e9; s.gems = 1e6; s.shards = 1e4; return s; };
+const fresh = (): GameState => { const s = newGame({ name: 't', outfit: 'luna', favorite: 'talk', reason: 'x' }); s.money = 1e12; s.hearts = 1e9; s.stars = 1e9; s.gems = 1e6; s.shards = 1e4; return s; };
 
 describe('👑 내 레벨', () => {
-  it('조건(방송인 레벨 · 레슨 · 💰 · 💖)을 맞추면 레벨업, 시간이 지나야 오르고 💎로 바로 끝낼 수 있다', () => {
+  it('조건(방송인 레벨 · 레슨 · 💰 · 💖 · ⭐)을 맞추면 레벨업, 시간이 지나야 오르고 💎로 바로 끝낼 수 있다', () => {
     resetClock();
     const s = fresh();
     expect(ovLv(s)).toBe(1);

@@ -211,7 +211,7 @@ export function doFanMeet(s: GameState): FanMeetResult | null {
 // =====================================================================
 export const goodsOpen = (s: GameState, g: GoodsDef) => stageOpen(s, 'goods') && myLevel(s) >= g.lv;
 export const goodsLines = (s: GameState) => stage(s).goods ?? [];
-export const canMakeGoods = (s: GameState, g: GoodsDef) => goodsOpen(s, g) && goodsLines(s).length < GOODS_RULES.lines && s.money >= g.money && s.p >= g.p;
+export const canMakeGoods = (s: GameState, g: GoodsDef) => goodsOpen(s, g) && goodsLines(s).length < GOODS_RULES.lines && s.money >= g.money && s.stars >= g.p;
 /** 판매 예상 배율: 팔로워가 원가에 비해 많을수록 (상한) · 팬클럽 레벨만큼 */
 export function goodsMult(s: GameState, g: GoodsDef) {
   const R = GOODS_RULES;
@@ -222,7 +222,7 @@ export function makeGoods(s: GameState, id: string) {
   const g = GOODS.find((x) => x.id === id);
   if (!g || !canMakeGoods(s, g)) return null;
   s.money -= g.money;
-  s.p -= g.p;
+  s.stars -= g.p; // 굿즈 원가의 P 는 ⭐ 로 낸다
   const won = Math.round((g.money * goodsMult(s, g) * (0.9 + rand(s) * 0.2)) / 1000) * 1000;
   const st = stage(s);
   st.goodsMade = (st.goodsMade ?? 0) + 1;

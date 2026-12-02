@@ -14,6 +14,10 @@ import type { GameState, Rarity, Reward } from '../game/types';
 import { Modal, RewardRow, asset, short } from './common';
 import { cue } from './cue';
 import type { Act } from './Sheets';
+import { SP, giftBlock, giftCost, giftFan } from '../game/spend';
+import { BALANCE } from '../data/balance';
+
+const FAN_NEED = BALANCE.fanGrowth.fanNeed;
 
 type Tab = 'card' | 'set' | 'gear' | 'cos' | 'title' | 'item';
 export function TreasureScreen({ g, act, got }: { g: GameState; act: Act; got: (r: Reward | null | undefined, title?: string) => void }) {
@@ -37,7 +41,7 @@ export function TreasureScreen({ g, act, got }: { g: GameState; act: Act; got: (
           <button key={k} className={tab === k ? 'on' : ''} data-skin="tab_chip" onClick={() => { setTab(k); }}>{l}{n && <small className="seg-n">{n}</small>}{dot > 0 && <em className="seg-dot">{dot}</em>}</button>
         ))}
       </div>
-      {tab === 'card' && <CardTab g={g} />}
+      {tab === 'card' && <CardTab g={g} act={act} />}
       {tab === 'set' && <SetTab g={g} act={act} got={got} />}
       {tab === 'gear' && <GearBook g={g} />}
       {tab === 'cos' && <CosTab g={g} />}
@@ -48,7 +52,7 @@ export function TreasureScreen({ g, act, got }: { g: GameState; act: Act; got: (
 }
 
 /** 팬카드: 등급별로 걸러 보기, 가진 카드는 레벨 · 중복 · 응원단 보너스 */
-function CardTab({ g }: { g: GameState }) {
+function CardTab({ g, act }: { g: GameState; act: Act }) {
   const [r, setR] = useState<Rarity | 'all'>('all');
   const [sel, setSel] = useState<string | null>(null);
   const ids = CARD_IDS.filter((id) => r === 'all' || CARD_DEF[id].r === r).sort((a, b) => Number(owned(g, b)) - Number(owned(g, a)));
@@ -74,11 +78,13 @@ function CardTab({ g }: { g: GameState }) {
           );
         })}
       </div>
-      {sel && <CardModal g={g} id={sel} onClose={() => setSel(null)} />}
+      {sel && <CardModal g={g} act={act} id={sel} onClose={() => setSel(null)} />}
     </>
   );
 }
-function CardModal({ g, id, onClose }: { g: GameState; id: string; onClose: () => void }) {
+function CardModal({ g, act, id, onClose }: { g: GameState; act: Act; id: string; onClose: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const fx = g.fanExp?.[id] ?? { lv: 1, xp: 0 };
   const d = CARD_DEF[id];
   const c = g.cards[id];
   const next = cardNextNeed(id, g);
@@ -94,6 +100,17 @@ function CardModal({ g, id, onClose }: { g: GameState; id: string; onClose: () =
           <small className="muted">카드 Lv.{c.lv}{next ? ` · 다음 레벨까지 중복 ${next.need - next.have}장` : ' · 최대 레벨'}{set ? ` · ${set.icon} ${set.name}` : ''} · 사연 {storyOpen(g, id)}/3화 (추억 도감)</small>
         </div>
       </div>
+      {c && <div className="fan-gift">
+        <div><b>💜 애청 Lv.{fx.lv}</b><small>경험치 {fx.xp}/{fx.lv * FAN_NEED} · 응원단에 넣으면 애청 레벨만큼 보너스 ↑</small>
+          <div className="pl-bar"><i style={{ width: `${Math.min(100, (fx.xp / (fx.lv * FAN_NEED)) * 100)}%` }} /></div></div>
+        <button className="btn small" onClick={() => {
+          const why = giftBlock(g, id); if (why) { cue('miss'); setMsg(why); return; }
+          let r: ReturnType<typeof giftFan> = null; act((s) => { r = giftFan(s, id); });
+          const res = r as ReturnType<typeof giftFan>;
+          if (res) { cue(res.up ? 'levelup' : 'collect'); setMsg(res.up ? `💜 ${FAN_BY_ID[id].name}의 애청 레벨이 ${res.lv}로 올랐어요!` : `💖 ${FAN_BY_ID[id].name}에게 선물했어요 (+${SP.fanGift.xp})`); }
+        }}>💖 선물 <small>💖 {giftCost(g, id).toLocaleString()}</small></button>
+      </div>}
+      {msg && <p className="muted center">{msg}</p>}
       <button className="btn primary" data-skin="btn_primary" onClick={onClose}>닫기</button>
     </Modal>
   );

@@ -368,6 +368,8 @@ export interface GameState {
   agencyPts?: number; // 서버에 보낼 기여 점수
   purchases?: { id: string; receipt: string; at: number }[]; // 💎 구매 기록
   passUntil?: number; passDay?: number; // 🗓️ 보석 패스
+  promo?: { day: string; n: number }; // 📣 유료 광고 (산 날짜 · 남은 방송)
+  agencyGiven?: number; agencyPaid?: number; // 🏢 내가 보낸 기여 누적 · 개인 보상 받은 횟수
   mailSerial?: number;
   /** 성장 (레벨 · 별 · 등급): 'card:id' · 'look:id' · 'crew:id' · 'gear:칸' — src/game/growth.ts */
   growth?: Record<string, import('./growth').Growth>;

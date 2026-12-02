@@ -1,5 +1,6 @@
 import type { GameState, Meta, Snapshot } from './types';
 import { initV3 } from './progress';
+import { migratePoints } from './spend';
 import { enterCrisis } from './crisis';
 import { forcePhase } from './fsm';
 
@@ -36,6 +37,7 @@ export function loadGame(): GameState | null {
     if (s.version === 1) migrate1(s);
     if (s.version === 2) { initV3(s); s.version = 3; }
     if (s.version === 3) initV3(s);
+    migratePoints(s); // 🎟️ P → ⭐ (3.56)
     noticeV310(s);
     migrateEnding(s);
     if (s.version !== SAVE_VERSION) {

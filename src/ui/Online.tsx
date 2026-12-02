@@ -107,7 +107,7 @@ export function AgencyScreen({ g, act, toast }: { g: GameState; act: Act; toast:
     cue('redeem'); toast(okMsg);
     await load();
   };
-  const perks = <ul className="pl-list"><li>소속사 레벨마다 모든 멤버 팔로워 유입 +{AGENCY.followPerLv * 100}% (최대 Lv.{AGENCY.maxLv})</li><li>방송이 끝나면 기여 +10 (새 팔로워 50명마다 +1, 한 번에 200까지) · 합방에서 이기면 +20</li><li>최대 {AGENCY.maxMembers}명 · 한 사람은 소속사 하나</li></ul>;
+  const perks = <ul className="pl-list"><li>소속사 레벨마다 모든 멤버 팔로워 유입 +{AGENCY.followPerLv * 100}% (최대 Lv.{AGENCY.maxLv})</li><li>방송이 끝나면 기여 +10 (새 팔로워 50명마다 +1, 한 번에 200까지) · 합방에서 이기면 +20</li><li>내가 보낸 기여 {AGENCY.personalEvery}점마다 개인 보상 💎 {AGENCY.personalReward.gems} · 🎫 {AGENCY.personalReward.tickets} (우편){g.agencyGiven ? ` · 지금 ${g.agencyGiven.toLocaleString()}점` : ''}</li><li>최대 {AGENCY.maxMembers}명 · 한 사람은 소속사 하나</li></ul>;
   // 아직 못 들어갈 때도 소속사가 무엇인지 · 무엇이 좋은지는 보여 준다
   const why = !agencyOpen(g) ? `🔒 👑 내 레벨 ${AGENCY.unlockLv} 부터 들어갈 수 있어요. (지금 Lv.${ovLv(g)})` : !serverEnabled() ? '이 빌드는 서버가 없어서 소속사를 쓸 수 없어요.' : a.status !== 'signedIn' ? '설정 → 계정에서 로그인하면 소속사에 들어갈 수 있어요.' : null;
   if (why) return <div className="agency">

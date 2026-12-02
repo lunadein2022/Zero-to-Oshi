@@ -302,8 +302,10 @@
       "skipGemsPerHour": "남은 1시간당 💎 (즉시 완료)",
       "skipMin": "즉시 완료 최소 💎",
       "energy": "⚡ 보석 충전: 하루 횟수 · 💎 값(순서대로)",
-      "npcCollabLv": "NPC 합방이 열리는 방송인 레벨 (실시간 합방은 데뷔 편 완주 뒤)"
+      "npcCollabLv": "NPC 합방이 열리는 방송인 레벨 (실시간 합방은 데뷔 편 완주 뒤)",
+      "starsPerHeart": "레벨업에 드는 ⭐ = 💖 × 이 값 (P 가 ⭐ 로 합쳐진 뒤 ⭐ 쓸 곳)"
     },
+    "starsPerHeart": 1,
     "levels": [
       { "need": 1, "lessons": 0, "money": 0, "hearts": 0, "min": 0 },
       { "need": 3, "lessons": 0, "money": 10000, "hearts": 300, "min": 1 },
@@ -561,5 +563,13 @@
     "comboScore": 14,
     "comboCap": 60,
     "comboHype": 3
+  },
+  "spend": {
+    "_설명": {
+      "promo": "📣 유료 광고 (폰): 💰 = max(moneyMin, 팔로워 earlyUpTo 명까지 × moneyEarly + 그 위 × moneyPerFollower), ⭐ = max(starsMin, 팔로워 × starsPerFollower). 다음 방송 streams 번 새 팔로워 +follow. 실제 하루 한 번",
+      "fanGift": "💖 애청자 선물 (보물창고 카드): 💖 heartsPerLv × 애청 레벨 을 내면 애청 경험치 +xp"
+    },
+    "promo": { "moneyEarly": 60, "earlyUpTo": 10000, "moneyPerFollower": 200, "moneyMin": 50000, "starsPerFollower": 0.05, "starsMin": 300, "follow": 0.2, "streams": 3 },
+    "fanGift": { "heartsPerLv": 100, "xp": 20 }
   }
 }

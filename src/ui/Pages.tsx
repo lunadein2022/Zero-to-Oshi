@@ -66,11 +66,11 @@ export function GearPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
             onClick={() => {
               if (!modelOk || modelOwned) { toast(modelOwned ? '👗 신의상 준비 완료! 공개 이벤트를 기다려요' : '🔒 4장에서 열려요'); return; }
               let r = false; act((s) => { r = buyModel(s); });
-              if (r) { cue('perfect'); toast('👗 신의상 제작 완료! 곧 공개 방송이…'); } else toast(`🎟️ ${MODEL_COST} 필요`);
+              if (r) { cue('perfect'); toast('👗 신의상 제작 완료! 곧 공개 방송이…'); } else toast(`⭐ ${MODEL_COST} 필요`);
             }}>
             <Portrait char={g.outfit} frame="bust" className="tile-face" />
             <b>신의상</b>
-            <span className="glv">{modelOwned ? '보유' : modelOk ? `🎟️${MODEL_COST}` : '🔒 4장'}</span>
+            <span className="glv">{modelOwned ? '보유' : modelOk ? `⭐${MODEL_COST}` : '🔒 4장'}</span>
           </button>
         )}
       </div>

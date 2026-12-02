@@ -14,7 +14,7 @@ import type { GameState } from './types';
 /** 방송인 레벨 showLv 이상이 되는 가장 낮은 내부 레벨로 맞춘 게임 (재화는 넉넉히) */
 function at(showLv: number): GameState {
   const s = newGame({ name: 't', outfit: 'luna', favorite: 'song', reason: 'x' });
-  s.phase = 'day'; s.stamina = 100; s.money = 1e10; s.p = 1e7; s.hearts = 1e7;
+  s.phase = 'day'; s.stamina = 100; s.money = 1e10; s.stars = 1e7; s.hearts = 1e7; // 3.56: 굿즈 · 신의상 원가는 P 대신 ⭐
   s.xp = 0; s.lv = 1;
   while (s.lv < 20000 && myLevel(s) < showLv) s.lv++;
   return s;
@@ -85,7 +85,7 @@ describe('팬미팅 · 팬클럽 · 굿즈', () => {
     expect(s.mail.some((m) => m.id.startsWith('fanmeet_'))).toBe(true);
     expect(doFanMeet(s)).toBeNull(); // 일주일에 한 번
   });
-  it('굿즈: 만들면 용돈 · P가 들고, 정해진 날이 지나면 판매 정산이 우편으로', () => {
+  it('굿즈: 만들면 용돈 · ⭐가 들고, 정해진 날이 지나면 판매 정산이 우편으로', () => {
     const s = at(STAGE_UNLOCK.goods); s.followers = 50_000;
     const g = GOODS[0];
     const m0 = s.money;

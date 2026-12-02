@@ -78,7 +78,7 @@ function Results({ log, grade }: { log: LogEntry; grade: string }) {
         <span>채팅 후원　{log.tipsWon === undefined ? DASH : `₩${log.tipsWon.toLocaleString()}`}</span>
       </p>
       <p className="tail">
-        <span>하트　+{n0(log.hearts)}</span><span>P　+{log.p.toLocaleString()}</span>
+        <span>하트　+{n0(log.hearts)}</span><span>⭐　+{log.p.toLocaleString()}</span>
         {log.won > 0 && <span>수익　₩{log.won.toLocaleString()}</span>}
         {log.streak ? <span>방송 출석 연속 {log.streak}일</span> : null}
       </p>

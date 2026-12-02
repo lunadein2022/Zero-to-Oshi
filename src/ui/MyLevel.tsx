@@ -1,7 +1,7 @@
 // 👑 내 레벨 화면: 다음 레벨 조건 · 레벨업(건설 시간) · 💎 즉시 완료 · 내 레벨이 막는 것
 import { useEffect, useState } from 'react';
 import { fmtLeft, now } from '../game/clock';
-import { ML, ovBuilding, ovChecks, ovLeft, ovLv, ovMax, ovNext, ovSkip, ovSkipCost, ovTick, ovUpBlock, ovUpStart } from '../game/mylevel';
+import { ML, ovStars, ovBuilding, ovChecks, ovLeft, ovLv, ovMax, ovNext, ovSkip, ovSkipCost, ovTick, ovUpBlock, ovUpStart } from '../game/mylevel';
 import { wsLv } from '../game/gear';
 import type { GameState } from '../game/types';
 import { asset, won } from './common';
@@ -34,12 +34,12 @@ export function MyLevelScreen({ g, act, toast }: { g: GameState; act: Act; toast
         <b>🏗️ 레벨업 중 · {fmtLeft(ovLeft(g, now()))}</b>
         <button className="btn primary" onClick={() => { let ok = false; act((s) => { ok = ovSkip(s); }); if (ok) cue('ssr'); else { cue('miss'); toast(`💎 ${ovSkipCost(g)} 필요`); } }}>💎 {ovSkipCost(g)} 바로 완료</button>
       </div> : <button className={'btn big' + (why ? '' : ' primary')} onClick={() => { let ok = false; act((s) => { ok = ovUpStart(s); }); if (ok) { cue('redeem'); toast(n.min ? `레벨업 시작! ${dur(n.min)} 뒤 완료` : `👑 내 레벨 Lv.${lv + 1}!`); } else { cue('miss'); toast(why ?? ''); } }}>
-        👑 레벨업 <small>💰 {won(n.money)} · 💖 {n.hearts.toLocaleString()}</small>
+        👑 레벨업 <small>💰 {won(n.money)} · 💖 {n.hearts.toLocaleString()}{ovStars(g) ? ` · ⭐ ${ovStars(g).toLocaleString()}` : ''}</small>
       </button>}
     </div> : <p className="note">최고 레벨이에요! 👑</p>}
     <details className="ml-table"><summary>전체 레벨표 보기</summary>
-      <table><thead><tr><th>Lv</th><th>방송인</th><th>레슨</th><th>💰</th><th>💖</th><th>⏳</th></tr></thead>
-        <tbody>{ML.levels.slice(1).map((x, i) => <tr key={i} className={i + 2 <= lv ? 'done' : i + 2 === lv + 1 ? 'next' : ''}><td>{i + 2}</td><td>{x.need}</td><td>{x.lessons}</td><td>{won(x.money)}</td><td>{x.hearts.toLocaleString()}</td><td>{dur(x.min)}</td></tr>)}</tbody></table>
+      <table><thead><tr><th>Lv</th><th>방송인</th><th>레슨</th><th>💰</th><th>💖</th><th>⭐</th><th>⏳</th></tr></thead>
+        <tbody>{ML.levels.slice(1).map((x, i) => <tr key={i} className={i + 2 <= lv ? 'done' : i + 2 === lv + 1 ? 'next' : ''}><td>{i + 2}</td><td>{x.need}</td><td>{x.lessons}</td><td>{won(x.money)}</td><td>{x.hearts.toLocaleString()}</td><td>{(Math.round((x.hearts * ML.starsPerHeart) / 100) * 100).toLocaleString()}</td><td>{dur(x.min)}</td></tr>)}</tbody></table>
     </details>
   </div>;
 }

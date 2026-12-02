@@ -2030,3 +2030,6 @@ button.pill.gem { cursor: pointer; font: inherit; color: #fff; }
 .studio-row .setup-go { min-height: 30px; padding: 2px 10px; }
 .studio-row .challenge, .studio-row .setup-go { white-space: nowrap; flex: none; }
 .studio-row .collab-go { min-width: 0; }
+.ph-promo { display: flex; flex-direction: column; gap: 8px; padding: 6px 4px; } .ph-promo h4 { margin: 0; font: 15px var(--font); color: #4b2f7c; } .ph-promo p { margin: 0; font-size: 12.5px; }
+.fan-gift { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #f8f2ff; box-shadow: inset 0 0 0 1.5px #e7ddff; }
+.fan-gift > div { flex: 1; display: flex; flex-direction: column; gap: 3px; } .fan-gift small { color: #8a80a8; font-size: 11px; }

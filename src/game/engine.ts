@@ -25,6 +25,7 @@ import { energyPenalty, streamDrops } from './gear';
 import { crewFx } from './loadout';
 import { addIncome, settleMonth } from './month';
 import { addAgencyPoints, agencyBonus, streamPoints } from './agency';
+import { consumePromo, promoFollowMul } from './spend';
 import { passDaily } from './billing';
 import { consumeLifeBuff, lifeDaily, lifeFollowMul, lifeTipMul } from './life2';
 import { afterStreamFans, dailyFans } from './fanmail';
@@ -67,8 +68,8 @@ function newGame0(opts: { name: string; outfit: Outfit; favorite: Skill; reason:
     outfit: opts.outfit, outfitsOwned: [opts.outfit],
     day: 1, phase: 'studio', chapter: 1,
     stamina: 80, mental: 70, life: 60, money: 300000, unpaidWeeks: 0, fullTime: false,
-    p: 6, followers: 0, skills, items: [], controversy: 0, monetized: false, staff: [],
-    flags: [], tags: [], promise: null, fans: {}, anonCounter: 0,
+    p: 0, followers: 0, skills, items: [], controversy: 0, monetized: false, staff: [],
+    flags: ['p_to_stars'], tags: [], promise: null, fans: {}, anonCounter: 0,
     logs: [], clips: [], letters: [], fandomName: null, bestPeak: { value: 0, day: 0 },
     live: null, dayAction: null, eveningAction: null, lastDayEvent: 0, breather: 0, energyAt: now(), dateAt: now(), streamSec: 0,
     pendingClipBoost: 0, pendingSnsBoost: 0, restStreak: 0, softLandings: [], forcedRest: false,
@@ -141,7 +142,7 @@ export function applyDelta(s: GameState, d: StatDelta | undefined) {
   if (d.mental) s.mental = clamp(s.mental + Math.round(d.mental * (d.mental < 0 ? P.mentalLossMul : P.mentalGainMul)));
   if (d.life) s.life = clamp(s.life + d.life);
   if (d.money) s.money += d.money;
-  if (d.p) s.p += d.p;
+  if (d.p) s.stars += d.p; // 🎟️ P → ⭐
   if (d.controversy) s.controversy = clamp(s.controversy + Math.round(d.controversy * (d.controversy > 0 ? P.controMul : 1)));
   if (d.followers) s.followers = Math.max(0, s.followers + d.followers);
   if (d.exp) for (const k of Object.keys(d.exp) as Skill[]) addExp(s, k, d.exp[k] ?? 0);
@@ -717,7 +718,7 @@ export function finishLive(s: GameState): LogEntry | null {
     f.promiseKept = false;
   }
   newF += Math.round(crowdNew * (0.12 + 0.1 * qFinal) + (crowdUnique - crowdNew) * 0.02 * qFinal);
-  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow + agencyBonus(s)));
+  if (newF > 0) newF = Math.round(lifeFollowMul(s) * newF * (1 + bonus(s, 'follow') * 0.5 + crewFx(s, 'editor') * CREW_FX.editorFollow + glv(s, 'pc') * GEAR_FX.pcFollow + agencyBonus(s)) * promoFollowMul(s));
   // 같은 날 여러 번 방송하면 새 시청자 · 수익 · EXP 가 줄어든다 (시청자 피로)
   const fat = fatigue(s);
   if (newF > 0) newF = Math.round(newF * fat);
@@ -733,7 +734,7 @@ export function finishLive(s: GameState): LogEntry | null {
   const tipsP = LB.p.base + s.chapter * LB.p.perChapter + Math.floor(peak * LB.p.peak * qFinal);
   const won = Math.round(lifeTipMul(s) * tipsWon) + (s.monetized ? Math.round(lifeTipMul(s) * peak * (45 + rand(s) * 55) * qFinal * persona(s).incomeMul * (1 + crewFx(s, 'manager') * CREW_FX.managerMoney + bonus(s, 'money')) * fat) : 0);
   const bonusP = (L.thanks ?? 0) * 2 + (L.challenge && chOk ? CHALLENGE.winP : 0) + (miniBonus(L));
-  s.p += Math.round((tipsP + bonusP) * fat);
+  s.stars += Math.round((tipsP + bonusP) * fat); // 후원 포인트는 ⭐ 로
   // 후원받은 만큼 장비 업글쿠폰 (🛠️): P 이만큼마다 1장, 한 방송에 (기본 + 장) 장까지
   const coupons = Math.min(BALANCE.gearTier.streamCouponCap + s.chapter, Math.floor(((tipsP + bonusP) * fat) / BALANCE.gearTier.streamCouponP));
   s.coupons = (s.coupons ?? 0) + coupons;
@@ -741,6 +742,7 @@ export function finishLive(s: GameState): LogEntry | null {
   s.money += won;
   addIncome(s, won);
   consumeLifeBuff(s);
+  consumePromo(s); // 📣 광고 효과 한 번
   roomStream(s);
   // 성장·소모
   addExp(s, TOPIC_SKILL[L.topic], 1);
@@ -840,9 +842,9 @@ export function doEvening(s: GameState, id: string, arg: EveningArg = {}): strin
   if (id === 'setup') {
     const gp = 8 + s.chapter * 4;
     const gh = 60 + s.chapter * 40;
-    s.p += gp;
+    s.stars += gp;
     s.hearts += gh;
-    msg = `굿즈를 만들어 팔았다! 🎟️+${gp} 💖+${gh}`;
+    msg = `굿즈를 만들어 팔았다! ⭐+${gp} 💖+${gh}`;
   }
   applyDelta(s, a.effects);
   if (id === 'clip' || id === 'allnight') {
@@ -934,7 +936,7 @@ export function rolloverDay(s: GameState, days = 1): { report: string[]; chapter
   // 4장 신의상 안내
   if (s.chapter === 4 && !s.items.includes('model2') && !s.flags.includes('model_hint')) {
     s.flags.push('model_hint');
-    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 장비 탭에서 신의상 의뢰(' + MODEL_COST + 'P)를 맡기자!' });
+    s.noticeQueue.push({ id: 'modelhint', title: '신의상 의뢰', body: '중견 채널이 되자 일러스트레이터에게서 연락이 왔다. 장비 탭에서 신의상 의뢰(⭐' + MODEL_COST + ')를 맡기자!' });
   }
   for (let i = 0; i < days; i++) { s.day++; stageDaily(s); } // 굿즈 판매 정산 · 주간 팬클럽 선물 · 주간 랭킹 보상 (우편)
   passDaily(s); // 🗓️ 보석 패스
@@ -1002,8 +1004,8 @@ export function noticeOf(n: Notice) { return n; }
 export { MODEL_COST };
 function miniBonus(L: LiveState) { return (L.miniK ?? 0) * MINI_P; }
 export function buyModel(s: GameState) {
-  if (s.chapter < 4 || s.items.includes('model2') || s.p < MODEL_COST) return false;
-  s.p -= MODEL_COST;
+  if (s.chapter < 4 || s.items.includes('model2') || s.stars < MODEL_COST) return false;
+  s.stars -= MODEL_COST;
   s.items.push('model2');
   return true;
 }

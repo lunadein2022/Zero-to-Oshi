@@ -201,9 +201,9 @@ function GoodsTab({ g, act, toast }: { g: GameState; act: Act; toast: (m: string
             <small>{open ? `${d.days}일 · 예상 ×${goodsMult(g, d).toFixed(2)}` : `🔒 방송인 Lv.${d.lv}`}</small>
             <RewardRow r={d.extra} />
             <button className="btn small" disabled={!open} onClick={() => {
-              if (!canMakeGoods(g, d)) { toast(lines.length >= GOODS_RULES.lines ? '제작 라인이 꽉 찼어요' : g.money < d.money ? '💰 용돈이 부족해요' : '🎟️ P가 부족해요'); return; }
+              if (!canMakeGoods(g, d)) { toast(lines.length >= GOODS_RULES.lines ? '제작 라인이 꽉 찼어요' : g.money < d.money ? '💰 용돈이 부족해요' : '⭐ 별이 부족해요'); return; }
               act((s) => { makeGoods(s, d.id); }); cue('redeem'); toast(`${d.icon} ${d.name} 제작 시작!`);
-            }}>제작 · 💰{short(d.money)} · 🎟️{d.p}</button>
+            }}>제작 · 💰{short(d.money)} · ⭐{d.p}</button>
           </div>;
         })}
       </div>

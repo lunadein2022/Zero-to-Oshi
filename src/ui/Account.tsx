@@ -8,6 +8,7 @@ import { onCloud, pushNow, resolveConflict, type CloudState } from '../server/cl
 import { SERVER, serverEnabled, type Provider } from '../server/config';
 import { agencyContribute, claimRankRewards, claimServerMail, fetchServerMail, myAgency, submitScores } from '../server/remote';
 import { basePower } from '../game/loadout';
+import { agencySent } from '../game/agency';
 import type { SaveSummary } from '../server/syncRules';
 import { Modal } from './common';
 
@@ -139,7 +140,7 @@ export function useServerBridge(g: GameState | null, act: (fn: (s: GameState) =>
     if (a.status !== 'signedIn' || !g || phase !== 'recap') return;
     void submitScores(g.followers, g.outfit, basePower(g, 'collab'));
     const pts = g.agencyPts ?? 0;
-    if (g.agency && pts > 0) void agencyContribute(pts).then((r) => { if (r.ok) actRef.current((s) => { s.agencyPts = Math.max(0, (s.agencyPts ?? 0) - Math.min(200, pts)); }); });
+    if (g.agency && pts > 0) void agencyContribute(pts).then((r) => { if (r.ok) actRef.current((s) => { s.agencyPts = Math.max(0, (s.agencyPts ?? 0) - Math.min(200, pts)); agencySent(s, Math.min(200, pts)); }); });
   }, [phase, a.status]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 const RANK_WHEN = { day: '어제 일간', week: '지난주 주간', month: '지난달 월간' } as const;

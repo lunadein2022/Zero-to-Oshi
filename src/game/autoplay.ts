@@ -6,7 +6,8 @@ import { COS, type CosDef } from '../data/cosmetics';
 import { CREW } from '../data/crew';
 import { pullBanner } from './gacha';
 import { autoEquipAll } from './loadout';
-import { ovNext, ovTick, ovUpBlock, ovUpStart } from './mylevel';
+import { ovNext, ovStars, ovTick, ovUpBlock, ovUpStart } from './mylevel';
+import { buyPromo, giftBlock, giftCost, giftFan, promoBlock, promoCost } from './spend';
 import { dueNow, evCost, evDef, resolve } from './life2';
 import { PLACES, placeNext, placeUp, placeUpBlock, placesTick, tidy } from './places';
 import { grow, growables } from './grow';
@@ -80,6 +81,9 @@ export function autoPlayDay(s: GameState, opts: AutoOpts = {}, st: AutoState = n
     // 🔧 공방: 생활비 몇 주치를 남기고 레벨업 (시간은 봇 시계로 흐른다)
     wsTick(s, now());
     if (!careless && !wsUpBlock(s) && s.money - (wsNext(s)?.money ?? 0) > weeklyCost(s) * 6) wsUpStart(s, now());
+    // 3.56 경제: 남는 💰 · ⭐ 로 광고, 남는 💖 로 응원단 팬 선물 (내 레벨업 몫은 남겨 둔다)
+    if (!careless && !promoBlock(s) && s.money - promoCost(s).money > Math.max(weeklyCost(s) * 20, (ovNext(s)?.money ?? 0) * 3) && s.stars - promoCost(s).stars > ovStars(s) * 1.5) buyPromo(s);
+    if (!careless) for (const id of s.squad) { if (!id) continue; let k = 0; while (k++ < 5 && !giftBlock(s, id) && s.hearts - giftCost(s, id) > (ovNext(s)?.hearts ?? 0) * 1.5 + 20000) giftFan(s, id); }
     // 장비 업글(돌깎기): 쿠폰 · 용돈이 있으면 장착 장비부터 끝까지 깎는다 (확률이 높으면 좋은 줄, 낮으면 나쁜 줄)
     const equipped = () => new Set(Object.values(s.gearEquip ?? {}));
     if (!careless) for (const p of [...(s.gearBag ?? [])].sort((a, b) => Number(equipped().has(b.id)) - Number(equipped().has(a.id)))) {

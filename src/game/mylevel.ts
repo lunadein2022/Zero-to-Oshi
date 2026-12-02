@@ -17,6 +17,8 @@ export const ovMax = () => ML.levels.length;
 export const ovNext = (s: GameState) => ML.levels[ovLv(s)] as (typeof ML.levels)[number] | undefined;
 export const ovBuilding = (s: GameState) => !!st(s).doneAt;
 export const lessonsDone = (s: GameState) => s.research?.done?.length ?? 0;
+/** 다음 레벨업에 드는 ⭐ (💖 × 비율, 100 단위) */
+export const ovStars = (s: GameState) => { const n = ovNext(s); return n ? Math.round((n.hearts * ML.starsPerHeart) / 100) * 100 : 0; };
 
 /** 다음 레벨 조건 하나하나 (화면 표시용) */
 export function ovChecks(s: GameState) {
@@ -27,6 +29,7 @@ export function ovChecks(s: GameState) {
     { label: `레슨 ${n.lessons}개 끝내기`, ok: lessonsDone(s) >= n.lessons, now: `${lessonsDone(s)}개` },
     { label: `💰 ${n.money.toLocaleString()}`, ok: s.money >= n.money, now: '' },
     { label: `💖 ${n.hearts.toLocaleString()}`, ok: s.hearts >= n.hearts, now: '' },
+    ...(ovStars(s) ? [{ label: `⭐ ${ovStars(s).toLocaleString()}`, ok: s.stars >= ovStars(s), now: '' }] : []),
   ];
 }
 export function ovUpBlock(s: GameState): string | null {
@@ -40,7 +43,7 @@ export function ovUpBlock(s: GameState): string | null {
 export function ovUpStart(s: GameState, at = now()) {
   if (ovUpBlock(s)) return false;
   const n = ovNext(s)!;
-  s.money -= n.money; s.hearts -= n.hearts;
+  s.money -= n.money; s.hearts -= n.hearts; s.stars -= ovStars(s);
   if (n.min <= 0) finish(s); else st(s).doneAt = at + n.min * 60_000;
   return true;
 }
