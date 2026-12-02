@@ -117,7 +117,7 @@ function RoomTrash({ g, act, onSay }: { g: GameState; act: Act; onSay: (t: strin
     {(roomMood(g) === 'filthy' || roomMood(g) === 'messy') && <img className={'room-dust m-' + roomMood(g)} src={asset('room_dust')} alt="" aria-hidden />}
   </div>;
 }
-export type SideKey = 'phone' | 'attend' | 'mission' | 'dice' | 'mail' | 'idle';
+export type SideKey = 'phone' | 'attend' | 'mission' | 'dice' | 'mail' | 'idle' | 'out';
 export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) => void }) {
   const [, tick] = useState(0);
   useEffect(() => { const id = window.setInterval(() => tick((v) => v + 1), 15000); return () => clearInterval(id); }, []);
@@ -127,6 +127,7 @@ export function SideIcons({ g, onOpen }: { g: GameState; onOpen: (k: SideKey) =>
     ...(tutDone ? [{ k: 'phone' as SideKey, ic: 'ic_calendar', label: '폰', badge: phoneBadge(g) || null, skin: 'side_attend' }] : [
       { k: 'attend' as SideKey, ic: 'ic_calendar', label: '출석', badge: g.loginClaimed ? null : '!', skin: 'side_attend' },
       { k: 'mission' as SideKey, ic: 'ic_mission', label: '미션', badge: claimableCount(g) || null, skin: 'side_mission' }]),
+    ...(tutDone ? [{ k: 'out' as SideKey, ic: 'place_shop', label: '외출', badge: null, skin: 'side_out' }] : []),
     { k: 'mail', ic: 'prop_letter', label: '우편', badge: g.mail.length || null, skin: 'side_letter' },
     { k: 'idle', ic: 'prop_gift', label: idle > 0 ? short(idle) : '선물', badge: idle >= 30 ? '!' : null, skin: 'side_gift' },
   ];

@@ -36,6 +36,7 @@ import { SetupScreen } from './Setup';
 import { MyLevelScreen } from './MyLevel';
 import { TownScreen } from './Town';
 import { AgencyScreen, GemShop, RankScreen } from './Online';
+import { Outing, type OutView } from './Outing';
 import { LifeEventModal, MonthReportModal, PhoneSheet } from './Phone';
 import { dueNow } from '../game/life2';
 import { buyEnergy, energyBlock } from '../game/mylevel';
@@ -87,6 +88,7 @@ export default function App() {
   const [view, setView] = useState<View>('title');
   const [tab, setTab] = useState<TabKey>('home');
   const [side, setSide] = useState<SideKey | null>(null);
+  const [outing, setOuting] = useState<OutView | null>(null); // 🚶 외출 중이면 거리 · 장소
   const [menu, setMenu] = useState<MenuKey | null>(null);
   const [install, setInstall] = useState(false);
   const [noticeResult, setNoticeResult] = useState<string | null>(null);
@@ -316,6 +318,7 @@ export default function App() {
       if (n > 0) got({ hearts: n }, '방치 선물!'); else toast.show(`💤 조금 뒤에 다시 와요 (최대 ${RULES.idleCapHours}시간)`);
       return;
     }
+    if (k === 'out') { cue('tap'); setOuting('street'); return; }
     setSide(k);
   };
   const doPullAgain = () => {
@@ -340,7 +343,8 @@ export default function App() {
         <div className="hub-bg" style={{ backgroundImage: `url(${asset(roomBg)})` }} />
         <div className="hub-bg-shade" />
         <Hud g={s} onProfile={() => setMenu('channel')} onMyLevel={() => setMenu('mylv')} onGems={() => setMenu('gemshop')} />
-        {tab === 'home' && (
+        {tab === 'home' && outing && <Outing g={s} act={act} toast={toast.show} view={outing} onView={setOuting} reduce={reduce} onHome={() => setOuting(null)} onGear={() => setTab('gear')} />}
+        {tab === 'home' && !outing && (
           <>
             <QuestBar g={s} act={act} got={got} />
             <TapCharacter g={s} act={act} reduce={reduce} idleExpr={idleExpr}

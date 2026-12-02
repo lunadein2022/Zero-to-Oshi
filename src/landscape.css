@@ -54,6 +54,14 @@
   .hub > .ls-side-avatar { display: block; position: absolute; z-index: 1; left: var(--safe-l); width: var(--left-w); top: calc(var(--hud-h) + 10px); bottom: var(--tab-total); pointer-events: none; }
   .ls-side-avatar .avatar { height: 112%; width: 100%; margin-bottom: -8%; position: absolute; bottom: 0; }
 
+  /* 🚶 외출: 거리 · 장소 화면 (src/ui/Outing.tsx) — 배경은 화면 전체, 할 일 패널은 오른쪽 */
+  .hub > .outing { position: absolute; z-index: 4; top: calc(var(--hud-h) + 6px); bottom: calc(var(--tab-total) + 8px); left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 12px); padding: 0; }
+  .outing .out-home { left: 0; bottom: 0; }
+  .outing .out-back { left: 0; top: 0; }
+  .outing .out-panel { width: var(--pane-w); background: rgba(250, 247, 255, .88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 22px; box-shadow: 0 0 0 2px #fff, 0 10px 30px rgba(20, 10, 40, .35); scrollbar-width: none; }
+  .out-world .out-char { left: var(--safe-l); width: var(--left-w); top: calc(var(--hud-h) + 10px); height: auto; }
+  .out-world .out-say { left: calc(var(--safe-l) + 12px); bottom: calc(var(--tab-total) + 10px); max-width: calc(var(--left-w) - 24px); }
+
   /* 아래 메뉴 줄 */
   .hub > .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + var(--safe-b)); padding: 0 calc(var(--safe-r) + 8px) var(--safe-b) calc(var(--safe-l) + 8px);
     background: linear-gradient(rgba(42, 30, 72, .9), rgba(30, 22, 52, .96)); box-shadow: 0 -2px 10px rgba(20, 10, 40, .3); justify-content: flex-start; gap: 4px; }

@@ -48,6 +48,6 @@ export function tickTime(s: GameState, at = now()) {
   const days = s.phase === 'live' ? 0 : rollDays(s, at);
   const done = tickLessons(s, at);
   if (s.phase !== 'live') runEventDaily(s, sendMail, at); // 켜진 이벤트의 하루 한 번 우편
-  for (const n of done) s.noticeQueue.push({ id: `lesson_${n.id}`, title: `🎓 레슨 완료: ${n.name}`, body: '레슨이 끝났어요. 다음 레슨을 시작해 볼까요? (메뉴 → 🎓 레슨 맵)', speaker: '매니저' });
+  for (const n of done) s.noticeQueue.push({ id: `lesson_${n.id}`, title: `🎓 레슨 완료: ${n.name}`, body: '레슨이 끝났어요. 다음 레슨을 시작해 볼까요? (외출 → 🎓 학원)', speaker: '매니저' });
   return { lessons: done, days };
 }

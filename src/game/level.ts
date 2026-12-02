@@ -59,7 +59,7 @@ export const PERKS: { lv: number; kind: PerkKind; text: string }[] = [
   { lv: 25, kind: 'mini', text: '방송 한 번에 미니게임 3번' },
   { lv: 30, kind: 'squad', text: '응원단 5번째 칸' },
   // 무대 콘텐츠 (src/data/stage.ts STAGE_UNLOCK · GOODS · VENUES) · 레슨 맵 단계 (src/data/research.ts TIER)
-  { lv: STAGE_UNLOCK.fanmeet, kind: 'stage', text: '🎪 팬미팅 (메뉴 → 무대)' },
+  { lv: STAGE_UNLOCK.fanmeet, kind: 'stage', text: '🎪 팬미팅 (외출 → 라이브 홀)' },
   ...GOODS.map((g) => ({ lv: g.lv, kind: 'stage' as const, text: `${g.icon} 굿즈 제작: ${g.name}` })),
   { lv: STAGE_UNLOCK.concert, kind: 'stage', text: '🎤 콘서트 · 스트리머 랭킹' },
   ...VENUES.slice(1).map((v) => ({ lv: v.lv, kind: 'stage' as const, text: `${v.icon} 공연장 ${v.name} (랭킹 ${v.rank}위 안)` })),

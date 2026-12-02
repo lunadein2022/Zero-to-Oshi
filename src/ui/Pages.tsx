@@ -332,14 +332,9 @@ export function CrewPage({ g, act, toast }: { g: GameState; act: Act; toast: (m:
 export type MenuKey = 'town' | 'mylv' | 'setup' | 'channel' | 'book' | 'endings' | 'settings' | 'install' | 'title' | 'drawer' | 'cafe' | 'closet' | 'stage' | 'lesson' | 'gemshop' | 'rank' | 'agency';
 export function MenuPage({ onOpen, badge = {} }: { onOpen: (k: MenuKey) => void; badge?: Partial<Record<MenuKey, number>> }) {
   const items: [MenuKey, string, string, string][] = [
-    ['town', '🏙️ 동네', 'bg_room0', '내 방 · 공방 · 병원 · 상점'],
     ['mylv', '👑 내 레벨', 'ic_star', '성장의 중심 · 레벨업'],
-    ['rank', '🏆 랭킹', 'ic_star', '일간 · 주간 · 월간 · 💎 보상'],
-    ['agency', '🏢 소속사', 'ic_chest', '함께 키우는 소속사'],
     ['gemshop', '💎 보석 상점', 'prop_gift', '스타트팩 · 보석 · 패스'],
     ['setup', '방송 세팅', 'eq_mic', '방송 · 합방 · 팬미팅 · 콘서트'],
-    ['lesson', '레슨 맵', 'ic_mission', '진행 · 게임 · 보컬 · 기본기'],
-    ['stage', '무대', 'bg_stage', '랭킹 · 콘서트 · 팬미팅 · 굿즈'],
     ['channel', '내 채널', 'ic_star', '레벨 · 실력'],
     ['book', '추억 도감', 'prop_letter', '팬 사연 · 클립 · 일지'],
     ['endings', '기록', 'ic_chest', '위기 · 데뷔 편 기록'],

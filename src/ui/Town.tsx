@@ -64,7 +64,7 @@ function RoomPanel({ g }: { g: GameState }) {
   </div>;
 }
 
-function HospitalPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
+export function HospitalPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
   return <div className="pl-panel">
     <h4>🏥 병원 · Lv.{placeLv(g, 'hospital')}</h4>
     <div className="pl-row"><div><b>위기 치료</b><small>번아웃 · 쓰러짐 남은 대기 −{Math.round(treatCut(g) * 100)}% · 💰 {won(treatCost(g))}{treatable(g) ? ` · 지금: ${crisisName(g)}` : ''}</small></div>
@@ -75,7 +75,7 @@ function HospitalPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast
   </div>;
 }
 
-function ShopPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
+export function ShopPanel({ g, act, toast }: { g: GameState; act: Act; toast: Toast }) {
   return <div className="pl-panel">
     <h4>🛒 상점 · Lv.{placeLv(g, 'shop')} <small>하루 한도는 실제 날짜로 바뀌어요</small></h4>
     <div className="shop-grid">{shopItems(g).map((it) => { const p = shopPriceOf(g, it), left = shopLeft(g, it); return <button key={it.id} type="button" className="shop-item" disabled={left <= 0} onClick={() => {

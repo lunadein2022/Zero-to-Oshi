@@ -1,0 +1,150 @@
+// 🚶 외출: 홈의 [외출] → 거리(건물을 눌러 이동) → 장소(실내 배경 · 캐릭터 방문 · 오른쪽에 할 일)
+// 거리 · 실내 그림은 src/data/outing.ts 에서 바꿔 끼운다. 그림이 없으면 임시 그림(건물 블록 · 그러데이션)으로 그린다.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { OUT_BY_ID, OUT_PLACES, OUT_STREET_AR, OUT_STREET_ART, type OutDef, type OutPlace } from '../data/outing';
+import { fmtLeft, now } from '../game/clock';
+import { PL, placeBuilding, placeLeft, placeLv, placeNext, placeOpen, placeSkip, placeSkipCost, placeUp, placeUpBlock, placesTick, type PlaceId } from '../game/places';
+import { agencyOpen, AGENCY } from '../game/agency';
+import { ovLv } from '../game/mylevel';
+import { wsBuilding, wsLv } from '../game/gear';
+import type { GameState } from '../game/types';
+import { Avatar, asset, won } from './common';
+import { cue } from './cue';
+import { HospitalPanel, ShopPanel } from './Town';
+import { AgencyScreen, GemShop, RankScreen } from './Online';
+import { LessonMap } from './LessonMap';
+import { StageScreen } from './Stage';
+import { WorkshopBar } from './Workshop';
+import type { Act } from './Sheets';
+
+type Toast = (m: string) => void;
+export type OutView = 'street' | OutPlace;
+
+/** 지금 실제 시각으로 거리 분위기 (낮 · 저녁 · 밤) */
+const timeOfDay = () => { const h = new Date().getHours(); return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; };
+/** 장소가 잠겨 있으면 이유 */
+export function outLock(g: GameState, id: OutPlace): string | null {
+  if (id === 'hospital' || id === 'shop') return placeOpen(g, id) ? null : `방송인 Lv.${PL.open[id]} 부터`;
+  if (id === 'agency') return agencyOpen(g) ? null : `👑 내 레벨 ${AGENCY.unlockLv} 부터`;
+  return null;
+}
+const isPlace = (id: OutPlace): id is PlaceId & OutPlace => id === 'hospital' || id === 'shop';
+
+export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: {
+  g: GameState; act: Act; toast: Toast; view: OutView; onView: (v: OutView) => void; onHome: () => void; onGear: () => void; reduce: boolean;
+}) {
+  const tod = useMemo(timeOfDay, [view]);
+  // 장소 공사 타이머
+  const [, tick] = useState(0);
+  const busy = (['hospital', 'shop'] as PlaceId[]).some((p) => placeBuilding(g, p));
+  useEffect(() => {
+    if (!busy) return;
+    const id = window.setInterval(() => { if ((['hospital', 'shop'] as PlaceId[]).some((p) => placeBuilding(g, p) && placeLeft(g, p) <= 0)) act((s) => { if (placesTick(s)) cue('bonus'); }); else tick((n) => n + 1); }, 1000);
+    return () => clearInterval(id);
+  }, [busy, g, act]);
+  const go = (id: OutPlace) => {
+    const why = outLock(g, id);
+    if (why) { cue('miss'); toast(`🔒 ${OUT_BY_ID[id].name}: ${why}`); return; }
+    cue('tap'); onView(id);
+  };
+  if (view === 'street') return <>
+    <div className={'out-world tod-' + tod}>
+      <CoverBox ar={OUT_STREET_AR}>
+        {OUT_STREET_ART ? <img className="out-art" src={asset(OUT_STREET_ART)} alt="" draggable={false} /> : <TmpStreet />}
+        {OUT_PLACES.map((p) => { const lock = outLock(g, p.id); return <button key={p.id} type="button" className={'out-spot' + (lock ? ' locked' : '') + (OUT_STREET_ART ? '' : ' tmp')} onClick={() => go(p.id)}
+          style={{ left: `${p.hit[0]}%`, top: `${p.hit[1]}%`, width: `${p.hit[2]}%`, height: `${p.hit[3]}%`, ['--bc' as string]: p.tmp.color }}>
+          {!OUT_STREET_ART && <TmpBuilding p={p} />}
+          <span className="out-tag"><b>{p.name}</b><small>{lock ? `🔒 ${lock}` : spotState(g, p.id)}</small></span>
+        </button>; })}
+      </CoverBox>
+      <div className="out-tint" />
+    </div>
+    <div className="outing at-street">
+      <button type="button" className="btn out-home" onClick={() => { cue('tap'); onHome(); }}>🏠 집으로</button>
+    </div>
+  </>;
+  const p = OUT_BY_ID[view];
+  return <PlaceScene key={view} g={g} act={act} toast={toast} p={p} reduce={reduce} onBack={() => { cue('tap'); onView('street'); }} onGear={onGear} />;
+}
+
+function spotState(g: GameState, id: OutPlace) {
+  if (id === 'workshop') return wsBuilding(g) ? '🏗️ 공사 중' : `Lv.${wsLv(g)}`;
+  if (isPlace(id)) return placeBuilding(g, id) ? '🏗️ 공사 중' : `Lv.${placeLv(g, id)}`;
+  return OUT_BY_ID[id].sub;
+}
+
+function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState; act: Act; toast: Toast; p: OutDef; reduce: boolean; onBack: () => void; onGear: () => void }) {
+  const [hello] = useState(() => p.hello[Math.floor(Math.random() * p.hello.length)]);
+  return <>
+    <div className={'out-world at-place p-' + p.id} style={p.art ? undefined : { background: `radial-gradient(120% 90% at 30% 85%, ${p.tmpBg[0]}, ${p.tmpBg[1]})` }}>
+      {p.art ? <img className="out-art cover" src={asset(p.art)} alt="" draggable={false} /> : <TmpRoom id={p.id} />}
+      <div className={'out-char' + (reduce ? '' : ' walk')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
+      <div className="out-say"><b>{p.name}</b><span>{hello}</span></div>
+    </div>
+    <div className="outing at-place">
+      <button type="button" className="btn small out-back" onClick={onBack}>← 거리로</button>
+      <div className="out-panel">
+        <PlaceBody g={g} act={act} toast={toast} id={p.id} onGear={onGear} />
+      </div>
+    </div>
+  </>;
+}
+
+/** 그림 비율(ar)을 유지한 채 부모를 꽉 채우는 상자 (background-size: cover 와 같은 자르기). 안의 % 좌표가 그림과 맞는다 */
+function CoverBox({ ar, children }: { ar: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const fit = () => { const W = el.clientWidth, H = el.clientHeight; setBox(W / H > ar ? { w: W, h: W / ar } : { w: H * ar, h: H }); };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ar]);
+  return <div ref={ref} className="out-cover" style={box ? { width: box.w, height: box.h } : undefined}>{children}</div>;
+}
+
+function PlaceBody({ g, act, toast, id, onGear }: { g: GameState; act: Act; toast: Toast; id: OutPlace; onGear: () => void }) {
+  switch (id) {
+    case 'workshop': return <div className="out-body"><WorkshopBar g={g} act={act} toast={toast} />
+      <p className="muted">장비를 고르고 돌깎기 · 성장 · 계승 · 합성을 해요. 공방 레벨이 오르면 할 수 있는 게 늘어요.</p>
+      <button className="btn big primary" onClick={onGear}>🔧 작업대 열기 (장비)</button></div>;
+    case 'hospital': return <div className="out-body"><PlaceBar g={g} act={act} toast={toast} id="hospital" /><HospitalPanel g={g} act={act} toast={toast} /></div>;
+    case 'shop': return <div className="out-body"><PlaceBar g={g} act={act} toast={toast} id="shop" /><ShopPanel g={g} act={act} toast={toast} /><h4 className="out-h">💎 보석 코너</h4><GemShop g={g} act={act} toast={toast} /></div>;
+    case 'agency': return <div className="out-body"><AgencyScreen g={g} act={act} toast={toast} /></div>;
+    case 'academy': return <div className="out-body"><LessonMap g={g} act={act} toast={toast} /></div>;
+    case 'hall': return <div className="out-body"><StageScreen g={g} act={act} toast={toast} /></div>;
+    case 'plaza': return <div className="out-body"><RankScreen g={g} /></div>;
+  }
+}
+
+/** 장소 레벨 · 공사 (병원 · 상점) */
+function PlaceBar({ g, act, toast, id }: { g: GameState; act: Act; toast: Toast; id: PlaceId }) {
+  const lv = placeLv(g, id), n = placeNext(g, id), why = placeUpBlock(g, id);
+  const dur = (min: number) => (min >= 60 ? `${Math.round((min / 60) * 10) / 10}시간` : `${min}분`);
+  return <div className="ws-bar">
+    <b>{OUT_BY_ID[id as OutPlace].name} <em>Lv.{lv}</em><small> (👑 내 레벨 {ovLv(g)}까지)</small></b>
+    {placeBuilding(g, id) ? <>
+      <span className="ws-timer">🏗️ Lv.{lv + 1} 공사 중 · {fmtLeft(placeLeft(g, id, now()))}</span>
+      <button className="btn small" onClick={() => { let ok = false; act((s) => { ok = placeSkip(s, id); }); if (ok) cue('ssr'); else { cue('miss'); toast(`💎 ${placeSkipCost(g, id)} 필요`); } }}>💎 {placeSkipCost(g, id)} 바로 완료</button>
+    </> : n && <button className={'btn small' + (why ? '' : ' primary')} onClick={() => { let ok = false; act((s) => { ok = placeUp(s, id); }); if (ok) cue('redeem'); else { cue('miss'); toast(why ?? ''); } }}>Lv.{lv + 1} 올리기<small>💰 {won(n.money)} · ⏳ {dur(n.min)}</small></button>}
+  </div>;
+}
+
+// ===== 임시 그림 (진짜 그림이 오기 전까지) =====
+function TmpStreet() {
+  return <div className="tmp-street" aria-hidden><i className="sky" /><i className="far" /><i className="walk" /><i className="road" />
+    {[8, 24, 40, 56, 72, 88].map((x) => <i key={x} className="lamp" style={{ left: `${x}%` }} />)}</div>;
+}
+function TmpBuilding({ p }: { p: OutDef }) {
+  return <span className="tmp-bld" aria-hidden>
+    <span className="roof" />
+    {Array.from({ length: p.tmp.floors }, (_, i) => <span key={i} className="floor"><i /><i /><i /></span>)}
+    <span className="door"><img src={asset(p.icon)} alt="" /></span>
+  </span>;
+}
+function TmpRoom({ id }: { id: OutPlace }) {
+  return <div className={'tmp-room r-' + id} aria-hidden><i className="wall" /><i className="win" /><i className="floor" /></div>;
+}
