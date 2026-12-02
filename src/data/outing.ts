@@ -10,26 +10,32 @@ export interface OutDef {
   tmp: { color: string; floors: number };
   /** 장소 실내 그림 (없으면 임시 배경) */
   art?: string; tmpBg: [string, string];
+  /** 그림 속 전광판 화면 (%: 왼쪽 · 위 · 너비 · 높이) — 게임 글자를 띄운다 */
+  board?: [number, number, number, number];
   /** 들어가면 들리는 한마디 */
   hello: string[];
 }
 export const OUT_STREET_ART: string | undefined = 'out_street'; // 거리 한 장 (1672×941, 건물 7곳이 함께 그려짐)
 /** 거리 그림 가로:세로 (누르는 곳 좌표가 이 비율의 그림 기준) */
 export const OUT_STREET_AR = 1672 / 941;
+/** 실내 그림 가로:세로 */
+export const OUT_ROOM_AR = 1672 / 941;
+/** 거리 그림 속 전광판 화면 */
+export const OUT_STREET_BOARD: [number, number, number, number] = [84.7, 35.8, 13.0, 15.8];
 export const OUT_PLACES: OutDef[] = [
-  { id: 'workshop', name: '장비 공방', sub: '돌깎기 · 성장 · 계승 · 합성', icon: 'place_workshop', hit: [3.1, 37.2, 11.5, 28.9], tmp: { color: '#8a7f73', floors: 1 }, tmpBg: ['#6f655c', '#2f2a26'],
+  { id: 'workshop', name: '장비 공방', sub: '돌깎기 · 성장 · 계승 · 합성', icon: 'place_workshop', hit: [3.1, 37.2, 11.5, 28.9], tmp: { color: '#8a7f73', floors: 1 }, art: 'out_workshop', tmpBg: ['#6f655c', '#2f2a26'],
     hello: ['사장님: 오늘은 뭘 손봐 줄까?', '사장님: 마이크 소리 좀 튀지? 가져와 봐.', '납땜 냄새가 난다. 작업대가 오늘도 어수선하다.'] },
-  { id: 'hospital', name: '동네 의원', sub: '위기 치료 · 수액', icon: 'place_hospital', hit: [15.3, 31.0, 11.1, 34.6], tmp: { color: '#dfe7ea', floors: 2 }, tmpBg: ['#e9f1f2', '#a9bfc4'],
+  { id: 'hospital', name: '동네 의원', sub: '위기 치료 · 수액', icon: 'place_hospital', hit: [15.3, 31.0, 11.1, 34.6], tmp: { color: '#dfe7ea', floors: 2 }, art: 'out_hospital', tmpBg: ['#e9f1f2', '#a9bfc4'],
     hello: ['간호사: 어디 불편한 데 있으세요?', '간호사: 요즘 밤새 방송하시죠? 얼굴에 다 써 있어요.', '소독약 냄새. 대기실이 조용하다.'] },
-  { id: 'shop', name: '편의점', sub: '하루 한도 상품 · 💎 보석', icon: 'place_shop', hit: [27.2, 31.0, 11.4, 35.1], tmp: { color: '#5d8fb8', floors: 1 }, tmpBg: ['#f4f1e8', '#b9c6cf'],
+  { id: 'shop', name: '편의점', sub: '하루 한도 상품 · 💎 보석', icon: 'place_shop', hit: [27.2, 31.0, 11.4, 35.1], tmp: { color: '#5d8fb8', floors: 1 }, art: 'out_shop', tmpBg: ['#f4f1e8', '#b9c6cf'],
     hello: ['알바생: 어서 오세요~', '알바생: 또 에너지 드링크요? 오늘 벌써 두 번째예요.', '딩동— 문이 열리고 냉장고 소리가 웅웅 울린다.'] },
-  { id: 'agency', name: '기획사 빌딩', sub: '🏢 소속사', icon: 'ic_chest', hit: [38.3, 11.5, 10.0, 54.2], tmp: { color: '#4b5263', floors: 4 }, tmpBg: ['#d9dde3', '#7c8796'],
+  { id: 'agency', name: '기획사 빌딩', sub: '🏢 소속사', icon: 'ic_chest', hit: [38.3, 11.5, 10.0, 54.2], tmp: { color: '#4b5263', floors: 4 }, art: 'out_agency', tmpBg: ['#d9dde3', '#7c8796'],
     hello: ['실장님: 오, 왔어? 요즘 반응 좋더라.', '사무실 블라인드 사이로 오후 햇빛이 들어온다.', '실장님: 다음 달 스케줄 얘기 좀 할까?'] },
-  { id: 'academy', name: '보컬 · 방송 학원', sub: '레슨 맵', icon: 'ic_mission', hit: [49.8, 27.4, 20.1, 38.5], tmp: { color: '#b89a6e', floors: 3 }, tmpBg: ['#f1d9c0', '#9a6f5a'],
+  { id: 'academy', name: '보컬 · 방송 학원', sub: '레슨 맵', icon: 'ic_mission', hit: [49.8, 27.4, 20.1, 38.5], tmp: { color: '#b89a6e', floors: 3 }, art: 'out_academy', tmpBg: ['#f1d9c0', '#9a6f5a'],
     hello: ['선생님: 오늘도 발성부터 갈까요?', '연습실 거울에 노을이 비친다.', '선생님: 저번보다 호흡이 길어졌네요!'] },
-  { id: 'hall', name: '라이브 홀', sub: '콘서트 · 팬미팅 · 굿즈', icon: 'bg_stage', hit: [70.7, 38.0, 11.7, 27.8], tmp: { color: '#3b2f45', floors: 2 }, tmpBg: ['#3a2b45', '#120c18'],
+  { id: 'hall', name: '라이브 홀', sub: '콘서트 · 팬미팅 · 굿즈', icon: 'bg_stage', hit: [70.7, 38.0, 11.7, 27.8], tmp: { color: '#3b2f45', floors: 2 }, art: 'out_hall', tmpBg: ['#3a2b45', '#120c18'],
     hello: ['음향 감독: 리허설 한 번 맞춰 볼까?', '빈 객석에 조명 하나가 켜져 있다.', '스태프: 오늘 무대 체크 끝났어요!'] },
-  { id: 'plaza', name: '광장 전광판', sub: '🏆 일간 · 주간 · 월간 랭킹', icon: 'ic_star', hit: [84.4, 35.1, 13.6, 32.1], tmp: { color: '#2d3a4f', floors: 5 }, tmpBg: ['#f0b67f', '#4a4e7a'],
+  { id: 'plaza', name: '광장 전광판', sub: '🏆 일간 · 주간 · 월간 랭킹', icon: 'ic_star', hit: [84.4, 35.1, 13.6, 32.1], tmp: { color: '#2d3a4f', floors: 5 }, art: 'out_plaza', board: [39.6, 7.6, 22.8, 19.8], tmpBg: ['#f0b67f', '#4a4e7a'],
     hello: ['전광판에 이번 주 순위가 흘러간다.', '퇴근길 사람들이 전광판을 올려다본다.', '저기… 언젠가 내 이름도 저기 1위에!'] },
 ];
 export const OUT_BY_ID = Object.fromEntries(OUT_PLACES.map((p) => [p.id, p])) as Record<OutPlace, OutDef>;

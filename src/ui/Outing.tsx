@@ -1,7 +1,7 @@
 // 🚶 외출: 홈의 [외출] → 거리(건물을 눌러 이동) → 장소(실내 배경 · 캐릭터 방문 · 오른쪽에 할 일)
 // 거리 · 실내 그림은 src/data/outing.ts 에서 바꿔 끼운다. 그림이 없으면 임시 그림(건물 블록 · 그러데이션)으로 그린다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { OUT_BY_ID, OUT_PLACES, OUT_STREET_AR, OUT_STREET_ART, type OutDef, type OutPlace } from '../data/outing';
+import { OUT_BY_ID, OUT_PLACES, OUT_ROOM_AR, OUT_STREET_AR, OUT_STREET_ART, OUT_STREET_BOARD, type OutDef, type OutPlace } from '../data/outing';
 import { fmtLeft, now } from '../game/clock';
 import { PL, placeBuilding, placeLeft, placeLv, placeNext, placeOpen, placeSkip, placeSkipCost, placeUp, placeUpBlock, placesTick, type PlaceId } from '../game/places';
 import { agencyOpen, AGENCY } from '../game/agency';
@@ -51,6 +51,7 @@ export function Outing({ g, act, toast, view, onView, onHome, onGear, reduce }: 
     <div className={'out-world tod-' + tod}>
       <CoverBox ar={OUT_STREET_AR}>
         {OUT_STREET_ART ? <img className="out-art" src={asset(OUT_STREET_ART)} alt="" draggable={false} /> : <TmpStreet />}
+        {OUT_STREET_ART && <Billboard g={g} at={OUT_STREET_BOARD} small />}
         {OUT_PLACES.map((p) => { const lock = outLock(g, p.id); return <button key={p.id} type="button" className={'out-spot' + (lock ? ' locked' : '') + (OUT_STREET_ART ? '' : ' tmp')} onClick={() => go(p.id)}
           style={{ left: `${p.hit[0]}%`, top: `${p.hit[1]}%`, width: `${p.hit[2]}%`, height: `${p.hit[3]}%`, ['--bc' as string]: p.tmp.color }}>
           {!OUT_STREET_ART && <TmpBuilding p={p} />}
@@ -77,7 +78,7 @@ function PlaceScene({ g, act, toast, p, reduce, onBack, onGear }: { g: GameState
   const [hello] = useState(() => p.hello[Math.floor(Math.random() * p.hello.length)]);
   return <>
     <div className={'out-world at-place p-' + p.id} style={p.art ? undefined : { background: `radial-gradient(120% 90% at 30% 85%, ${p.tmpBg[0]}, ${p.tmpBg[1]})` }}>
-      {p.art ? <img className="out-art cover" src={asset(p.art)} alt="" draggable={false} /> : <TmpRoom id={p.id} />}
+      {p.art ? <CoverBox ar={OUT_ROOM_AR}><img className="out-art" src={asset(p.art)} alt="" draggable={false} />{p.board && <Billboard g={g} at={p.board} />}</CoverBox> : <TmpRoom id={p.id} />}
       <div className={'out-char' + (reduce ? '' : ' walk')}><Avatar frame="thigh" outfit={g.outfit} expr="happy" reduce={reduce} model2={g.flags.includes('model2')} /></div>
       <div className="out-say"><b>{p.name}</b><span>{hello}</span></div>
     </div>
@@ -130,6 +131,14 @@ function PlaceBar({ g, act, toast, id }: { g: GameState; act: Act; toast: Toast;
       <span className="ws-timer">🏗️ Lv.{lv + 1} 공사 중 · {fmtLeft(placeLeft(g, id, now()))}</span>
       <button className="btn small" onClick={() => { let ok = false; act((s) => { ok = placeSkip(s, id); }); if (ok) cue('ssr'); else { cue('miss'); toast(`💎 ${placeSkipCost(g, id)} 필요`); } }}>💎 {placeSkipCost(g, id)} 바로 완료</button>
     </> : n && <button className={'btn small' + (why ? '' : ' primary')} onClick={() => { let ok = false; act((s) => { ok = placeUp(s, id); }); if (ok) cue('redeem'); else { cue('miss'); toast(why ?? ''); } }}>Lv.{lv + 1} 올리기<small>💰 {won(n.money)} · ⏳ {dur(n.min)}</small></button>}
+  </div>;
+}
+
+/** 그림 속 전광판에 흐르는 글자 (LED 느낌) */
+function Billboard({ g, at, small }: { g: GameState; at: [number, number, number, number]; small?: boolean }) {
+  const msg = small ? `🔴 LIVE · ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · ZERO TO OSHI` : `🏆 이번 주 랭킹 · 오늘도 방송 중인 ${g.name} · 팔로워 ${g.followers.toLocaleString()}명 · 언젠가 1위를! · ZERO TO OSHI`;
+  return <div className={'out-board' + (small ? ' small' : '')} style={{ left: `${at[0]}%`, top: `${at[1]}%`, width: `${at[2]}%`, height: `${at[3]}%` }} aria-hidden>
+    <div className="ob-run"><span>{msg}</span><span>{msg}</span></div>
   </div>;
 }
 
