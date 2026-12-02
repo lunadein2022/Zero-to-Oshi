@@ -10,5 +10,5 @@
 - 그림을 바꾸면 `src/data/outing.ts` 의 plaza `board`(전광판 화면 %)를 새 위치로 다시 재고, `charSide` 를 지운다.
 
 ## 🚶 외출 거리
-- 거리 띠(`public/assets/out_street.webp`)의 위아래 · 양끝은 원래 그림을 거울처럼 늘리고 흐리게 한 것이다. 늘려 그린 그림(가능하면 원본보다 큰 해상도)을 받으면 바꾼다. 바꾸면 `scripts` 없이 `src/data/outing.ts` 의 건물 `hit` 좌표를 다시 잰다.
+- 거리 띠(`public/assets/out_street.webp`)의 위아래 · 양끝은 원래 그림을 거울처럼 늘리고 흐리게 한 것이다. 늘려 그린 그림(가능하면 원본보다 큰 해상도)을 받으면 바꾼다. 바꾸면 `src/data/outing.ts` 의 건물 `hit` 좌표와 `OUT_STREET_AR`(그림 비율)을 다시 잰다.
 - 홈의 [외출] 아이콘은 임시로 편의점 아이콘(`place_shop`)을 쓴다. 문 · 신발 같은 외출 아이콘을 받으면 `src/ui/Hub.tsx` 의 `'out'` 항목을 바꾼다.
