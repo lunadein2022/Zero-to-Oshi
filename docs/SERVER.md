@@ -12,7 +12,9 @@
    npx supabase db push            # supabase/migrations/*.sql 적용
    npx supabase functions deploy delete-account
    ```
-   CLI 없이 하려면 대시보드 → SQL Editor 에 `supabase/migrations/20261201000000_init.sql` 내용을 붙여 넣어 실행한다.
+   CLI 없이 하려면 대시보드 → SQL Editor 에 `supabase/migrations/` 의 파일을 **이름 순서대로** 붙여 넣어 실행한다.
+   - `20261201000000_init.sql` (계정 · 저장 · 우편 · 이벤트 · 주간 랭킹)
+   - `20261202000000_stage5.sql` (일간 · 주간 · 월간 랭킹 보상 · 🏢 소속사 · 구매 기록) — init 다음에 실행해야 한다
 3. 엣지 함수 환경 변수(대시보드 → Edge Functions → Secrets): `ALLOWED_ORIGINS=https://lunadein2022.github.io,http://localhost:5173`
    (`SUPABASE_URL` · `SUPABASE_ANON_KEY` · `SUPABASE_SERVICE_ROLE_KEY` 는 Supabase 가 자동으로 넣는다.)
 
@@ -45,6 +47,9 @@
 | 서버 우편 | `mail` · `mail_claims`, 함수 `claim_mail` | `src/server/remote.ts` → 게임 우편함으로 |
 | 이벤트 켜고 끄기 | `events` | `src/events/` (이벤트 코드), `remote.ts` |
 | 주간 랭킹 | `weekly_scores`, 함수 `submit_score` | 방송이 끝나면 팔로워 수를 올린다 |
+| 기간 랭킹 · 순위 보상 | `rank_scores` · `rank_rewards`, 함수 `submit_scores` · `claim_rank_rewards` | 다음 접속 때 우편으로 |
+| 🏢 소속사 | `agencies` · `agency_members`, 함수 `create_agency` · `join_agency` · `leave_agency` · `agency_contribute` · `agency_notice` | `src/ui/Online.tsx` |
+| 💎 구매 기록 | `purchases` (실제 결제를 붙이면 서버만 기록) | `src/game/billing.ts`, `src/server/billing.ts` |
 | 계정 삭제 | 엣지 함수 `delete-account` | 설정 → 계정 → 계정 삭제 |
 
 ### 운영 예시 (대시보드 SQL Editor)
