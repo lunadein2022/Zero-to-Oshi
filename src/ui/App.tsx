@@ -242,8 +242,6 @@ export default function App() {
   }, [g?.outfit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.classList.toggle('reduce', meta.settings.reduceMotion); }, [meta.settings.reduceMotion]);
 
-  const installed = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
-
   const start = (o: Parameters<typeof newGame>[0]) => {
     const s = newGame(o);
     gRef.current = s;
@@ -256,13 +254,14 @@ export default function App() {
   if (view === 'title' || (view === 'game' && !g)) {
     return (
       <div className="app">
-        <Title save={g} installed={installed} reduce={reduce} soundOn={meta.settings.sound !== false}
-          onContinue={() => { setView('game'); setTab('home'); }}
-          onNew={() => setView('debut')}
-          onEndings={() => setView('endings')}
-          onSettings={() => setView('settings')}
-          onInstall={() => setInstall(true)} />
-        {install && <InstallGuide onClose={() => setInstall(false)} />}
+        <Title onStart={() => {
+          if (g) {
+            setTab('home');
+            setView('game');
+          } else {
+            setView('debut');
+          }
+        }} />
       </div>
     );
   }

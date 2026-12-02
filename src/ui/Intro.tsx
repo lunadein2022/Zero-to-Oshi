@@ -2,83 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS } from '../data/characters';
 import { SKILL_LABEL } from '../game/data';
 import { AGES, PERSONAS, PERSONA_LIST, RACES, genderPool, lorePool } from '../data/personas';
-import type { Expr, GameState, Outfit, Pose, Profile, Skill } from '../game/types';
-import { Avatar, Ico, Modal, Sparkles, StageFX, asset } from './common';
+import type { Expr, Outfit, Pose, Profile, Skill } from '../game/types';
+import { Avatar, Ico, Modal, Sparkles, asset } from './common';
 import { cue } from './cue';
 import './title-brand.css';
 
 const TOPIC_ICON: Record<Skill, string> = { talk: '🗯️', game: '🎮', song: '🎤' };
 
-// ===================================================================
-// 타이틀 — 캐릭터가 한 명씩 돌아가며 포즈·표정
-// ===================================================================
-const TITLE_SEQ: { expr: Expr; pose?: Pose; motion: string }[] = [
-  { expr: 'happy', motion: 'm-pop' },
-  { expr: 'wink', motion: 'm-bounce' },
-  { expr: 'neutral', pose: 'aegyo', motion: 'm-jump' },
-  { expr: 'laugh', motion: 'm-bounce' },
-  { expr: 'neutral', pose: 'cheer', motion: 'm-jump' },
-];
-/** 이번 실행에서 화면을 한 번이라도 만졌는지 (그 뒤로는 소리가 풀려 있다) */
-let touchedOnce = false;
-export function Title({ save, onContinue, onNew, onEndings, onSettings, onInstall, installed, reduce, soundOn = true }: {
-  save: GameState | null; onContinue: () => void; onNew: () => void; onEndings: () => void; onSettings: () => void; onInstall: () => void; installed: boolean; reduce: boolean; soundOn?: boolean;
-}) {
-  // 브라우저는 화면을 한 번 만지기 전엔 소리를 못 낸다: 그동안 '눌러서 음악 켜기' 안내
-  const [mute, setMute] = useState(() => soundOn && !touchedOnce);
-  useEffect(() => {
-    if (!mute) return;
-    const off = () => { touchedOnce = true; setMute(false); };
-    window.addEventListener('pointerup', off, { once: true });
-    return () => window.removeEventListener('pointerup', off);
-  }, [mute]);
-  // 1.5초마다 표정 · 포즈가 바뀌고, 3초(두 번)마다 다음 캐릭터로
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 1500);
-    return () => clearInterval(id);
-  }, []);
-  const ci = Math.floor(tick / 2) % CHARACTERS.length;
-  const c = CHARACTERS[ci];
-  const step = TITLE_SEQ[tick % TITLE_SEQ.length];
-  const pose = step.pose ?? (c.id === 'momo' && tick % TITLE_SEQ.length === 3 ? 'sing' : undefined);
+export function Title({ onStart }: { onStart: () => void }) {
   return (
-    <div className="screen title-screen" style={{ ['--cc' as string]: c.color }}>
-      <div className="title-bg" style={{ backgroundImage: `url(${asset('stage_title')})` }} />
-      <div className="title-glow" />
-      <StageFX color={c.color} hot />
-      {!reduce && <Sparkles n={24} />}
-      <div className="title-char" key={c.id}>
-        <Avatar frame="bust" outfit={c.id} expr={step.expr} pose={pose} reduce={reduce} motion={step.motion + ' k' + (tick % 2)} className="title-avatar" />
+    <main className="screen broadcast-title" aria-label="Zero to Oshi 타이틀">
+      <div className="broadcast-title-art">
+        <img className="broadcast-title-stage" src={import.meta.env.BASE_URL + 'brand/title-stage.webp'} alt="Zero to Oshi · 제로 투 오시" />
+        <button className="broadcast-title-start" type="button" aria-label="방송 시작" onClick={onStart}>
+          <img src={import.meta.env.BASE_URL + 'brand/broadcast-start.png'} alt="" />
+        </button>
       </div>
-      <h1 className="brand-title">
-        <img
-          src={`${import.meta.env.BASE_URL}brand/title-compact.png`}
-          srcSet={`${import.meta.env.BASE_URL}brand/title-compact.png 768w, ${import.meta.env.BASE_URL}brand/title.png 2098w`}
-          sizes="(max-width: 380px) 78vw, 300px"
-          width={2098}
-          height={749}
-          alt="Zero to Oshi 제로 투 오시"
-        />
-      </h1>
-      <nav className="title-menu">
-        {save ? (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { onContinue(); }}>
-            ▶ 이어하기 <small>{save.name} · Lv.{save.lv ?? 1} · D{save.day}</small>
-          </button>
-        ) : (
-          <button className="btn primary big pulse" data-skin="btn_primary" onClick={() => { onNew(); }}>✨ 데뷔하기</button>
-        )}
-        {save && <button className="btn big" data-skin="btn_secondary" onClick={() => { onNew(); }}>✨ 새로 데뷔</button>}
-        <div className="title-row">
-          <button className="btn small" data-skin="btn_small" onClick={onEndings}>🏆 기록</button>
-          <button className="btn small" data-skin="btn_small" onClick={onSettings}>⚙ 설정</button>
-          {!installed && <button className="btn small" data-skin="btn_small" onClick={onInstall}>📲 앱 설치</button>}
-        </div>
-      </nav>
-      <div className="title-dots">{CHARACTERS.map((x, i) => <i key={x.id} className={i === ci ? 'on' : ''} />)}</div>
-      {mute && <button type="button" className="title-sound" data-sfx="off" onClick={() => { touchedOnce = true; setMute(false); }}>🔊 화면을 누르면 음악이 나와요</button>}
-    </div>
+    </main>
   );
 }
 

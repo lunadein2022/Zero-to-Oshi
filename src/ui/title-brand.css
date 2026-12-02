@@ -1,13 +1,42 @@
-.brand-title {
-  position: relative;
-  z-index: 5;
-  width: min(78vw, 300px, 68vh);
-  margin: calc(var(--safe-t) + 8px) auto 0;
-  pointer-events: none;
+.broadcast-title {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: #20123a;
 }
 
-.brand-title img {
+.broadcast-title-art {
+  position: relative;
+  width: min(100%, calc(100cqh * 1850 / 850));
+  aspect-ratio: 1850 / 850;
+}
+
+.broadcast-title-stage,
+.broadcast-title-start img {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.broadcast-title-start {
+  position: absolute;
+  right: 6.92%;
+  bottom: 14.94%;
+  width: 23.57%;
+  min-height: 44px;
+  display: grid;
+  align-content: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.broadcast-title-start:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.broadcast-title-start:active img {
+  transform: scale(.97);
 }
