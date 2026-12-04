@@ -32,7 +32,7 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 첨부: 피사체 7개, `bg_room0.webp`, `stage_live.webp`, (가능하면) `block-A.mp3`
 ```
 27-second hopeful Japanese idol anime TV opening sequence, multiple shots with hard cuts on the beat.
-0-2s: dark small bedroom at night, a computer monitor in standby, its red power LED blinks three times.
+0-2s: dark small streaming room at night, a computer monitor in standby, its red power LED blinks three times.
 2-6s: fast drone fly-through over a Korean city at dusk, seven apartment windows light up one after another.
 6-9s: extreme close-up, a fingertip presses a glowing stream-start key, a red ON AIR lamp switches on.
 9-11.5s: monitor light floods the room, sparkling particles burst toward the camera, fade to white.
@@ -47,9 +47,9 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 ```
 20-second anime montage of seven people coming home in the evening, one shot each, hard cuts, faces never visible (shown from behind, hands, feet, silhouettes only).
 0-2.7s: a young woman opens the door to a dark room full of canvases and paint tubes, drops her bag, turns on a small lamp.
-2.7-5.4s: a teenage girl in a school uniform, seen from the shoulders down, tosses her school bag onto a bed covered in idol posters and spins once.
+2.7-5.4s: close-up of a school backpack with a star keychain dropped onto a desk next to a microphone and idol posters on the wall, a hand switches on a ring light.
 5.4-8.1s: sneakers kicked off at a front door, camera tilts up to a gaming PC booting with mint RGB lights.
-8.1-10.8s: an elegant woman seen from behind slips off her high heels and lets her hair down, city lights through the window.
+8.1-10.8s: an office ID badge and a laptop bag are set down on a tidy shelf, a hand switches on a soft desk lamp, city lights through the window.
 10.8-13.5s: a tall slim man seen from behind sets down a worn guitar case and plugs a cable into a small amp, the amp light turns on.
 13.5-16.2s: a young man's sneakers slide into a room with a dance step, he lands sitting on a spinning chair.
 16.2-20s: late night desk under a warm lamp, a broad-shouldered man's hands put on headphones and pull a broadcast microphone arm closer, an ON lamp lights up.
@@ -61,7 +61,7 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 ```
 28-second anime sequence, multiple shots with hard cuts on the beat.
 0-2.7s: seven red ON AIR lamps switch on in quick succession in split panels, lines of light connect them.
-2.7-10.8s: fast transformation montage, about one second each for Luna, Momo, Mint, Sera, Ian, Yuha and Teo: a dark silhouette lit by monitor light is wrapped in ribbons of light and becomes the full VTuber avatar from the reference, eyes open with a sparkle.
+2.7-10.8s: fast transformation montage, about one second each for Luna, Momo, Mint, Sera, Ian, Yuha and Teo: a dark silhouette lit by monitor light is hidden by a bright burst of stars, the burst clears and the fully dressed VTuber avatar from the reference appears in a signature pose, eyes open with a sparkle.
 10.8-14.1s: Momo in front of her streaming setup, nervous with hands clasped, then her face turns into a bright surprised smile as a soft glow appears on the screen and a single star floats up.
 14.1s: white flash.
 14.1-18.8s: Luna in her gothic outfit painting on a large drawing tablet, paint splashes fly out of the screen and turn into stars, she tilts her head with a dreamy odd smile, floating hearts multiply.
@@ -74,7 +74,7 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 첨부: 피사체 7개, `stage_live.webp`, `bg_stage.webp`, (가능하면) `block-D.mp3`
 ```
 30-second anime sequence, multiple shots with hard cuts on the beat, building to a triumphant finale.
-0-4.6s: Sera in her office look leans back in an elegant chair, crosses her legs, rests her chin on her hand and gives a slow confident smile, falling petals of light.
+0-4.6s: Sera in her blazer sits upright in an elegant chair, sips from a teacup and gives a calm confident smile, falling petals of light.
 4.6-9.3s: Ian sits on an amp playing a fast electric guitar riff without looking up, floating hearts appear around him, he immediately looks down and starts tuning his guitar.
 9.3-14s: Yuha in his cobalt varsity jacket finishes a dance combo and points at the camera begging for praise, then one warm glowing message appears and his ears turn red, he covers his face.
 14-18.7s: Teo reads a letter at a radio microphone under a warm lamp, a buzzer flash shows a wrong answer, he lifts one finger asking for one more try with a calm serious face.
@@ -91,6 +91,18 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 - 블록 경계(0:27.2, 0:47.2, 1:15.4)는 곡 구간 경계나 캐릭터가 바뀌는 지점이라 이어 붙여도 어색하지 않다. 블록 C 끝과 D 시작이 캐릭터 교체 지점이다.
 - 레퍼런스와 키프레임(Frames 모드)을 한 번에 같이 쓸 수 있는지는 자료에서 확인하지 못했다. UI에서 확인한다.
 - 출처: [Kling 4.0 on Higgsfield](https://higgsfield.ai/blog/kling-4-0-on-higgsfield), [Kling 4.0 소개](https://higgsfield.ai/kling-4-0-intro), [Kling 공식 X: Higgsfield 출시](https://x.com/Kling_ai/status/2112928202880401556), [Runware: Kling 4.0 롱테이크·멀티샷](https://runware.ai/docs/models/klingai-video-4-0/guides/long-takes-and-multi-shot)
+
+---
+
+## 0-1. NSFW 필터에 걸릴 때
+
+Higgsfield 필터는 단어와 첨부 이미지를 함께 본다. 이 가이드에서 걸리기 쉬운 것은 다음과 같고, 위 프롬프트는 모두 고쳐 두었다.
+
+- **미성년 표현 + 신체·침대·치마**: `teenage`, `school uniform`, `bed`, `skirt sways`, `shoulders down` 같은 조합. 모모 귀가 장면은 사람 없이 소품(책가방·마이크·링라이트)만 나오게 바꿨다.
+- **옷이 생기는 변신 연출**: `outfit forms piece by piece`는 옷을 입기 전 상태를 연상시킨다. 빛 폭발로 가렸다가 **옷을 다 입은 상태로 등장**하게 바꿨다.
+- **노출·관능 단어**: `sexy`, `corset`, `sleeveless`, `heels slipping off`, `lets her hair down`, `crosses her legs`를 빼고 단정한 표현으로 바꿨다.
+- **첨부 이미지**: 저장소의 `avatar_sera_*`(가슴이 드러난 드레스), `avatar_momo_*`(배가 드러난 상의)는 그 자체로 걸릴 수 있다. 새 시트를 만들 때 첨부하지 말고, 피사체로 저장한 이미지도 노출이 적은 시트로 교체한다.
+- 그래도 걸리면 그 블록만 반으로 나눠 돌려 어느 줄이 원인인지 좁힌다.
 
 ---
 
@@ -144,11 +156,11 @@ Character: {CHARACTER}
 
 **{CHARACTER} 칸 (설정 문장만 옮겼다. 대괄호는 직접 정할 부분)**
 
-- 루나: `woman in her 20s, artistic and whimsical eccentric aura, gothic look outfit (black lace, corset, choker), [hair color / eye color]`
-- 모모: `teenage girl, idol type who loves singing, cute and a little childish, flashy cute Korean idol stage outfit` + 저장소 그림 첨부("keep hair, face and outfit exactly as the reference")
+- 루나: `woman in her 20s, artistic and whimsical eccentric aura, gothic look outfit (long black lace dress with high collar, ribbon choker, long sleeves), [hair color / eye color]`
+- 모모: `cheerful young idol type who loves singing, cute and a little childish, flashy cute Korean idol stage outfit with long sleeves and a knee-length frilled skirt` + 저장소 그림 첨부("keep hair, face and outfit exactly as the reference")
 - 밍트: `woman in her 20s, skilled gamer, easygoing friendly tomboy vibe, mint-colored hoodie and track suit` + 저장소 그림 첨부
-- 세라: `woman in her 30s, confident relaxed big-sister type, elegant mature aura, chic sexy office look (tailored blazer, silk blouse, pencil skirt, heels), [hair color]`
-- 이안: `man in his 20s, prickly and quiet band guitarist, tall and slim, black hair, washed black sleeveless top under a worn leather jacket, silver ear cuff on one ear, [eye color]`
+- 세라: `woman in her 30s, confident relaxed big-sister type, elegant mature aura, chic elegant office look (tailored blazer buttoned up, blouse, knee-length skirt), [hair color]`
+- 이안: `man in his 20s, prickly and quiet band guitarist, tall and slim, black hair, washed black top under a worn leather jacket, silver ear cuff on one ear, [eye color]`
 - 유하: `man in his early 20s, playful dancer and improv host, apricot-brown hair, short cobalt varsity jacket, white T-shirt, star-shaped zipper decorations`
 - 태오: `man in his 30s, broad shoulders, calm late-night radio host, dark brown hair, thin metal-frame glasses, cream shirt with rolled-up sleeves, chestnut-brown knit vest`
 
@@ -180,7 +192,7 @@ camera, consistent character design matching the reference, no text, no subtitle
 ### A. 인트로 · 카운트다운 (0:00 ~ 0:11.7) — "Three, two, one! Ready? ON AIR!"
 
 **S01 0:00–0:02.0 · 대기 모니터**
-- [키프레임] `Dark small bedroom at night, a single computer monitor in standby, tiny red power LED glowing, dust in the air, cinematic anime frame, 16:9` 첨부: `bg_room0.webp`
+- [키프레임] `Dark small streaming room at night, a single computer monitor in standby, tiny red power LED glowing, dust in the air, cinematic anime frame, 16:9` 첨부: `bg_room0.webp`
 - [영상] `Slow push-in toward the monitor, the standby LED blinks three times in rhythm, faint screen glow starts to rise.` + 스타일
 - 편집: 3·2·1 숫자를 편집에서 얹는다.
 
@@ -217,11 +229,11 @@ camera, consistent character design matching the reference, no text, no subtitle
 | 샷 | 시각 | 캐릭터 | [키프레임] 프롬프트 | [영상] 프롬프트 |
 |---|---|---|---|---|
 | S08 | 27.2–29.9 | 루나 | `From behind, a young woman returns home after work at dusk and opens the door to a dark room full of canvases and paint tubes, face not visible.` | `She drops her bag, turns on a small lamp, canvases catch the warm light.` |
-| S09 | 29.9–32.6 | 모모 | `Teenage girl in a school uniform seen from the shoulders down, tossing her school bag onto a bed covered in idol posters, face out of frame.` | `The bag bounces on the bed, she spins once happily, skirt sways.` |
+| S09 | 29.9–32.6 | 모모 | `Close-up of a school backpack with a star keychain dropped onto a desk next to a microphone, idol posters on the wall.` | `The keychain swings, a hand switches on a ring light, the posters glow.` |
 | S10 | 32.6–35.3 | 밍트 | `Close-up of sneakers kicked off at a front door, a gaming PC with mint RGB lights glowing in the room behind.` | `Sneakers land, camera tilts up to the PC as it boots, RGB lights sweep.` |
-| S11 | 35.3–38.0 | 세라 | `Elegant woman after work seen from behind, high heels slipping off, she loosens her hair in a stylish apartment at night, face not visible.` | `Hair falls loose in slow motion, city lights shimmer through the window.` |
+| S11 | 35.3–38.0 | 세라 | `An office ID badge and a laptop bag set down on a tidy shelf in a stylish apartment at night.` | `A hand switches on a soft desk lamp, city lights shimmer through the window.` |
 | S12 | 38.0–40.7 | 이안 | `Tall slim man seen from behind setting down a worn guitar case beside a small amp in a cramped room, face not visible.` | `He plugs the cable into the amp, the amp's red light turns on, a faint string vibration.` |
-| S13 | 40.7–43.4 | 유하 | `Young man's sneakers sliding into a room with a dance step, rolling chair spinning, only legs and torso visible.` | `He slides in with a dance move and lands sitting on the spinning chair.` |
+| S13 | 40.7–43.4 | 유하 | `Young man's sneakers sliding into a room with a dance step, rolling chair spinning, only sneakers visible.` | `He slides in with a dance move and lands sitting on the spinning chair.` |
 | S14 | 43.4–47.2 | 태오 | `Late night desk with a warm desk lamp, broad-shouldered man's hands putting on headphones beside a broadcast microphone arm, face out of frame.` | `He pulls the mic arm toward him, the lamp glows, a radio-style ON lamp lights up.` |
 
 각 영상 프롬프트 뒤에 스타일 문구를 붙인다.
@@ -235,7 +247,7 @@ camera, consistent character design matching the reference, no text, no subtitle
 Kling 3.0의 **시작·끝 프레임**을 쓴다. 7번 생성.
 - 시작 프레임: `Silhouette of {캐릭터} surrounded by monitor light, outline only, dark room.` (캐릭터 시트 첨부)
 - 끝 프레임: 해당 캐릭터 시트의 정면 전신을 `Full-body {캐릭터} VTuber avatar striking a signature pose, sparkling background` 로 다시 그린 이미지
-- [영상] `Magical-girl style transformation: ribbons of light wrap the silhouette, the outfit forms piece by piece from feet to head, eyes open with a sparkle at the end, camera circles 180 degrees.` + 스타일
+- [영상] `A dark silhouette lit by monitor light is hidden by a bright burst of stars and confetti, the burst clears and the fully dressed VTuber avatar appears in a signature pose, eyes open with a sparkle, camera circles 180 degrees.` + 스타일
 - 편집에서 각 컷의 가장 화려한 1.15초만 쓴다.
 
 **S17 0:58.0–1:01.3 · 0 → 1**
@@ -252,7 +264,7 @@ Kling 3.0의 **시작·끝 프레임**을 쓴다. 7번 생성.
 | S18 | 61.3–66.0 | 루나 | `Luna painting on a large drawing tablet during a stream, whimsical expression, gothic outfit.` | `She swings her stylus, paint splashes fly out of the screen and turn into stars around her, she tilts her head with an odd dreamy smile; floating hearts multiply in the background.` |
 | S19 | 66.0–70.7 | 모모 | `Momo singing into a handheld mic in her idol outfit.` | `She sings and winks, heart-shaped light particles burst with each beat, camera orbits around her.` |
 | S20 | 70.7–75.4 | 밍트 | `Mint (Ming-teu) in her mint hoodie gripping a game controller, intense focus.` | `She mashes buttons, wins, jumps up laughing and pumps her fist, mint light streaks fill the room.` |
-| S21 | 75.4–80.0 | 세라 | `Sera in her office look leaning back in an elegant chair, relaxed confident smile.` | `She crosses her legs, rests her chin on her hand and gives a slow knowing smile to the camera, falling petals of light.` |
+| S21 | 75.4–80.0 | 세라 | `Sera in her buttoned blazer sitting upright in an elegant chair, relaxed confident smile.` | `She sips from a teacup and gives a calm confident smile to the camera, falling petals of light.` |
 | S22 | 80.0–84.7 | 이안 | `Ian with an electric guitar, sitting on an amp, black hair over his eyes.` | `He plays a fast riff without looking up, then a burst of floating hearts appears, he immediately looks down and starts tuning the guitar.` (칭찬받으면 튜닝부터 한다) |
 | S23 | 84.7–89.4 | 유하 | `Yuha mid-dance move in his cobalt varsity jacket.` | `He finishes a dance combo, points at the camera begging for praise, then a single warm glowing message appears and his ears turn red, he covers his face.` |
 | S24 | 89.4–94.1 | 태오 | `Teo at a radio microphone reading a letter under a warm lamp.` | `He reads the letter gently, then a buzzer flash shows a wrong answer, he lifts one finger asking for one more try with a calm serious face.` |
