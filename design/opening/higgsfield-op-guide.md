@@ -19,7 +19,8 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 |---|---|---|---|---|
 | A | 0:00 – 0:27.2 | 27.2초 | 카운트다운 · ON AIR · 7인 실루엣 · 로고 자리 · 시청자 0 | `block-A.mp3` |
 | B | 0:27.2 – 0:47.2 | 20.0초 | 1절: 7명 귀가 (얼굴 안 보임) | `block-B.mp3` |
-| C | 0:47.2 – 1:15.4 | 28.2초 | 프리코러스: 변신 · 0→1 / 후렴 앞부분: 루나 · 모모 · 밍트 | `block-C.mp3` |
+| C1 | 0:47.2 – 1:01.3 | 14.1초 | 프리코러스: ON AIR · 아바타 등장 · 0→1 | `block-C.mp3` 앞 14.1초 |
+| C2 | 1:01.3 – 1:15.4 | 14.1초 | 후렴 앞부분: 루나 · 모모 · 밍트 | `block-C.mp3` 뒤 14.1초 |
 | D | 1:15.4 – 1:45.3 | 29.9초 | 후렴 뒷부분: 세라 · 이안 · 유하 · 태오 / 피날레 콘서트 | `block-D.mp3` |
 
 ### 준비
@@ -56,19 +57,37 @@ Higgsfield의 Kling 4.0은 한 번에 **최대 30초**를 만들고, 프롬프�
 ```
 + 스타일 문구
 
-### 블록 C (28.2초)
-첨부: 피사체 7개, `bg_room0~3.webp`, (가능하면) `block-C.mp3`
+### 블록 C (28.2초) — 필터에 자주 걸려서 두 개로 나눔
+
+블록 C에는 필터가 싫어하는 요소가 몰려 있다: 변신(`transformation`, `silhouette`, `dressed`), 모모가 두 번 나오고 윙크를 함, 피사체 7개 동시 첨부. 그래서 **C1(14.1초)과 C2(14.1초)로 나눠** 생성한다. 어느 쪽이 걸리는지도 바로 알 수 있다.
+
+**피사체 교체 먼저:** 모모 피사체가 저장소 그림(배가 드러난 상의)으로 저장돼 있으면 소매와 무릎 길이 치마가 있는 새 시트로 바꾼다. 이게 제일 흔한 원인이다.
+
+#### C1 (0:47.2 – 1:01.3, 14.1초)
+첨부: 피사체 7개, `bg_room0.webp`
+변신 대신 **방송 화면이 아바타 화면으로 바뀌는** 연출로 바꿨다.
 ```
-28-second anime sequence, multiple shots with hard cuts on the beat.
-0-2.7s: seven red ON AIR lamps switch on in quick succession in split panels, lines of light connect them.
-2.7-10.8s: fast transformation montage, about one second each for Luna, Momo, Mint, Sera, Ian, Yuha and Teo: a dark silhouette lit by monitor light is hidden by a bright burst of stars, the burst clears and the fully dressed VTuber avatar from the reference appears in a signature pose, eyes open with a sparkle.
-10.8-14.1s: Momo in front of her streaming setup, nervous with hands clasped, then her face turns into a bright surprised smile as a soft glow appears on the screen and a single star floats up.
-14.1s: white flash.
-14.1-18.8s: Luna in her gothic outfit painting on a large drawing tablet, paint splashes fly out of the screen and turn into stars, she tilts her head with a dreamy odd smile, floating hearts multiply.
-18.8-23.5s: Momo in her idol outfit sings into a handheld mic and winks, heart-shaped light bursts on each beat, camera orbits her.
-23.5-28.2s: Mint in her mint hoodie mashes a game controller, wins, jumps up laughing and pumps her fist, mint light streaks fill the room.
+14-second anime sequence, multiple shots with hard cuts on the beat.
+0-2.7s: seven red ON AIR lamps switch on one after another in split panels, lines of light connect them.
+2.7-10.8s: quick montage of seven streaming monitors, about one second each: the screen flickers with colorful static, then switches on to show each character from the reference waving hello in their stream outfit: Luna, Momo, Mint, Sera, Ian, Yuha, Teo.
+10.8-14.1s: Momo waves shyly at her streaming camera, then smiles brightly in surprise as a soft glow appears on the screen and a single star floats up.
 ```
 + 스타일 문구
+
+#### C2 (1:01.3 – 1:15.4, 14.1초)
+첨부: 피사체 중 루나 · 모모 · 밍트 3개만, `bg_room1.webp`
+```
+14-second anime sequence, three shots with hard cuts on the beat, starting with a white flash.
+0-4.7s: Luna paints on a large drawing tablet, colorful paint drops fly out of the screen and turn into stars, she tilts her head with a dreamy smile, small floating hearts appear.
+4.7-9.4s: Momo sings into a handheld microphone on a sparkling stage set, heart-shaped lights pop on each beat, camera circles around her.
+9.4-14.1s: Mint in her mint hoodie plays a video game with a controller, wins, jumps up laughing and raises her fist, mint light streaks fill the room.
+```
++ 스타일 문구
+
+#### 그래도 걸리면
+- C1이 걸리면: 피사체를 빼고 2.7–10.8초 줄을 `seven streaming monitors switch on one by one with colorful light` 로만 줄인다. 캐릭터는 편집에서 각자의 캐릭터 시트 이미지를 모니터에 얹는다.
+- C2가 걸리면: 모모 줄을 빼고 돌려 본다. 그때 통과하면 모모 피사체 이미지가 원인이다.
+- 스타일 문구의 `soft bloom`, `lens flares` 는 문제없지만, 그래도 안 되면 스타일 문구를 `Japanese anime TV opening, cel-shaded 2D, bright colors, no text` 로 짧게 줄인다.
 
 ### 블록 D (29.9초)
 첨부: 피사체 7개, `stage_live.webp`, `bg_stage.webp`, (가능하면) `block-D.mp3`
